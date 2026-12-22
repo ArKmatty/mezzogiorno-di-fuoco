@@ -664,7 +664,7 @@ function makeEnemy(type, variant, x, y, rand, elite) {
     phase: 1, bp: 'idle', bpT: 0.5, cycIdx: 0, transT: 0, stunT: 0, chargeT: 0,
     spiralAng: r() * TAU, fireT: 0, fired: false, nextPhase: 1, volley: 0, ringAng: 0, laserEnd: 0,
   };
-  if (def.shieldHp !== undefined) { e.shieldHp = def.shieldHp; e.shieldRegenT = def.shieldRegen; }
+  if (def.shieldHp !== undefined) { e.shieldHp = def.shieldHp; e.shieldRegenT = def.shieldRegen; e.shieldBreakT = 0; e.blockT = 0; }
   if (elite && type !== 'boss') {
     e.elite = true;
     e.maxHp = e.hp = Math.ceil(def.hp * 1.75);

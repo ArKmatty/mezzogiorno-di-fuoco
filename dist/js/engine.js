@@ -1190,8 +1190,7 @@ function startRoll(p, ix, iy) {
   return true;
 }
 function addGhost(p) {
-  const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
-  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true, rot: p.rollSign * k * TAU });
+  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true });
 }
 function collectDodge(p) {
   if (p.dead || !p.canDodge) return;

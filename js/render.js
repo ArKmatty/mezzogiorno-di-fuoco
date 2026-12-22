@@ -385,9 +385,14 @@ function drawGroundFx(g, t) {
   for (let i = 0; i < G.ghosts.length; i++) {
     const gh = G.ghosts[i];
     g.save();
-    g.globalAlpha = clamp(gh.life / gh.max, 0, 1) * 0.5;
+    g.globalAlpha = clamp(gh.life / gh.max, 0, 1) * 0.26;
     g.translate(Math.round(gh.x), Math.round(gh.y));
-    if (gh.roll) { g.translate(0, -9); g.rotate(gh.rot || 0); g.translate(0, 9); }
+    if (gh.roll) {
+      g.translate(0, -2);
+      g.rotate(gh.moveAng);
+      g.scale(0.74, 1.06);
+      g.rotate(-gh.moveAng);
+    }
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: gh.roll ? gh.moveAng : gh.aim, moving: !gh.roll, moveAng: gh.moveAng, walk: gh.walk, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, ART.GHOST_PAL); });
     g.restore();
   }
@@ -410,26 +415,30 @@ function drawPlayer(g, t) {
     g.restore();
     return;
   }
-  ART.ell(g, x + 1, y + 7, 11, 5.5, 'rgba(0,0,0,0.30)');
-  ART.ell(g, x, y, 17, 16, 'rgba(16,7,10,0.14)');
-  if (p.rollT > 0) {
+  const rolling = p.rollT > 0;
+  const tuck = rolling ? Math.sin((1 - clamp(p.rollT / CFG.player.rollTime, 0, 1)) * Math.PI) : 0;
+  ART.ell(g, x + 1, y + 7, 11, 5.5 - tuck * 1.6, 'rgba(0,0,0,0.30)');
+  ART.ell(g, x, y, 17 - tuck * 3, 16 - tuck * 3, 'rgba(16,7,10,0.14)');
+  if (rolling) {
     // scia di polvere dietro la capriola
     const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
-    g.save(); g.globalAlpha = 0.3 * (1 - k * 0.5);
-    ART.ell(g, x - p.rollDX * (10 + k * 14), y - p.rollDY * (8 + k * 9) + 3, 10, 6, '#ffe4a8');
+    g.save(); g.globalAlpha = 0.34 * (1 - k * 0.5);
+    ART.ell(g, x - p.rollDX * (8 + k * 16), y + 4 - p.rollDY * (6 + k * 10), 11, 5, '#ffe4a8');
+    g.globalAlpha = 0.22 * (1 - k * 0.5);
+    ART.ell(g, x - p.rollDX * (4 + k * 9), y + 2 - p.rollDY * (3 + k * 6), 7, 3.5, '#fff2cf');
     g.restore();
   }
   const blink = p.iframe > 0 && Math.floor(p.iframe * 18) % 2 === 0;
   g.save();
   g.translate(x, y);
-  if (p.rollT > 0) {
-    // capriola: il personaggio ruota su stesso attorno al busto
-    const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
-    g.translate(0, -9);
-    g.rotate(p.rollSign * k * TAU);
-    g.translate(0, 9);
-    g.scale(1, 0.9);
-    if (p.rollIF > 0) g.globalAlpha = 0.86;
+  if (rolling) {
+    // capriola: il corpo si accuccia lungo la direzione del tuffo, salta appena e si inclina
+    g.translate(0, -3.5 * tuck);
+    g.rotate(p.rollAng);
+    g.scale(1 - 0.32 * tuck, 1 + 0.12 * tuck);
+    g.rotate(-p.rollAng);
+    g.rotate(p.rollSign * 0.30 * tuck);
+    if (p.rollIF > 0) g.globalAlpha = 0.88;
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
@@ -437,7 +446,7 @@ function drawPlayer(g, t) {
     }
   } else {
     if (blink) g.globalAlpha = 0.45;
-    if (p.rollRecT > 0) g.scale(1, 0.9 + 0.1 * (1 - p.rollRecT / CFG.player.rollRecover));
+    if (p.rollRecT > 0) g.scale(1, 0.92 + 0.08 * (1 - p.rollRecT / CFG.player.rollRecover));
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
@@ -562,13 +571,13 @@ function drawEntity(g, e, t) {
       g.restore();
     }
     if (e.state === 'stunned') {
-      for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, x + Math.cos(a) * 9, y - 17 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
+      for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, Math.cos(a) * 9, -17 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
     }
   } else if (e.type === 'boss') {
     // aura di fase
     const auraCol = e.phase === 1 ? '255,210,74' : e.phase === 2 ? '255,140,60' : '255,80,70';
     g.save(); g.globalAlpha = 0.2 + 0.1 * Math.sin(t * 5);
-    ART.ell(g, x, y + 3, e.r + 9 + Math.sin(t * 6) * 1.5, (e.r + 9) * 0.6, 'rgb(' + auraCol + ')');
+    ART.ell(g, 0, 3, e.r + 9 + Math.sin(t * 6) * 1.5, (e.r + 9) * 0.6, 'rgb(' + auraCol + ')');
     g.restore();
     const bcv = bossCfg(e);
     if (bcv.sprite === 'brute') {
@@ -588,25 +597,25 @@ function drawEntity(g, e, t) {
       }
       if (bcv.id === 'cuervo' && e.bp === 'blink') {
         g.save(); g.globalAlpha = 0.35 + 0.25 * Math.sin(t * 24);
-        ART.ell(g, x, y - 2, e.r + 8, e.r + 6, '#b890e0');
+        ART.ell(g, 0, -2, e.r + 8, e.r + 6, '#b890e0');
         g.restore();
       }
     }
     if (e.phase === 3) {
-      for (let k = 0; k < 2; k++) { const a = t * 3 + k * Math.PI; ART.rect(g, x + Math.cos(a) * 12, y - 16 - (Math.floor(t * 10 + k * 5) % 5), 1, 2, '#ffb04a'); }
+      for (let k = 0; k < 2; k++) { const a = t * 3 + k * Math.PI; ART.rect(g, Math.cos(a) * 12, -16 - (Math.floor(t * 10 + k * 5) % 5), 1, 2, '#ffb04a'); }
     }
     if (e.bp === 'bstun') {
-      for (let k = 0; k < 4; k++) { const a = t * 7 + k * TAU / 4; ART.rect(g, x + Math.cos(a) * 13, y - 20 + Math.sin(a) * 4, 2, 2, '#ffe36a'); }
+      for (let k = 0; k < 4; k++) { const a = t * 7 + k * TAU / 4; ART.rect(g, Math.cos(a) * 13, -20 + Math.sin(a) * 4, 2, 2, '#ffe36a'); }
     }
   } else {
     const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
     const st = ART.BANDIT_DEFS[e.type].style;
-    const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant };
+    const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: (e.type === 'scudiero' && !shieldUp(e)) ? null : set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant };
     if (e.type === 'cavaliere') {
       const hpal = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
       drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
       if (e.state === 'recover') {
-        for (let k = 0; k < 3; k++) { const a = t * 7 + k * TAU / 3; ART.rect(g, x + Math.cos(a) * 12, y - 24 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
+        for (let k = 0; k < 3; k++) { const a = t * 7 + k * TAU / 3; ART.rect(g, Math.cos(a) * 12, -24 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
       }
     } else {
       drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, s, set.pal); });
@@ -621,47 +630,78 @@ function drawEntity(g, e, t) {
       g.restore();
     }
     if (e.type === 'scudiero') {
-      // scudo alzato: riflesso metallico; colpo di scudo in arrivo: apertura
+      // scudo alzato: riflesso che scorre sulla faccia; colpo di scudo in arrivo: apertura
       if (shieldUp(e)) {
-        g.save(); g.globalAlpha = 0.35 + 0.2 * Math.sin(t * 5 + e.variant);
-        const sx = x + Math.cos(e.aim) * 14, sy = y - 2 + Math.sin(e.aim) * 14;
-        ART.ell(g, sx, sy, 3, 3, '#dfe8f2');
+        const am = e.aim, sx = Math.cos(am) * 15, sy = -1 + Math.sin(am) * 15;
+        const px = -Math.sin(am), py = Math.cos(am);
+        g.save(); g.globalAlpha = 0.30 + 0.25 * Math.sin(t * 6 + e.variant * 2);
+        ART.line(g, sx - px * 5.4, sy - py * 5.4, sx + px * 5.4, sy + py * 5.4, '#ffffff', 1.1);
         g.restore();
+        if (e.blockT > 0) {
+          const kb = clamp(e.blockT / 0.2, 0, 1);
+          g.save(); g.globalAlpha = kb;
+          ART.ell(g, sx + Math.cos(am) * 2, sy + Math.sin(am) * 2, 4 + 3 * kb, 4 + 3 * kb, '#eaf2ff');
+          for (let k = 0; k < 5; k++) { const a = am + Math.PI + (k - 2) * 0.42, l = 7 + 6 * kb; ART.line(g, sx, sy, sx + Math.cos(a) * l, sy + Math.sin(a) * l, k % 2 ? '#ffd24a' : '#dfe8f2', 1.4); }
+          g.restore();
+        }
+      }
+      // scudo rotto: lampo, anelli e schegge che volano via
+      if (e.shieldBreakT > 0) {
+        const kb = 1 - clamp(e.shieldBreakT / 0.36, 0, 1);
+        g.save();
+        g.globalAlpha = (1 - kb) * 0.9; g.strokeStyle = '#eaf2ff'; g.lineWidth = 2.5;
+        g.beginPath(); g.arc(0, -2, 9 + kb * 26, 0, TAU); g.stroke();
+        g.globalAlpha = (1 - kb) * 0.7; g.strokeStyle = '#ffd24a'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(0, -2, 4 + kb * 15, 0, TAU); g.stroke();
+        g.globalAlpha = clamp(1 - kb * kb, 0, 1);
+        for (let k = 0; k < 10; k++) {
+          const a = e.variant * 1.7 + k * TAU / 10, dist = 8 + kb * (18 + (k % 3) * 6);
+          const shx = Math.cos(a) * dist, shy = -2 + Math.sin(a) * dist + kb * kb * 9;
+          g.save(); g.translate(shx, shy); g.rotate(a + kb * 5 + k);
+          ART.rect(g, -2.4, -1.6, 4.8, 3.2, k % 2 ? '#cfd8e6' : '#8a6238');
+          ART.rect(g, -2.4, -1.6, 4.8, 1.1, k % 2 ? '#f4f8ff' : '#b08a58');
+          g.restore();
+        }
+        g.restore();
+      }
+      // stordito: stelline sopra la testa
+      if (e.stunT > 0.12) {
+        for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, Math.round(Math.cos(a) * 9), Math.round(-20 + Math.sin(a) * 3), 2, 2, '#ffe36a'); }
       }
       if (e.state === 'windup' || e.state === 'strike') {
         const k = e.state === 'strike' ? 1 : clamp(1 - e.stateT / CFG.enemy.scudiero.windup, 0, 1);
         g.save(); g.globalAlpha = 0.35 + 0.35 * k; g.strokeStyle = '#ffd24a'; g.lineWidth = 2;
-        g.beginPath(); g.arc(e.x, e.y - 3, CFG.enemy.scudiero.bashReach - 6, e.aim - 0.5, e.aim + 0.5); g.stroke();
+        g.beginPath(); g.arc(0, -3, CFG.enemy.scudiero.bashReach - 6, e.aim - 0.5, e.aim + 0.5); g.stroke();
         g.restore();
       }
     }
     if (e.type === 'piromane' && e.state === 'throw') {
-      const fx2 = x + Math.cos(e.aim) * 16, fy2 = y - 5 + Math.sin(e.aim) * 16;
+      const fx2 = Math.cos(e.aim) * 16, fy2 = -5 + Math.sin(e.aim) * 16;
       ART.rect(g, fx2 - 2, fy2 - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
       g.save(); g.globalAlpha = 0.25 + 0.2 * e.aimT;
       g.strokeStyle = '#ff9a4a'; g.lineWidth = 1; g.setLineDash([3, 3]);
-      g.beginPath(); g.moveTo(e.x, e.y - 3); g.lineTo(e.x + Math.cos(e.aim) * 96, e.y - 3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(0, -3); g.lineTo(Math.cos(e.aim) * 96, -3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
       g.restore();
     }
     if (e.type === 'dinamitardo' && e.state === 'throw') {
-      const fx = x + Math.cos(e.aim) * 15, fy = y - 5 + Math.sin(e.aim) * 15;
+      const fx = Math.cos(e.aim) * 15, fy = -5 + Math.sin(e.aim) * 15;
       ART.rect(g, fx - 2, fy - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
       g.save(); g.globalAlpha = 0.25 + 0.2 * e.aimT;
       g.strokeStyle = '#ff7a4a'; g.lineWidth = 1; g.setLineDash([3, 3]);
-      g.beginPath(); g.moveTo(e.x, e.y - 3); g.lineTo(e.x + Math.cos(e.aim) * 96, e.y - 3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(0, -3); g.lineTo(Math.cos(e.aim) * 96, -3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
       g.restore();
     }
     if (e.type === 'melee' && e.state === 'strike') {
       const k = clamp(e.stateT / CFG.enemy.melee.strikeTime, 0, 1);
       g.save(); g.globalAlpha = 0.5 + 0.4 * k; g.strokeStyle = '#fff0c8'; g.lineWidth = 2;
-      g.beginPath(); g.arc(e.x, e.y - 3, CFG.enemy.melee.slashReach - 4, e.lockAng - 0.55, e.lockAng + 0.55); g.stroke();
+      g.beginPath(); g.arc(0, -3, CFG.enemy.melee.slashReach - 4, e.lockAng - 0.55, e.lockAng + 0.55); g.stroke();
       g.restore();
     }
   }
   // lampo alla bocca per i nemici che sparano
   if (e.muzzleT > 0) {
     const md = ((CFG.enemy[e.type] && CFG.enemy[e.type].muzzleDist) || 17) * 1.3;
-    const mxf = x + Math.cos(e.aim) * md, myf = y - 5 + Math.sin(e.aim) * md;
+    const mxf = Math.cos(e.aim) * md, myf = -5 + Math.sin(e.aim) * md;
     const kf = clamp(e.muzzleT / 0.06, 0, 1);
     g.save(); g.globalAlpha = 0.85 * kf;
     ART.rect(g, mxf - 1, myf - 1, 3, 3, '#fff6d0');

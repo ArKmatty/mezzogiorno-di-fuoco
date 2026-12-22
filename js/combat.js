@@ -14,19 +14,23 @@ function hitEnemy(e, b) {
     const bAng = Math.atan2(b.vy, b.vx);
     const rel = angDiff(Math.atan2(b.y - (e.y - 2), b.x - e.x), e.aim);
     if (Math.cos(rel) > 0.5 && Math.cos(angDiff(bAng, e.aim)) < -0.15) {
-      e.flash = Math.max(e.flash, 0.3); e.blockT = 0.16;
+      e.flash = Math.max(e.flash, 0.3); e.blockT = 0.2;
       Sfx.play('clank');
-      spawnRing(b.x, b.y, 3, 32, 0.12, '200,220,240', 0.6);
+      spawnRing(b.x, b.y, 3, 42, 0.15, '200,220,240', 0.8);
       for (let i = 0; i < 4; i++) { const a = bAng + Math.PI + (Math.random() - 0.5) * 1.8, sp = 40 + Math.random() * 70; spawnSpark(b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp - 16, i % 2 ? '#dfe8f2' : '#ffd24a', 0.22, 2); }
       // lo scudo si consuma: dopo qualche colpo si spacca e il bandito resta scoperto
       const sdef = CFG.enemy.scudiero;
       e.shieldHp -= 1;
       if (e.shieldHp <= 0) {
-        e.shieldHp = 0; e.stunT = sdef.shieldStun; e.shieldRegenT = sdef.shieldRegen;
+        e.shieldHp = 0; e.stunT = sdef.shieldStun; e.shieldRegenT = sdef.shieldRegen; e.shieldBreakT = 0.36;
         addText(e.x, e.y - 28, 'SCUDO ROTTO!', '#ffb86a', 1.25);
         Sfx.play('breakWood');
-        addShake(2.6, 0.18);
-        for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 110; spawnSpark(e.x + Math.cos(e.aim) * 9, e.y - 2, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 2 ? '#c9d4e0' : '#8a6a48', 0.5, 2); }
+        addShake(4.2, 0.22);
+        G.hitstop = Math.max(G.hitstop, 0.05);
+        spawnRing(e.x + Math.cos(e.aim) * 10, e.y - 2 + Math.sin(e.aim) * 10, 6, 72, 0.24, '234,242,255', 0.85);
+        spawnRing(e.x + Math.cos(e.aim) * 10, e.y - 2 + Math.sin(e.aim) * 10, 4, 50, 0.2, '255,210,90', 0.7);
+        spawnDust(e.x + Math.cos(e.aim) * 10, e.y, 6, 'big');
+        for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, sp = 60 + Math.random() * 150; spawnSpark(e.x + Math.cos(e.aim) * 10, e.y - 2, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 3 === 0 ? '#8a6238' : (i % 2 ? '#c9d4e0' : '#f4f8ff'), 0.55, 3); }
       }
       return 'blocked';
     }

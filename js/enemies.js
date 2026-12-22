@@ -1082,6 +1082,7 @@ function updateEnemy(e, dt, p) {
   if (e.type === 'boss') { updateBoss(e, dt, p); return; }
   if (e.revealCD > 0) e.revealCD -= dt;
   if (e.blockT > 0) e.blockT = Math.max(0, e.blockT - dt);
+  if (e.shieldBreakT > 0) e.shieldBreakT = Math.max(0, e.shieldBreakT - dt);
   if (e.state === 'spawn') {
     e.spawnPuffT -= dt;
     if (e.spawnPuffT <= 0) { e.spawnPuffT = 0.065; spawnDust(e.x + (Math.random() * 12 - 6), e.y + (Math.random() * 12 - 6), 2, 'spawn'); }

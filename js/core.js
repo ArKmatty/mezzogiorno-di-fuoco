@@ -15,7 +15,7 @@ ctx.imageSmoothingEnabled = false;
 const CFG = {
   player: {
     r: 7.5, speed: 156, hpMax: 5, hitIFrames: 1.1, knockback: 230,
-    rollTime: 0.32, rollSpeed: 236, rollIFrames: 0.17, rollRecover: 0.14, rollCooldown: 0.24, ghostEvery: 0.028,
+    rollTime: 0.32, rollSpeed: 236, rollIFrames: 0.17, rollRecover: 0.14, rollCooldown: 0.24, ghostEvery: 0.04,
   },
   enemy: {
     pistolero: {

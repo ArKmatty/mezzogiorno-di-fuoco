@@ -677,19 +677,41 @@ const ART = (function () {
       ell(b, 8, 0, 2.2, 2.1, pal.skin);
       ell(b, 7.3, 0.7, 1.1, 1.0, pal.skinDk);
     } else if (kind === 'shield') {
-      // scudo tondo di ferro, visto di faccia
-      ell(b, 15, 0, 9.2, 9.2, o);
-      ell(b, 15, 0, 8.2, 8.2, '#6a6e7a');
-      ell(b, 15, 0, 6.8, 6.8, '#8a90a0');
-      ell(b, 14, -1, 5.6, 5.6, '#aab0c0');
-      rect(b, 14, -8, 2, 16, '#5a5e6a');
-      rect(b, 7, -1, 16, 2, '#5a5e6a');
-      ell(b, 15, 0, 3.0, 3.0, o);
-      ell(b, 15, 0, 2.1, 2.1, '#d8c070');
-      ell(b, 14.2, -0.8, 0.9, 0.8, '#fff0b0');
-      rect(b, 9, 0, 12, 1, '#c8ccd8');
+      // scudo a kite di legno con rinforzi di ferro, puntato in avanti
+      rect(b, 8, -5.6, 12.5, 11.2, o);
+      rect(b, 10, -6.6, 9, 13.2, o);
+      rect(b, 19, -4.4, 2.8, 8.8, o);
+      rect(b, 21, -2.2, 2.2, 4.4, o);
+      // faccia di legno
+      rect(b, 9.2, -4.8, 11, 9.6, '#6e4c2a');
+      rect(b, 11, -5.8, 8, 11.6, '#6e4c2a');
+      rect(b, 10.2, -4.0, 9.4, 8.0, '#a07442');
+      rect(b, 12, -5.0, 6.4, 10.0, '#a07442');
+      rect(b, 13.6, -4.8, 1.2, 9.6, '#6e4c2a');
+      rect(b, 16.8, -4.2, 1.2, 8.4, '#6e4c2a');
+      // bordo di ferro
+      rect(b, 8.8, -5.4, 12, 1.4, '#3a3e4a');
+      rect(b, 8.8, 4.0, 12, 1.4, '#3a3e4a');
+      rect(b, 9.4, -5.0, 11, 0.9, '#c2ccda');
+      rect(b, 9.4, 3.7, 11, 0.9, '#7f8898');
+      rect(b, 20.2, -3.8, 1.4, 7.6, '#3a3e4a');
+      rect(b, 20.6, -3.2, 0.9, 6.4, '#c2ccda');
+      // punta frontale
+      rect(b, 21.8, -1.8, 2.2, 3.6, '#3a3e4a');
+      rect(b, 22.2, -1.0, 1.8, 2.0, '#e6eef8');
+      // borchie
+      rect(b, 11.6, -4.8, 1.6, 1.6, '#d8e0ec');
+      rect(b, 11.6, 3.2, 1.6, 1.6, '#d8e0ec');
+      rect(b, 18.4, -3.8, 1.6, 1.6, '#d8e0ec');
+      rect(b, 18.4, 2.2, 1.6, 1.6, '#d8e0ec');
+      // umbone centrale a losanga
+      diamond(b, 15.4, 0, 3.2, o);
+      diamond(b, 15.4, 0, 2.1, '#c9a23a');
+      diamond(b, 15.4, 0, 1.0, '#fff0b0');
+      // mano che impugna
       ell(b, 6, 0, 3.1, 3.0, o);
       ell(b, 6, 0, 2.2, 2.1, pal.skin);
+      ell(b, 5.3, 0.7, 1.1, 1.0, pal.skinDk);
     } else {
       // guardia
       rect(b, 8, -5, 2, 10, o);
@@ -927,44 +949,55 @@ const ART = (function () {
       }
     }
 
-    // sciarpa cremisi: due code lunghe che svolazzano dietro l'eroe
+    // sciarpa cremisi: due code sottili che svolazzano dietro l'eroe
     if (hero) {
-      const n = 14;
-      for (let side = 0; side < 2; side++) {
-        const sgn = side === 0 ? 1 : -1;
-        for (let k = 0; k < n; k++) {
-          const t = k / (n - 1);
-          const d = 3.2 + t * 12.8;
-          const off = sgn * (1.8 + t * 3.4) + Math.sin(anim * 2.4 - t * 3.0 + side * 1.1) * (0.25 + t * 1.25);
-          const sx = bx - ax * d + qx * off, sy = by - ay * d + qy * off;
-          const rr = 2.45 - t * 1.05;
-          ell(g, sx, sy, rr + 0.95, rr + 0.95, P.out);
-          ell(g, sx, sy, rr, rr, t > 0.62 ? P.clothHi : P.cloth);
-          if (t > 0.2 && t < 0.8) rect(g, Math.round(sx), Math.round(sy), 1, 1, P.clothHi);
+      const n = 12;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let side = 0; side < 2; side++) {
+          const sgn = side === 0 ? 1 : -1;
+          for (let k = 0; k < n; k++) {
+            const t = k / (n - 1);
+            const d = 4.2 + t * 12.2;
+            const off = sgn * (1.2 + t * 1.9) + Math.sin(anim * 2.4 - t * 2.8 + side * 1.3) * (0.1 + t * 0.85);
+            const sx = bx - ax * d + qx * off, sy = by - ay * d + qy * off;
+            const rr = 1.55 - t * 0.75;
+            if (pass === 0) ell(g, sx, sy, rr + 0.7, rr + 0.7, P.out);
+            else ell(g, sx, sy, rr, rr, t > 0.6 ? P.clothHi : P.cloth);
+          }
         }
       }
     }
 
     if (hero) {
-      // corpo / poncho: blu petrolio, bordo cremisi, filo d'oro e tracolla
-      ell(g, bx, by, 11.9, 9.9, P.out);
-      ell(g, bx, by, 11.2, 9.2, P.cloth);
-      ell(g, bx, by, 10.5, 8.5, P.gold);
-      ell(g, bx, by, 9.9, 7.9, P.base);
-      ell(g, bx + 1.3, by + 1.3, 7.9, 5.9, P.baseDk);
-      ell(g, bx - 1.8, by - 1.8, 6.0, 4.1, P.baseHi);
+      // corpo / poncho: spalle larghe di traverso alla mira, coda dietro
+      g.save();
+      g.translate(bx, by);
+      g.rotate(aim);
+      ell(g, -1.8, 0, 5.8, 7.4, P.out);
+      ell(g, 1.8, 0, 4.2, 6.6, P.out);
+      ell(g, -1.6, 0, 5.1, 6.6, P.cloth);
+      ell(g, 1.7, 0, 3.6, 5.8, P.cloth);
+      ell(g, -1.3, 0, 4.5, 5.9, P.gold);
+      ell(g, 1.7, 0, 3.1, 5.2, P.gold);
+      ell(g, -1.3, 0, 4.1, 5.4, P.base);
+      ell(g, 1.7, 0, 2.8, 4.7, P.base);
+      ell(g, -2.8, 1.6, 2.8, 3.2, P.baseDk);
+      ell(g, 0.8, -2.3, 2.6, 2.4, P.baseHi);
+      rect(g, -7.0, -4.0, 1.2, 8.0, P.gold);
+      rect(g, -7.8, -2.8, 0.8, 5.6, P.clothDk);
+      g.restore();
       // tracolla di cuoio con cartucce incrociata sul petto
-      const b0x = bx + qx * 9.6 - ax * 2.2, b0y = by + qy * 9.6 - ay * 2.2;
-      const b1x = bx - qx * 9.6 + ax * 2.2, b1y = by - qy * 9.6 + ay * 2.2;
-      line(g, b0x, b0y, b1x, b1y, P.out, 2.6);
-      line(g, b0x, b0y, b1x, b1y, '#6b4224', 1.2);
+      const b0x = bx + qx * 6.9 - ax * 0.8, b0y = by + qy * 6.9 - ay * 0.8;
+      const b1x = bx - qx * 6.9 - ax * 0.8, b1y = by - qy * 6.9 - ay * 0.8;
+      line(g, b0x, b0y, b1x, b1y, P.out, 2.4);
+      line(g, b0x, b0y, b1x, b1y, '#6b4224', 1.1);
       for (let k = 0; k < 2; k++) {
         const u = k === 0 ? 0.13 : 0.87;
         const sx = Math.round(b0x + (b1x - b0x) * u), sy = Math.round(b0y + (b1y - b0y) * u);
         rect(g, sx - 1, sy - 1, 3, 3, P.out); rect(g, sx, sy, 1, 2, P.gold);
       }
       // fermaglio d'oro sul bordo del poncho, davanti
-      const kx = Math.round(bx + ax * 9.6), ky = Math.round(by + ay * 9.6);
+      const kx = Math.round(bx + ax * 6.6), ky = Math.round(by + ay * 6.6);
       diamond(g, kx, ky, 2, P.out);
       diamond(g, kx, ky, 1, '#fff3c4');
       rect(g, kx, ky, 1, 1, P.gold);
@@ -989,8 +1022,9 @@ const ART = (function () {
 
     // mano sinistra
     const sway = moving ? Math.sin(s.walk) * 1.0 : 0;
-    const hx = bx + ay * 6.0 - ax * 1.2 - ax * sway;
-    const hy = by - ax * 6.0 - ay * 1.2 - ay * sway;
+    const handR = hero ? 6.9 : 6.0;
+    const hx = bx + ay * handR - ax * 0.9 - ax * sway;
+    const hy = by - ax * handR - ay * 0.9 - ay * sway;
     ell(g, hx, hy, 2.5, 2.3, P.out);
     ell(g, hx, hy, 1.7, 1.5, P.skin);
     ell(g, hx + 0.4, hy + 0.4, 0.8, 0.7, P.skinDk);
@@ -1011,53 +1045,56 @@ const ART = (function () {
     if (hero) {
       const hxr = Math.round(htx), hyr = Math.round(hty);
       const lx = ay, ly = -ax; // lato sinistro del cappello
-      // piuma cremisi: piega continua infilata nella fascia, rivolta all'indietro
+      // piuma cremisi: nastro sottile e appuntito, piegato all'indietro
       {
-        const n = 18;
+        const n = 16;
         for (let k = 0; k < n; k++) {
           const t = k / (n - 1);
-          const along = t * 12.0;
-          const bend = t * t * 5.2 + Math.sin(anim * 2.6 - t * 2.2) * t * 1.0;
-          const fx = htx + lx * (5.0 + bend) - ax * (1.2 + along);
-          const fy = hty + ly * (5.0 + bend) - ay * (1.2 + along);
-          const er = 2.6 - t * 1.65;
-          ell(g, fx, fy, er + 0.9, er + 0.9, P.hatOut);
+          const along = t * 11.5;
+          const bend = t * t * 4.8 + Math.sin(anim * 2.6 - t * 2.2) * t * 0.9;
+          const fx = htx + lx * (5.4 + bend) - ax * (0.2 + along);
+          const fy = hty + ly * (5.4 + bend) - ay * (0.2 + along);
+          const er = 1.75 - t * 1.05;
+          ell(g, fx, fy, er + 0.8, er + 0.8, P.hatOut);
         }
         for (let k = 0; k < n; k++) {
           const t = k / (n - 1);
-          const along = t * 12.0;
-          const bend = t * t * 5.2 + Math.sin(anim * 2.6 - t * 2.2) * t * 1.0;
-          const fx = htx + lx * (5.0 + bend) - ax * (1.2 + along);
-          const fy = hty + ly * (5.0 + bend) - ay * (1.2 + along);
-          const er = 2.6 - t * 1.65;
-          ell(g, fx, fy, er, er, t > 0.88 ? P.gold : (t > 0.6 ? P.clothHi : P.cloth));
+          const along = t * 11.5;
+          const bend = t * t * 4.8 + Math.sin(anim * 2.6 - t * 2.2) * t * 0.9;
+          const fx = htx + lx * (5.4 + bend) - ax * (0.2 + along);
+          const fy = hty + ly * (5.4 + bend) - ay * (0.2 + along);
+          const er = 1.75 - t * 1.05;
+          ell(g, fx, fy, er, er, t > 0.86 ? P.gold : (t > 0.58 ? P.clothHi : P.cloth));
           if (t > 0.15 && t < 0.55) rect(g, Math.round(fx - ax * 0.4), Math.round(fy - ay * 0.4), 1, 1, P.clothHi);
         }
       }
-      // cappello a tesa larga con cupola piatta
-      ell(g, hxr, hyr, 9.2, 8.3, P.hatOut);
-      ell(g, hxr, hyr, 8.4, 7.5, P.hat);
-      ell(g, hxr + 1.1, hyr + 1.0, 7.4, 6.5, P.hatDk);
-      ell(g, hxr - 0.6, hyr - 0.7, 7.4, 6.5, P.hat);
-      ell(g, hxr - 2.4, hyr - 2.3, 4.2, 2.9, P.hatHi);
+      // cappello: tesa ovale di traverso alle spalle, cupola piatta
+      g.save();
+      g.translate(htx, hty);
+      g.rotate(aim);
+      ell(g, 0, 0, 4.7, 6.7, P.hatOut);
+      ell(g, -0.2, 0, 4.1, 6.1, P.hat);
+      ell(g, 0.5, 0.7, 3.7, 5.7, P.hatDk);
+      ell(g, -0.4, -0.6, 3.7, 5.7, P.hat);
+      ell(g, -1.1, -1.8, 1.9, 2.4, P.hatHi);
       // fascia d'oro
-      ell(g, hxr, hyr, 6.8, 6.2, P.hatOut);
-      ell(g, hxr, hyr, 6.0, 5.4, P.band);
-      ell(g, hxr - 0.8, hyr - 0.8, 5.2, 4.6, P.bandHi);
+      ell(g, 0, 0, 2.8, 3.8, P.hatOut);
+      ell(g, 0, 0, 2.4, 3.4, P.band);
+      ell(g, -0.4, -0.5, 1.9, 2.8, P.bandHi);
       // cupola piatta e schiacciata
-      ell(g, hxr, hyr, 4.9, 4.3, P.hatOut);
-      ell(g, hxr, hyr, 4.1, 3.5, P.hat);
-      ell(g, hxr - 0.8, hyr - 0.9, 2.6, 1.9, P.hatHi);
-      ell(g, hxr + 0.9, hyr + 0.9, 1.8, 1.2, P.hatDk);
-      line(g, hxr - 1.5, hyr + 0.2, hxr + 1.5, hyr - 0.2, P.hatDk, 1);
+      ell(g, 0, 0, 2.0, 2.8, P.hatOut);
+      ell(g, 0, 0, 1.6, 2.3, P.hat);
+      ell(g, -0.4, -0.6, 1.0, 1.4, P.hatHi);
+      ell(g, 0.4, 0.6, 0.7, 0.8, P.hatDk);
+      g.restore();
       // stella d'argento sulla fascia, davanti a sinistra
-      const stx = Math.round(htx + (ax * 0.72 + lx * 0.69) * 5.6);
-      const sty = Math.round(hty + (ay * 0.72 + ly * 0.69) * 5.6);
+      const stx = Math.round(htx + (ax * 0.72 + lx * 0.69) * 3.2);
+      const sty = Math.round(hty + (ay * 0.72 + ly * 0.69) * 3.2);
       diamond(g, stx, sty, 2, P.hatOut);
       diamond(g, stx, sty, 1, '#fff3c4');
       rect(g, stx, sty, 1, 1, P.gold);
       // fermaglio d'oro della piuma
-      const fx0 = Math.round(htx + lx * 5.2 - ax * 1.2), fy0 = Math.round(hty + ly * 5.2 - ay * 1.2);
+      const fx0 = Math.round(htx + lx * 5.0 - ax * 0.2), fy0 = Math.round(hty + ly * 5.0 - ay * 0.2);
       diamond(g, fx0, fy0, 2, P.hatOut);
       diamond(g, fx0, fy0, 1, P.gold);
     } else {
