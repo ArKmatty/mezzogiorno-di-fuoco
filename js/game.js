@@ -229,7 +229,7 @@ function boot() {
     startRun: startRun, warp: warp, toMenu: toMenu, enterNode: enterNode, makeFloorPlan: makeFloorPlan, openDoor: openDoor, exitRoom: exitRoom, doorByDir: doorByDir, doorEntryPoint: doorEntryPoint, canBreakCrack: canBreakCrack,
     finishTransitionOut: finishTransitionOut, giveSecondary: giveSecondary, applyUpgrade: applyUpgrade, pickLootCard: pickLootCard, buildLootChoices: buildLootChoices,
     rerollLoot: rerollLoot, skipLoot: skipLoot, openShop: openShop, buyShopItem: buyShopItem, leaveShop: leaveShop, keyDown: keyDown, isGameKey: isGameKey, dailyKey: dailyKey, dailySeed: dailySeed, enterNextFloor: enterNextFloor,
-    buildShopItems: buildShopItems, pauseActivate: pauseActivate, adjustShake: adjustShake, keyBind: keyBind,
+    buildShopItems: buildShopItems, pauseActivate: pauseActivate, adjustShake: adjustShake, cycleShake: cycleShake, keyBind: keyBind,
     spawnChest: spawnChest, openChest: openChest, killEnemy: killEnemy, hitEnemy: hitEnemy, startPhase: startPhase,
     startSecretTransition: startSecretTransition, flipProp: flipProp, damageProp: damageProp, breakCrack: breakCrack,
     updateInteract: updateInteract, doInteract: doInteract, updateCamera: updateCamera, updateHubWalk: updateHubWalk, chamberPipState: chamberPipState, spawnRing: spawnRing, damagePlayer: damagePlayer, killPlayer: killPlayer, collectDodge: collectDodge, startRoll: startRoll, enemyVisible: enemyVisible, losClear: losClear, inCoverAt: inCoverAt, makeEnemy: makeEnemy, computeFlowField: computeFlowField, findCoverSpot: findCoverSpot, findPeekSpot: findPeekSpot, navDir: navDir, addHeart: addHeart, heartDropChance: heartDropChance, setMouse: function (x, y) { mouse.x = x; mouse.y = y; },

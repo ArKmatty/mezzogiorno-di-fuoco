@@ -1365,6 +1365,13 @@ function adjustShake(dir) {
   i = Math.max(0, Math.min(2, i + dir));
   SAVE.shake = vals[i]; saveGame(); Sfx.play('switchW');
 }
+// click e Invio sulla riga: ciclo completo con ritorno al massimo (le frecce A/D invece si fermano ai bordi)
+function cycleShake() {
+  const vals = [0, 0.5, 1];
+  let i = vals.indexOf(SAVE.shake);
+  if (i < 0) i = 2;
+  SAVE.shake = vals[(i + 1) % vals.length]; saveGame(); Sfx.play('switchW');
+}
 function shakeLabel() {
   return SAVE.shake === 0 ? T('Spento') : SAVE.shake === 0.5 ? T('Metà') : T('Pieno');
 }
@@ -1372,7 +1379,7 @@ function pauseActivate(i) {
   if (i === 0) resumeGame();
   else if (i === 1) { G.state = 'pausedHelp'; Sfx.play('switchW'); }
   else if (i === 2) { keyBind.sel = 0; keyBind.waiting = false; keyBind.hover = null; G.state = 'pausedKeys'; Sfx.play('switchW'); }
-  else if (i === 3) adjustShake(1);
+  else if (i === 3) cycleShake();
   else if (i === 4) toggleMute();
 }
 function pauseKey(code) {
@@ -1394,7 +1401,7 @@ function pauseClick() {
     if (r.id === 'voldown') adjustVolume(-0.1);
     else if (r.id === 'volup') adjustVolume(0.1);
     else if (r.id === 'volume') toggleMute();
-    else if (r.id === 'shake') adjustShake(1);
+    else if (r.id === 'shake') cycleShake();
     else if (r.id === 'keys') pauseActivate(2);
     else pauseActivate(r.id === 'resume' ? 0 : 1);
     return;

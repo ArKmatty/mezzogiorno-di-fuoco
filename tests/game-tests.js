@@ -282,5 +282,25 @@ test('boss segreto: nei piani 2 e 3, non nel quarto', function () {
   assert.strictEqual(g.run('G.room.defs.sb'), null, 'El Cuervo compare nella stanza segreta del piano 4');
 });
 
+test('pausa: lo scuotimento cicla col click e con Invio', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
+  g.run('toMenu(); startRun(); pauseGame();');
+  assert.strictEqual(g.run('G.state'), 'paused');
+  // dal massimo ('Pieno', predefinito) un click deve scendere, non restare fermo
+  g.run('SAVE.shake = 1; mouse.x = 172; mouse.y = 183;');
+  g.run('pauseClick();');
+  assert.strictEqual(g.run('SAVE.shake'), 0, 'il click su Scuotimento dal massimo non cambia il valore');
+  g.run('pauseClick();');
+  assert.strictEqual(g.run('SAVE.shake'), 0.5);
+  g.run('pauseClick();');
+  assert.strictEqual(g.run('SAVE.shake'), 1);
+  g.run('pauseMenu.sel = 3; pauseActivate(3);');
+  assert.strictEqual(g.run('SAVE.shake'), 0, 'Invio sulla riga deve ciclare il livello');
+  g.run('pauseKey("ArrowLeft");');
+  assert.strictEqual(g.run('SAVE.shake'), 0, 'la freccia al minimo non deve scendere sotto 0');
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');
