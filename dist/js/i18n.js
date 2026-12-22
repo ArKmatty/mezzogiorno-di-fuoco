@@ -71,7 +71,7 @@
     'Bottega del viaggio': 'Traveling shop',
     "Spendi i crediti tra un piano e l'altro": 'Spend your credits between floors',
     'Ricarica piena': 'Full refill',
-    'Serve un arma secondaria': 'Needs a secondary weapon',
+    "Serve un'arma secondaria": 'Needs a secondary weapon',
     'Invio o clic: continua': 'Enter or click: continue',
     'Scegli un acquisto o continua': 'Choose a purchase or continue',
     'FATTA': 'DONE',
@@ -85,6 +85,7 @@
     'SINISTRA': 'LEFT',
     'DESTRA': 'RIGHT',
     'INVIO': 'ENTER',
+    'CANC': 'DEL',
     'Backspace: tasti predefiniti': 'Backspace: default keys',
     'Tra un piano e l\'altro spendi i crediti.': 'Spend your credits between floors.',
     'Ogni comando si cambia dalla pausa.': 'Every control can be changed from the pause menu.',
@@ -138,6 +139,7 @@
     'Audio disattivato': 'Audio off',
     'Esc / P: riprendi': 'Esc / P: resume',
     'Su / giù: scegli   ·   A / D: volume': 'Up / down: choose   ·   A / D: volume',
+    'Su / giù: scegli   ·   A / D: modifica': 'Up / down: choose   ·   A / D: change',
     'La tua corsa': 'Your run',
     'Arma primaria': 'Primary weapon',
     'Secondaria': 'Secondary',
@@ -238,7 +240,7 @@
     'SINERGIA!': 'SYNERGY!',
     'TESORO': 'TREASURE',
     'CONTRATTO COMPLETATO': 'CONTRACT COMPLETE',
-    'ORA E NEL TUO POOL PER SEMPRE': 'NOW IN YOUR POOL FOREVER',
+    'ORA È NEL TUO POOL PER SEMPRE': 'NOW IN YOUR POOL FOREVER',
     'CARICATORE E RISERVA PIENI': 'MAGAZINE AND RESERVE FULL',
 
     // ---------- map ----------
@@ -319,18 +321,18 @@
     'Le casse danno solo le armi del tuo pool. Le altre le compri da Roco.': 'Chests only give weapons from your pool. Buy the rest from Roco.',
     "Il primo boss ti lascia un'arma nuova. Sempre. Prova a batterlo.": 'The first boss leaves you a new weapon. Always. Try to beat him.',
     'Hai messo a terra {n} boss. Gli altri ti aspettano con un\'arma in più.': 'Bosses defeated: {n}. The others wait with a new weapon.',
-    'Tre boss, tre armi. Ora il confine è tuo.': 'Three bosses, three weapons. Now the border is yours.',
+    'Tutti i boss a terra. Tre armi nuove, e il confine è tuo.': 'All bosses down. Three new weapons, and the border is yours.',
     'Se sei messo male, i cuori dei banditi e i forzieri ti rimettono in piedi.': 'If you are hurt, bandit hearts and chests get you back on your feet.',
     'battuto, trofeo in bacheca.': 'defeated, trophy on the board.',
     'ancora in piedi, nessun trofeo.': 'still standing, no trophy yet.',
     'El Cuervo (segreto):': 'El Cuervo (secret):',
     'battuto, il tesoro è tuo.': 'defeated, the treasure is yours.',
     'vive nelle stanze segrete dei piani 2 e 3.': 'lives in the secret rooms of floors 2 and 3.',
-    "Sconfiggi un boss per ogni coppa. La coppa dorata vale un'arma nuova.": 'Defeat a boss for each cup. The golden cup is worth a new weapon.',
+    "Sconfiggi un boss per ogni coppa. Le coppe dei primi tre boss valgono un'arma nuova.": 'Defeat a boss for each cup. The first three bosses cups are worth a new weapon.',
     'Questa è una ballata in mi minore. La suono sempre prima di uno scontro.': 'This is a ballad in E minor. I always play it before a fight.',
     'Si dice che il confine sia libero. Stasera suono allegro.': 'They say the border is free. Tonight I play something cheerful.',
     'Si dice che El Jefe non dorma mai. Io invece sì.': 'They say El Jefe never sleeps. I do.',
-    'Tre boss a terra: stasera offrono tutti. Quasi.': 'Three bosses down: tonight everyone drinks for free. Almost.',
+    'Tutti i boss a terra: stasera offrono tutti. Quasi.': 'All bosses down: tonight everyone drinks for free. Almost.',
     'Batti un boss e ti sentirai un eroe. E suonerai meglio.': 'Beat a boss and you will feel like a hero. And you will play better.',
     'Il twang viene dalla chitarra. Il fischio dalla gola. Le pallottole dalla capriola.': 'The twang comes from the guitar. The whistle from the throat. The bullets from the dodge.',
     'Il rumore di questa valle è cambiato. Ascolta bene la prossima sparatoria.': 'The sound of this valley has changed. Listen closely to the next shootout.',
@@ -580,6 +582,7 @@
       const orig = ART[name];
       if (typeof orig !== 'function') return;
       ART[name] = function (g, str) {
+        if (lang !== 'en') return orig.apply(ART, arguments);
         const a = Array.prototype.slice.call(arguments, 2);
         return orig.apply(ART, [g, tr(str)].concat(a));
       };
@@ -588,6 +591,7 @@
       const orig = ART[name];
       if (typeof orig !== 'function') return;
       ART[name] = function (str) {
+        if (lang !== 'en') return orig.apply(ART, arguments);
         const a = Array.prototype.slice.call(arguments, 1);
         return orig.apply(ART, [tr(str)].concat(a));
       };

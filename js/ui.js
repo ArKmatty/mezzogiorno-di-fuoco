@@ -40,7 +40,7 @@ function uiHeading(g, str, x, y, size, opt) {
 }
 // Nomi propri che restano maiuscoli anche nel testo in minuscolo.
 const PROPER = {
-  'EL JEFE': 'El Jefe', 'EL TORO': 'El Toro', 'IL REVERENDO': 'Il Reverendo', 'EL CUERVO': 'El Cuervo',
+  'EL JEFE': 'El Jefe', 'EL TORO': 'El Toro', 'IL REVERENDO': 'Il Reverendo', 'EL VERDUGO': 'El Verdugo', 'EL CUERVO': 'El Cuervo',
   'IL FORESTIERO': 'Il Forestiero', 'IL DORATO': 'Il Dorato', 'IL SINDACO': 'Il Sindaco',
   'DONNA ROSA': 'Donna Rosa', 'EL PIANISTA': 'El Pianista', 'LONG COLT': 'Long Colt',
 };
@@ -628,24 +628,24 @@ function viejoLines() {
   else out.push('Sei tornato con le ossa rotte? Capita. Almeno i crediti restano.');
   out.push('Le casse danno solo le armi del tuo pool. Le altre le compri da Roco.');
   if (SAVE.bossKills.length === 0) out.push("Il primo boss ti lascia un'arma nuova. Sempre. Prova a batterlo.");
-  else if (SAVE.bossKills.length < 3) out.push(TF('Hai messo a terra {n} boss. Gli altri ti aspettano con un\'arma in più.', { n: SAVE.bossKills.length }));
-  else out.push('Tre boss, tre armi. Ora il confine è tuo.');
+  else if (SAVE.bossKills.length < DATA.FLOOR_COUNT) out.push(TF('Hai messo a terra {n} boss. Gli altri ti aspettano con un\'arma in più.', { n: SAVE.bossKills.length }));
+  else out.push('Tutti i boss a terra. Tre armi nuove, e il confine è tuo.');
   out.push('Se sei messo male, i cuori dei banditi e i forzieri ti rimettono in piedi.');
   return out;
 }
 function trophyLines() {
   const out = [];
-  const names = [['jefe', 'El Jefe'], ['toro', 'El Toro'], ['reverendo', 'Il Reverendo']];
+  const names = [['jefe', 'El Jefe'], ['toro', 'El Toro'], ['reverendo', 'Il Reverendo'], ['verdugo', 'El Verdugo']];
   for (let i = 0; i < names.length; i++) out.push(T(names[i][1]) + ': ' + T(SAVE.bossKills.indexOf(names[i][0]) >= 0 ? 'battuto, trofeo in bacheca.' : 'ancora in piedi, nessun trofeo.'));
   out.push(T('El Cuervo (segreto):') + ' ' + T(SAVE.secretBoss ? 'battuto, il tesoro è tuo.' : 'vive nelle stanze segrete dei piani 2 e 3.'));
-  out.push("Sconfiggi un boss per ogni coppa. La coppa dorata vale un'arma nuova.");
+  out.push("Sconfiggi un boss per ogni coppa. Le coppe dei primi tre boss valgono un'arma nuova.");
   return out;
 }
 function pianistaLines() {
   const all = [
     'Questa è una ballata in mi minore. La suono sempre prima di uno scontro.',
     SAVE.wins > 0 ? 'Si dice che il confine sia libero. Stasera suono allegro.' : 'Si dice che El Jefe non dorma mai. Io invece sì.',
-    SAVE.bossKills.length >= 3 ? 'Tre boss a terra: stasera offrono tutti. Quasi.' : 'Batti un boss e ti sentirai un eroe. E suonerai meglio.',
+    SAVE.bossKills.length >= DATA.FLOOR_COUNT ? 'Tutti i boss a terra: stasera offrono tutti. Quasi.' : 'Batti un boss e ti sentirai un eroe. E suonerai meglio.',
     'Il twang viene dalla chitarra. Il fischio dalla gola. Le pallottole dalla capriola.',
   ];
   const k = (SAVE.runs + (hub.tick || 0)) % all.length;
@@ -675,9 +675,9 @@ function drawHub(g, t) {
   ART.rect(g, 580, 154, 52, 3, '#8a5a30');
   ART.rect(g, 580, 172, 52, 4, '#6b4222');
   {
-    const tro = [['jefe', '#ffd24a'], ['toro', '#e0a040'], ['reverendo', '#d9d0e8'], ['cuervo', '#8fd0e0']];
-    for (let i = 0; i < 4; i++) {
-      const tx = 587 + i * 13, ty = 168;
+    const tro = [['jefe', '#ffd24a'], ['toro', '#e0a040'], ['reverendo', '#d9d0e8'], ['verdugo', '#e04a3c'], ['cuervo', '#8fd0e0']];
+    for (let i = 0; i < 5; i++) {
+      const tx = 588 + i * 10, ty = 168;
       const got = tro[i][0] === 'cuervo' ? SAVE.secretBoss : SAVE.bossKills.indexOf(tro[i][0]) >= 0;
       if (got) {
         ART.rect(g, tx - 3, ty - 6, 6, 2, '#1d110b'); ART.rect(g, tx - 2, ty - 5, 4, 2, tro[i][1]);
@@ -1620,7 +1620,7 @@ function shopItemDesc(it) {
   if (it.id === 'upgrade' && DATA.UPGRADES[it.upgradeId]) return T('Ottieni:') + ' ' + sentence(DATA.UPGRADES[it.upgradeId].name);
   if (it.id === 'ammo') {
     const sec = G.player.wep.secondary;
-    return sec ? T('Ricarica piena') + ': ' + sentence(DATA.WEAPONS[sec.id].name) : T('Serve un arma secondaria');
+    return sec ? T('Ricarica piena') + ': ' + sentence(DATA.WEAPONS[sec.id].name) : T("Serve un'arma secondaria");
   }
   return T(it.desc);
 }

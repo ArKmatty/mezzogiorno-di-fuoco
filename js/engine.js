@@ -461,7 +461,7 @@ function buildLootChoices(kind, reward) {
   const cards = [];
   if (reward) {
     const card = makeLootCard('weapon', reward, p, 'ARMA SBLOCCATA');
-    card.desc = 'ORA E NEL TUO POOL PER SEMPRE';
+    card.desc = 'ORA È NEL TUO POOL PER SEMPRE';
     cards.push(card);
   } else {
     let wantWeapon;
@@ -489,7 +489,7 @@ function pickLootCard(i) {
   const card = L.cards[i]; if (!card) return null;
   const p = G.player;
   const toast = card.type === 'weapon' ? giveSecondary(card.id) : applyUpgrade(card.id);
-  if (card.title === 'ARMA SBLOCCATA') { toast.title = 'ARMA SBLOCCATA'; toast.desc = 'ORA E NEL TUO POOL PER SEMPRE'; }
+  if (card.title === 'ARMA SBLOCCATA') { toast.title = 'ARMA SBLOCCATA'; toast.desc = 'ORA È NEL TUO POOL PER SEMPRE'; }
   toast.life = 3.2;
   G.toast = null; // il avviso della carta scelta compare subito
   showToast(toast);
@@ -551,7 +551,7 @@ function buildShopItems() {
   const items = [];
   items.push({ id: 'heal', name: 'Cura', cost: CFG.shop.heal, sold: false, avail: p.hp < p.maxHp, desc: '+1 vita' });
   const sdef = sec ? DATA.WEAPONS[sec.id] : null;
-  items.push({ id: 'ammo', name: 'Munizioni', cost: CFG.shop.ammo, sold: false, avail: !!sdef && sec.reserve < sdef.reserveMax, desc: sdef ? 'Ricarica piena: ' + sdef.name : 'Serve un arma secondaria' });
+  items.push({ id: 'ammo', name: 'Munizioni', cost: CFG.shop.ammo, sold: false, avail: !!sdef && sec.reserve < sdef.reserveMax, desc: sdef ? 'Ricarica piena: ' + sdef.name : "Serve un'arma secondaria" });
   const upId = pickUpgrades(1)[0];
   items.push({ id: 'upgrade', name: 'Potenziamento', cost: CFG.shop.upgrade, sold: false, avail: !!upId, desc: 'Ottieni: ' + (DATA.UPGRADES[upId] ? DATA.UPGRADES[upId].name : upId), upgradeId: upId });
   return items;

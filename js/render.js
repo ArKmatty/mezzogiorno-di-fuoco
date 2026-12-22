@@ -95,6 +95,8 @@ function drawCoverProp(g, pr, t) {
     ART.rect(g, bx, by, Math.round(bw * clamp(pr.hp / pr.maxHp, 0, 1)), 2, '#ffd24a');
   }
 }
+const DYN_PROP_RECT = { x: 0, y: 0, w: 0, h: 0 };
+const DYN_PROP_DOT = { x: 0, y: 0, r: 0 };
 function drawDynProp(g, pr, t) {
   if (pr.state === 'cover') { drawCoverProp(g, pr, t); return; }
   const isRect = pr.rectMode;
@@ -105,7 +107,8 @@ function drawDynProp(g, pr, t) {
   const hv = pr.wob > 0 ? Math.cos(pr.t * 38) * pr.wob * 0.8 : 0;
   let rot = 0;
   if (pr.state === 'loose') rot = clamp(Math.hypot(pr.vx, pr.vy) / 260, 0, 1) * 0.6 * (pr.seed % 2 ? 1 : -1);
-  const p = { kind: pr.kind, seed: pr.seed, col: pr.col, hi: pr.hi, side: pr.side };
+  const p = isRect ? DYN_PROP_RECT : DYN_PROP_DOT;
+  p.kind = pr.kind; p.seed = pr.seed; p.col = pr.col; p.hi = pr.hi; p.side = pr.side;
   g.save();
   g.translate(Math.round(cx + hw), Math.round(cy + hv));
   if (rot) g.rotate(rot);
@@ -158,9 +161,7 @@ function drawCrack(g, ck, t) {
 }
 function drawChest(g, c, t) {
   const x = Math.round(c.x), y = Math.round(c.y);
-  const pal = c.kind === 'gold' ? { base: '#e8a82e', dark: '#8a5a18', hi: '#ffe36a', trim: '#fff3c4', glow: '255,214,96' }
-    : c.kind === 'boss' ? { base: '#a02428', dark: '#521216', hi: '#e04a3c', trim: '#ffd24a', glow: '255,120,80' }
-    : { base: '#b87a3c', dark: '#5e3a1e', hi: '#e0a860', trim: '#ffd24a', glow: '255,214,96' };
+  const pal = c.kind === 'gold' ? CHEST_PAL_GOLD : c.kind === 'boss' ? CHEST_PAL_BOSS : CHEST_PAL_WOOD;
   const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
   const bob = c.spawnT > 0 ? Math.round(Math.sin(t * 22) * 1.5) : 0;
   ART.ell(g, x + 1, y + 7, 15, 5, 'rgba(0,0,0,0.34)');
@@ -217,8 +218,19 @@ function drawChest(g, c, t) {
     ART.rect(g, x - 10, by + 2, 1, 3, 'rgba(255,255,255,0.4)');
   }
 }
+const CHEST_PAL_GOLD = { base: '#e8a82e', dark: '#8a5a18', hi: '#ffe36a', trim: '#fff3c4', glow: '255,214,96' };
+const CHEST_PAL_BOSS = { base: '#a02428', dark: '#521216', hi: '#e04a3c', trim: '#ffd24a', glow: '255,120,80' };
+const CHEST_PAL_WOOD = { base: '#b87a3c', dark: '#5e3a1e', hi: '#e0a860', trim: '#ffd24a', glow: '255,214,96' };
 const PICKUP_HEART = ['.oo...oo.', 'oXXo.oXXo', 'oXggXoXXo', 'oXgXXXXXo', '.oXXXXXo.', '..oXddo..', '...odo...', '....o....'];
 const PICKUP_HEART_LEG = { o: '#1a0c0a', X: '#e23a30', g: '#ffb09a', d: '#a8201f' };
+const HEART_PIXELS = [];
+for (let ry = 0; ry < PICKUP_HEART.length; ry++) {
+  const row = PICKUP_HEART[ry];
+  for (let rx = 0; rx < row.length; rx++) {
+    const col = PICKUP_HEART_LEG[row[rx]];
+    if (col) HEART_PIXELS.push([rx, ry, col]);
+  }
+}
 function drawPickups(g, t) {
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
@@ -229,12 +241,9 @@ function drawPickups(g, t) {
       g.save(); g.globalAlpha = 0.26 + 0.12 * Math.sin(t * 5 + pk.t);
       ART.ell(g, x, y + 1, 13, 12, '#ff6a6a');
       g.restore();
-      for (let ry = 0; ry < PICKUP_HEART.length; ry++) {
-        const row = PICKUP_HEART[ry];
-        for (let rx = 0; rx < row.length; rx++) {
-          const ch = row[rx];
-          if (PICKUP_HEART_LEG[ch]) ART.rect(g, x - 4 + rx, y - 4 + ry, 1, 1, PICKUP_HEART_LEG[ch]);
-        }
+      for (let pi = 0; pi < HEART_PIXELS.length; pi++) {
+        const hp = HEART_PIXELS[pi];
+        ART.rect(g, x - 4 + hp[0], y - 4 + hp[1], 1, 1, hp[2]);
       }
       if (pk.state === 'rest') ART.rect(g, x + 7, y - 9 + Math.round(Math.sin(t * 5 + pk.t) * 1.5), 1, 1, '#ffd0d0');
       continue;

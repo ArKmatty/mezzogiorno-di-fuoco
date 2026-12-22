@@ -216,6 +216,8 @@ const ART = (function () {
     }
   }
 
+  const DIR4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const DIR8 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
   function text(g, str, x, y, col, opt) {
     opt = opt || {};
     const s = opt.scale || 1;
@@ -226,7 +228,8 @@ const ART = (function () {
     else if (opt.align === 'right') ox = Math.round(x - tw);
     const oy = Math.round(y);
     if (opt.outline) {
-      for (const d of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      for (let i = 0; i < DIR8.length; i++) {
+        const d = DIR8[i];
         glyphPass(g, str, ox + d[0], oy + d[1], s, opt.outline);
       }
     } else if (opt.shadow) {
@@ -284,7 +287,8 @@ const ART = (function () {
     const oy = Math.round(y);
     g.save();
     if (opt.outline) {
-      for (const d of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      for (let i = 0; i < DIR4.length; i++) {
+        const d = DIR4[i];
         uiGlyphPass(g, str, ox + d[0], oy + d[1], scale, opt.outline, false);
       }
     }
@@ -310,7 +314,7 @@ const ART = (function () {
       const depth = opt.depth === undefined ? 1 : Math.max(0, Math.round(opt.depth));
       if (depth > 0) glyphPass(g, str, ox + depth, oy + depth, s, opt.shadowCol || '#3a130e');
     }
-    for (const dd of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) glyphPass(g, str, ox + dd[0], oy + dd[1], s, out);
+    for (let i = 0; i < DIR8.length; i++) glyphPass(g, str, ox + DIR8[i][0], oy + DIR8[i][1], s, out);
     glyphPass(g, str, ox, oy, s, opt.col || '#ffd76a');
     if (opt.grad) {
       const hi = opt.hi || '#fff3c4', lo = opt.lo || '#e08a2a';
