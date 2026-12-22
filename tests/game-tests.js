@@ -120,6 +120,11 @@ test('nuovi potenziamenti: Rimbalzo, Ultimo colpo, Tuffo', function () {
   g.run('G.player.ups.rimbalzo = 1; G.player.wep.primary.mag = 6; G.player.wep.primary.reloading = false; G.player.fireCD = 0; G.pb.length = 0; tryFire(G.player);');
   assert.strictEqual(g.run('G.pb[G.pb.length - 1].bounce'), 1, 'il colpo non ha il rimbalzo');
   assert.strictEqual(g.run('(function () { const b = { x: A.x0 + 1, y: 200, px: A.x0 + 1, py: 200, vx: -300, vy: 0, r: 3, bounce: 1, life: 1, ang: Math.PI, hit: [], hitProps: [] }; const hit = bounceWall(b); return hit && b.vx > 0 && b.bounce === 0; })()'), true, 'il proiettile non si riflette sul muro');
+  // Rimbalzo: dopo il muro il proiettile punta a un bandita vicino, fa +1 danno e vive di piu
+  const ric = g.run('(function () { const b = { x: A.x0 + 1, y: 200, px: A.x0 + 1, py: 200, vx: -300, vy: 0, r: 3, dmg: 1, bounce: 1, life: 0.2, ang: Math.PI, hit: [], hitProps: [] }; const foe = { x: A.x0 + 120, y: 120, vx: 0, vy: 0, dead: false, state: "chase", r: 8, hp: 3, type: "bandito" }; G.enemies.push(foe); bounceWall(b); const ang = Math.atan2(b.vy, b.vx), toFoe = Math.atan2((foe.y - 2) - b.y, foe.x - b.x); const out = { aim: Math.abs(angDiff(ang, toFoe)), dmg: b.dmg, life: b.life, r: b.r }; G.enemies.pop(); return out; })()');
+  assert.ok(ric.aim < 0.01, 'Rimbalzo: il proiettile rimbalzato non punta al bandita');
+  assert.strictEqual(ric.dmg, 2, 'Rimbalzo: +1 danno dopo il rimbalzo errato');
+  assert.strictEqual(ric.life, 0.55, 'Rimbalzo: durata dopo il rimbalzo errata');
   // Tuffo: senza il potenziamento non si spara in capriola, con Tuffo sì
   g.run('G.player.rollT = 0.2; G.player.fireCD = 0; G.pb.length = 0; G.player.wep.primary.mag = 6; G.player.wep.primary.reloading = false; tryFire(G.player);');
   assert.strictEqual(g.run('G.pb.length'), 0, 'senza Tuffo non si spara in capriola');

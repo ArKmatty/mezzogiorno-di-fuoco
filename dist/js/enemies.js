@@ -38,13 +38,37 @@ function rectNormal(b, c) {
   if (dy === 0) return [dx > 0 ? 1 : -1, 0];
   return Math.abs(dx) >= Math.abs(dy) ? [dx > 0 ? 1 : -1, 0] : [0, dy > 0 ? 1 : -1];
 }
+// Rimbalzo: dopo il muro il proiettile punta al bandito piu vicino nel cono e si rinforza
+const RIMBALZO_CONE = Math.PI * 60 / 180, RIMBALZO_RANGE = 300, RIMBALZO_LIFE = 0.55, RIMBALZO_RADIUS = 1.5;
+function rimbalzoSeek(b) {
+  const sp = Math.hypot(b.vx, b.vy);
+  if (sp < 1) return;
+  const cur = Math.atan2(b.vy, b.vx);
+  let best = null, bestD = RIMBALZO_RANGE + 1;
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.dead || e.state === 'spawn' || (e.type === 'boss' && e.bp === 'trans')) continue;
+    if (b.hit.indexOf(e) >= 0) continue;
+    const ex = e.x - b.x, ey = (e.y - 2) - b.y, d = Math.hypot(ex, ey);
+    if (d > RIMBALZO_RANGE || d < 1) continue;
+    const da = Math.abs(angDiff(Math.atan2(ey, ex), cur));
+    if (da <= RIMBALZO_CONE && d < bestD) { bestD = d; best = e; }
+  }
+  if (!best) return;
+  const t = bestD / sp;
+  const a = Math.atan2((best.y - 2) + (best.vy || 0) * t - b.y, best.x + (best.vx || 0) * t - b.x);
+  b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+}
 function reflectBullet(b, nx, ny) {
   const dot = b.vx * nx + b.vy * ny;
   if (dot < 0) { b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
   b.x += nx * 2.4; b.y += ny * 2.4;
+  b.bounce -= 1; b.life = Math.max(b.life, RIMBALZO_LIFE);
+  b.dmg += 1;
+  if (!b.rimR) { b.rimR = true; b.r += RIMBALZO_RADIUS; }
+  rimbalzoSeek(b);
   b.ang = Math.atan2(b.vy, b.vx);
   b.px = b.x; b.py = b.y;
-  b.bounce -= 1; b.life = Math.max(b.life, 0.25);
   spawnSpark(b.x - nx * 2, b.y - ny * 2, -b.vx * 0.12 + (Math.random() - 0.5) * 45, -b.vy * 0.12 - 18 + (Math.random() - 0.5) * 45, '#8fd0e0', 0.22, 2);
   spawnRing(b.x, b.y, 2, 20, 0.12, '143,208,224', 0.5);
 }

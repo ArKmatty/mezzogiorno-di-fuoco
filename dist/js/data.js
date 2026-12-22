@@ -92,7 +92,7 @@ const DATA = (function () {
     frenesia: { id: 'frenesia', name: 'Frenesia', desc: 'Uccisioni: più cadenza e velocità per 2s', col: '#e0433f' },
     riflesso: { id: 'riflesso', name: 'Riflessi', desc: 'Schivata perfetta: ondata e colpo extra', col: '#ffe36a' },
     fortuna: { id: 'fortuna', name: 'Fortuna', desc: 'Più crediti, cuori e cure dai forzieri', col: '#73d68a' },
-    rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'I proiettili rimbalzano una volta sui muri', col: '#8fd0e0' },
+    rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'Rimbalzano sui muri e puntano a un bandito: +1 danno per rimbalzo', col: '#8fd0e0' },
     ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo del tamburo: +2 danni e trafora 3 banditi", col: '#ff9a4a' },
     tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Puoi sparare durante la capriola', col: '#9be08a' },
   };

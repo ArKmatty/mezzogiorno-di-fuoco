@@ -341,7 +341,7 @@
     'Fortuna': 'Luck',
     'Più crediti, cuori e cure dai forzieri': 'More credits, hearts and healing from chests',
     'Rimbalzo': 'Ricochet',
-    'I proiettili rimbalzano una volta sui muri': 'Bullets bounce off walls once',
+    'Rimbalzano sui muri e puntano a un bandito: +1 danno per rimbalzo': 'Bounce off walls and seek a bandit: +1 damage per bounce',
     'Ultimo colpo': 'Last Shot',
     "L'ultimo colpo del tamburo: +2 danni e trafora 3 banditi": 'Last chamber in the cylinder: +2 damage and pierces 3 bandits',
     'Tiro in tuffo': 'Dive Shot',
