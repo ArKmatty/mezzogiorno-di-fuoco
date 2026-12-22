@@ -450,7 +450,6 @@ const HUB_COLLIDERS = [
   { type: 'rect', x: 364, y: 70, w: 52, h: 34 },
   { type: 'rect', x: 580, y: 152, w: 52, h: 26 },
 ];
-function hubPostRect(p) { return { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }; }
 function hubPal(over) {
   const p = {};
   for (const k in ART.HERO_PAL) p[k] = ART.HERO_PAL[k];
@@ -927,18 +926,6 @@ function menuClick() {
     return;
   }
 }
-// eroe del menu: sprite pre-renderizzato, scalato senza sfocatura
-function heroPortrait() {
-  const key = SAVE.skin || 'classico';
-  if (menu.heroC && menu.heroKey === key) return menu.heroC;
-  const c = document.createElement('canvas'); c.width = 56 * ART.RS; c.height = 56 * ART.RS;
-  const g2 = c.getContext('2d'); g2.imageSmoothingEnabled = false;
-  g2.setTransform(ART.RS, 0, 0, ART.RS, 28 * ART.RS, 28 * ART.RS);
-  const hs = heroSet();
-  ART.drawGunslinger(g2, { aim: -0.62, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: hs.arm, bowler: false, flaps: false, hero: true, t: 0 }, hs.pal);
-  menu.heroC = c; menu.heroKey = key;
-  return c;
-}
 function drawMenu(g, t) {
   if (!menu.bg) menu.bg = ART.buildMenuBackground();
   g.drawImage(menu.bg, 0, 0, W, H);
@@ -1082,17 +1069,6 @@ function drawHelp(g, t) {
 }
 
 // ---------------- bottino a scelta: tre carte ----------------
-function wrapLines(text, maxW, scale) {
-  const words = String(text).split(' '), lines = [];
-  let cur = '';
-  for (let i = 0; i < words.length; i++) {
-    const test = cur ? cur + ' ' + words[i] : words[i];
-    if (!cur || ART.textWidth(test, scale) <= maxW) cur = test;
-    else { lines.push(cur); cur = words[i]; }
-  }
-  if (cur) lines.push(cur);
-  return lines;
-}
 function lootCardRects() {
   const w = 168, h = 200, gap = 14, x0 = Math.round((W - (w * 3 + gap * 2)) / 2), y = 72;
   const out = [];

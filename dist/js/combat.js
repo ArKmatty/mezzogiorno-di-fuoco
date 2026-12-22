@@ -173,15 +173,16 @@ function killEnemy(e, ang) {
 function openDoor() {
   if (G.door.state === 'open') return;
   const room = G.room;
-  const freshClear = !!room && !room.cleared;
+  // la paga spetta una volta sola: un'imboscata richiude la stanza, ma non la fa pagare di nuovo
+  const freshClear = !!room && !room.rewarded;
   G.door.state = 'open'; G.door.openT = 0;
   Sfx.play('doorOpen');
   addShake(CFG.shake.door, CFG.shake.doorT);
   // nella stanza d'ingresso la porta e gia aperta: niente striscione che coprirebbe il titolo del piano
   G.bannerT = (room && room.kind === 'start') ? 0 : 2.8;
-  G.roomsCleared++;
+  if (freshClear) G.roomsCleared++;
   Sfx.setMusicMood('explore');
-  if (room) room.cleared = true;
+  if (room) { room.cleared = true; room.rewarded = true; }
   if (freshClear && room.kind !== 'boss' && room.kind !== 'start') addCredits(room.kind === 'secret' ? 25 : 5, null, null, true);
   if (freshClear && room.kind !== 'boss' && room.kind !== 'start' && !G.roomHit && G.runStats) G.runStats.flawless++;
   if (room && room.chestSpec && !room.chestSpec.spawned) {

@@ -100,6 +100,8 @@ const CFG = {
   },
   spawn: { x: 320, y: 302 },
   transition: { out: 0.30, in: 0.34 },
+  // probabilita che il forziere offra un'arma, con o senza una secondaria in mano
+  loot: { gold: { noWeapon: 1, withWeapon: 0.45 }, wood: { noWeapon: 0.7, withWeapon: 0.4 } },
   pickup: { magnet: 46, collect: 13, dropChance: 0.13 },
 };
 
@@ -142,7 +144,6 @@ function angDiff(a, b) {
 function turnToward(a, b, step) { return a + clamp(angDiff(b, a), -step, step); }
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function themeLabel(theme) { return theme === 'street' ? 'STRADA' : 'SALOON'; }
-function shakeRand(n) { return Math.floor(Math.random() * n); }
 
 // ============================================================
 //  PROGRESSIONE: crediti, armi sbloccate, skin, boss battuti
@@ -155,8 +156,9 @@ function freshSave() {
   return Object.assign({}, SAVE_DEFAULT, { unlocked: [], skins: ['classico'], bossKills: [], counters: saveCounters() });
 }
 function loadSave() {
+  let raw = null;
   try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
+    raw = window.localStorage.getItem(SAVE_KEY);
     if (raw) {
       const s = Object.assign(freshSave(), JSON.parse(raw) || {});
       if (!Array.isArray(s.unlocked)) s.unlocked = [];
@@ -182,7 +184,11 @@ function loadSave() {
       if (typeof s.contractsDone !== 'number' || !(s.contractsDone >= 0)) s.contractsDone = 0;
       return s;
     }
-  } catch (e) {}
+  } catch (e) {
+    // salvataggio illeggibile: si riparte da zero, ma l'originale non va perso
+    console.warn('Salvataggio illeggibile, copia in ' + SAVE_KEY + '_corrotto', e);
+    try { if (raw) window.localStorage.setItem(SAVE_KEY + '_corrotto', raw); } catch (e2) {}
+  }
   return freshSave();
 }
 let SAVE = loadSave();

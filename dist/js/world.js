@@ -519,7 +519,7 @@ function buildRoom(cfg) {
       hazard: cfg.hazard || null, bossId: cfg.bossId || null, arena: isBossArena ? (cfg.kind === 'boss' ? (cfg.arena || 'duelo') : 'tesoro') : null,
       spawnPoints: [], enemyCount: cfg.count || 0, bg: null, chestSpec: null, crack: null,
       grid: null, reach: null, navDirty: false, navCD: 0, visStatic: null, doors: [], reinforce: [], reinforceDone: false,
-      north: cfg.north !== false, cleared: false, defs: null,
+      north: cfg.north !== false, cleared: false, rewarded: false, defs: null,
       k: k, w: roomW, h: roomH,
     };
     for (let i = 0; i < solids.length; i++) room.colliders.push({ type: 'rect', x: solids[i].x, y: solids[i].y, w: solids[i].w, h: solids[i].h, solid: true });

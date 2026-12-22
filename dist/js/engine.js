@@ -102,9 +102,6 @@ function segCircle(x0, y0, x1, y1, cx, cy, r) {
   const ex = cx - px, ey = cy - py;
   return ex * ex + ey * ey <= r * r;
 }
-function hasLOS(x0, y0, x1, y1) {
-  return losClear(G.room, x0, y0, x1, y1);
-}
 
 // ============================================================
 //  ARREDI DINAMICI: spinta, calcio, rovesciamento, distruzione
@@ -300,9 +297,9 @@ function updateInteract() {
     if (d < 30) { const sc = d - 100; if (sc < bestScore) { bestScore = sc; best = { type: 'chest', ref: c, x: c.x, y: c.y - 2, label: 'APRI' }; } }
   }
   const ck = room && room.crack;
-  if (ck && !ck.broken && canBreakCrack()) {
+  if (ck && (!ck.broken || secretPending()) && canBreakCrack()) {
     const d = Math.hypot(pl.x - ck.px, pl.y - ck.py);
-    if (d < 34) { const sc = d - 100; if (sc < bestScore) { bestScore = sc; best = { type: 'crack', x: ck.px, y: ck.py, label: 'SFONDA' }; } }
+    if (d < 34) { const sc = d - 100; if (sc < bestScore) { bestScore = sc; best = { type: 'crack', x: ck.px, y: ck.py, label: ck.broken ? 'ENTRA' : 'SFONDA' }; } }
   }
   if (room) {
     for (let i = 0; i < room.dyn.length; i++) {
@@ -342,8 +339,14 @@ function canBreakCrack() {
   const room = G.room;
   return !!room && room.crack && (room.kind !== 'combat' || (G.door.state === 'open' && room.cleared));
 }
+// una stanza segreta gia aperta resta raggiungibile finche il suo forziere non e stato preso
+function secretPending() {
+  const s = G.secretRooms && G.secretRooms[G.node];
+  return !!(s && s.chestSpec && !s.chestSpec.taken);
+}
 function breakCrack() {
-  const room = G.room; if (!room || !room.crack || room.crack.broken) return;
+  const room = G.room; if (!room || !room.crack) return;
+  if (room.crack.broken) { if (secretPending()) startSecretTransition(); return; }
   if (!canBreakCrack()) {
     addText(G.player.x, G.player.y - 26, 'PRIMA ELIMINA I BANDITI', '#ffd24a');
     return;
@@ -364,39 +367,6 @@ function breakCrack() {
 //  FORZIERI, POTENZIAMENTI, ARMI SECONDARIE
 // ============================================================
 function alreadyOwned(id) { const s = G.player.wep.secondary; return !!s && s.id === id; }
-function pickUpgradeId() {
-  const p = G.player, ids = DATA.UPGRADE_IDS, w = [];
-  let tot = 0;
-  for (let i = 0; i < ids.length; i++) {
-    const id = ids[i], n = p.ups[id] || 0;
-    let wt = 1;
-    if (id === 'cuore') wt = p.maxHp >= 8 ? 0.35 : 0.85;
-    else if (n > 0) wt = 0.85 / (1 + 0.22 * n);
-    else wt = 1.15;
-    w.push(wt); tot += wt;
-  }
-  let r = Math.random() * tot;
-  for (let i = 0; i < ids.length; i++) { r -= w[i]; if (r <= 0) return ids[i]; }
-  return ids[ids.length - 1];
-}
-function rollChestLoot(kind) {
-  const p = G.player, hasSec = !!p.wep.secondary;
-  const pool = weaponPool();
-  const others = pool.filter(function (id) { return !alreadyOwned(id); });
-  let giveWeapon;
-  // il forziere del boss da' un'arma solo se non ne hai una, altrimenti un potenziamento
-  if (kind === 'boss') giveWeapon = !hasSec;
-  else if (kind === 'gold') giveWeapon = !hasSec ? true : Math.random() < 0.45;
-  else giveWeapon = !hasSec ? Math.random() < 0.7 : Math.random() < 0.4;
-  if (giveWeapon) {
-    let id;
-    if (!hasSec) id = pool[Math.floor(Math.random() * pool.length)];
-    else if (others.length) id = others[Math.floor(Math.random() * others.length)];
-    else id = p.wep.secondary.id;
-    return { type: 'weapon', id: id };
-  }
-  return { type: 'upgrade', id: pickUpgradeId() };
-}
 function giveSecondary(id) {
   const def = DATA.WEAPONS[id], p = G.player;
   if (p.wep.secondary && p.wep.secondary.id === id) {
@@ -491,8 +461,10 @@ function buildLootChoices(kind, reward) {
   } else {
     let wantWeapon;
     if (kind === 'boss') wantWeapon = !hasSec;
-    else if (kind === 'gold') wantWeapon = !hasSec ? true : Math.random() < 0.45;
-    else wantWeapon = !hasSec ? Math.random() < 0.7 : Math.random() < 0.4;
+    else {
+      const odds = CFG.loot[kind === 'gold' ? 'gold' : 'wood'];
+      wantWeapon = Math.random() < (hasSec ? odds.withWeapon : odds.noWeapon);
+    }
     if (wantWeapon) {
       const others = pool.filter(function (id) { return !alreadyOwned(id); });
       let id;

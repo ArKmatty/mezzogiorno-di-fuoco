@@ -132,17 +132,6 @@ function updateBullets(dt) {
   }
 }
 
-function contactHit(e, dmg, knock) {
-  const p = G.player; if (p.dead) return;
-  const d = Math.hypot(p.x - e.x, p.y - (e.y - 2));
-  if (d < e.r + p.r + 3) {
-    if (p.rollIF > 0) collectDodge(p);
-    else if (p.iframe <= 0) {
-      damagePlayer(p, dmg || 1, e.x, e.y);
-      if (knock) { const a = Math.atan2(p.y - e.y, p.x - e.x); p.kx += Math.cos(a) * knock; p.ky += Math.sin(a) * knock; }
-    }
-  }
-}
 function resolveSlash(e, def, ang) {
   const p = G.player; if (p.dead) return;
   const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
