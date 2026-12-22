@@ -44,6 +44,16 @@
       { k: 'chests', n: 2, label: 'APRI 2 FORZIERI' },
       { k: 'flawless', n: 2, label: 'SUPERA 2 STANZE SENZA FERITE' },
     ] },
+    { id: 'tiratore', name: 'IL TIRATORE', reward: 105, goals: [
+      { k: 'dodges', n: 2, label: 'FAI 2 SCHIVATE PERFETTE' },
+      { k: 'dodgeKills', n: 3, label: '3 UCCISIONI IN CAPRIOLA' },
+      { k: 'chests', n: 2, label: 'APRI 2 FORZIERI' },
+    ] },
+    { id: 'strage', name: 'STRAGE', reward: 120, goals: [
+      { k: 'kills', n: 15, label: 'ELIMINA 15 BANDITI' },
+      { k: 'eliteKills', n: 1, label: 'SCONFIGGI 1 BANDITO ELITE' },
+      { k: 'bosses', n: 1, label: 'SCONFIGGI 1 BOSS' },
+    ] },
   ];
 
   // sfide alternative ai crediti per sbloccare le armi dell'arsenale

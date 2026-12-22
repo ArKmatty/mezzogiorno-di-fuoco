@@ -822,6 +822,14 @@ const ART = (function () {
     hatOut: '#0a1014', hat: '#22303a', hatHi: '#3e5664', hatDk: '#141e24',
     band: '#7a8a92', bandHi: '#b0c4cc', hatGold: '#c8e4ec',
   };
+  const VERDUGO_PAL = {
+    out: '#0f0b0b', boot: '#1e1515', bootHi: '#362626',
+    cloth: '#4a3a2a', clothHi: '#6e5840', clothDk: '#2a2018',
+    base: '#26201c', baseHi: '#443a32', baseDk: '#14100e',
+    gold: '#c9c0a8', skin: '#b89a78', skinDk: '#8a7056',
+    hatOut: '#0f0b0b', hat: '#1a1412', hatHi: '#342a26', hatDk: '#0c0808',
+    band: '#8a2a24', bandHi: '#c8403a', hatGold: '#e8d8b0',
+  };
   // set completi: eroe + varianti banditi
   const HERO_SET = { pal: HERO_PAL, arm: buildArmSet('revolver', armPalette(HERO_PAL, 'hero')) };
   const BANDIT_BASES = {
@@ -842,6 +850,7 @@ const ART = (function () {
   const BOSS_SETS = {
     jefe: BOSS_SET,
     reverendo: { pal: REVERENDO_PAL, arm: buildArmSet('revolver', armPalette(REVERENDO_PAL, 'hero')) },
+    verdugo: { pal: VERDUGO_PAL, arm: buildArmSet('revolver', armPalette(VERDUGO_PAL, 'hero')) },
     cuervo: { pal: CUERVO_PAL, arm: buildArmSet('revolver', armPalette(CUERVO_PAL, 'hero')) },
   };
 

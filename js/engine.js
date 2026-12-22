@@ -492,12 +492,92 @@ function pickLootCard(i) {
   if (L.bonusNext) {
     // l'imboscata paga un potenziamento bonus: si sceglie una seconda carta
     const bonus = pickUpgrades(3).map(function (id) { return makeLootCard('upgrade', id, p, 'TESORO'); });
-    G.loot = { t: 0, sel: 1, cards: bonus, bonusNext: false, bonusTitle: true };
+    G.loot = { t: 0, sel: 1, cards: bonus, bonusNext: false, bonusTitle: true, rerollsLeft: L.rerollsLeft };
     return card;
   }
   G.loot = null; G.state = 'playing'; G.fade = 0;
   clearGameplayInput();
   return card;
+}
+// cambia le carte potenziamento del bottino (una volta per forziere)
+function rerollLoot() {
+  const L = G.loot; if (!L || G.state !== 'loot' || !(L.rerollsLeft > 0)) return false;
+  const p = G.player;
+  const oldIds = [];
+  for (let i = 0; i < L.cards.length; i++) if (L.cards[i].type === 'upgrade') oldIds.push(L.cards[i].id);
+  if (!oldIds.length) return false;
+  let picks = null;
+  for (let t = 0; t < 10; t++) {
+    const ids = pickUpgrades(oldIds.length);
+    let same = false;
+    for (let k = 0; k < ids.length; k++) if (oldIds.indexOf(ids[k]) >= 0) same = true;
+    if (!same) { picks = ids; break; }
+  }
+  if (!picks) picks = pickUpgrades(oldIds.length);
+  let k = 0;
+  for (let i = 0; i < L.cards.length; i++) {
+    if (L.cards[i].type !== 'upgrade') continue;
+    const card = makeLootCard('upgrade', picks[k++], p, L.cards[i].titleOverride || undefined);
+    if (L.bonusTitle) card.title = 'TESORO';
+    L.cards[i] = card;
+  }
+  L.rerollsLeft -= 1; L.sel = 1; L.t = 0;
+  Sfx.play('switchW');
+  return true;
+}
+// salta il bottino: cura 1 vita se sei ferito, altrimenti crediti
+function skipLoot() {
+  const L = G.loot; if (!L || G.state !== 'loot') return false;
+  const p = G.player;
+  let msg;
+  if (p.hp < p.maxHp) { p.hp += 1; msg = '+1 ' + T('VITA'); Sfx.play('heal'); }
+  else { const c = 20 + 10 * (G.floor || 1); addCredits(c, null, null, true); msg = '+' + c + ' ' + T('CREDITI'); }
+  G.loot = null; G.state = 'playing'; G.fade = 0;
+  clearGameplayInput();
+  showToast({ kind: 'upgrade', title: 'BOTTINO SALTATO', name: msg, desc: 'Nessuna carta scelta', col: '#c9b48a', life: 2.4 });
+  Sfx.play('itemGet');
+  return true;
+}
+// ============================================================
+//  BOTTEGA TRA I PIANI
+// ============================================================
+function buildShopItems() {
+  const p = G.player, sec = p.wep.secondary;
+  const items = [];
+  items.push({ id: 'heal', name: 'Cura', cost: CFG.shop.heal, sold: false, avail: p.hp < p.maxHp, desc: '+1 vita' });
+  const sdef = sec ? DATA.WEAPONS[sec.id] : null;
+  items.push({ id: 'ammo', name: 'Munizioni', cost: CFG.shop.ammo, sold: false, avail: !!sdef && sec.reserve < sdef.reserveMax, desc: sdef ? 'Ricarica piena: ' + sdef.name : 'Serve un arma secondaria' });
+  const upId = pickUpgrades(1)[0];
+  items.push({ id: 'upgrade', name: 'Potenziamento', cost: CFG.shop.upgrade, sold: false, avail: !!upId, desc: 'Ottieni: ' + (DATA.UPGRADES[upId] ? DATA.UPGRADES[upId].name : upId), upgradeId: upId });
+  return items;
+}
+function openShop() {
+  G.shop = { t: 0, sel: 0, items: buildShopItems() };
+  G.state = 'shop';
+  clearGameplayInput();
+  Sfx.play('doorOpen');
+}
+function buyShopItem(i) {
+  const S = G.shop; if (!S || G.state !== 'shop') return false;
+  const it = S.items[i]; if (!it || it.sold || !it.avail) { Sfx.play('empty'); return false; }
+  if (SAVE.credits < it.cost) { Sfx.play('empty'); return false; }
+  SAVE.credits -= it.cost; saveGame();
+  const p = G.player;
+  it.sold = true;
+  if (it.id === 'heal') { p.hp = Math.min(p.maxHp, p.hp + 1); Sfx.play('heal'); }
+  else if (it.id === 'ammo') { const sec = p.wep.secondary; if (sec) sec.reserve = DATA.WEAPONS[sec.id].reserveMax; Sfx.play('ammo'); }
+  else if (it.id === 'upgrade') {
+    const toast = applyUpgrade(it.upgradeId); toast.life = 3.4;
+    G.pendingToasts = G.pendingToasts || []; G.pendingToasts.push(toast);
+    Sfx.play('itemGet');
+  }
+  G.hudFlash = 0.4;
+  return true;
+}
+function leaveShop() {
+  if (G.state !== 'shop') return;
+  G.shop = null;
+  enterNextFloor();
 }
 function findChestSpot(px, py) {
   const room = G.room;
@@ -559,7 +639,7 @@ function openChest(c) {
   // bottino a scelta: si apre la schermata con tre carte (vedi drawLoot in ui.js)
   let reward = null;
   if (c.kind === 'boss' && G.bossFirstReward) { reward = G.bossFirstReward; G.bossFirstReward = null; }
-  G.loot = { t: 0, sel: 1, cards: buildLootChoices(c.kind, reward), bonusNext: ambush, bonusTitle: false };
+  G.loot = { t: 0, sel: 1, cards: buildLootChoices(c.kind, reward), bonusNext: ambush, bonusTitle: false, rerollsLeft: 1 };
   G.state = 'loot';
   clearGameplayInput();
   if (c.kind === 'boss') addCredits(Math.round(20 * (1 + 0.35 * luck)), null, null, true);
@@ -597,7 +677,7 @@ function addHeart(x, y) {
 function heartDropChance(p) {
   const missing = p.maxHp - p.hp;
   if (missing <= 0) return 0;
-  return Math.min(0.4, 0.09 + 0.06 * Math.min(2, missing - 1) + (p.hp <= 1 ? 0.10 : 0));
+  return Math.min(0.42, 0.11 + 0.07 * Math.min(2, missing - 1) + (p.hp <= 1 ? 0.10 : 0));
 }
 function updatePickups(dt) {
   const p = G.player; if (!p) return;
@@ -874,9 +954,12 @@ function updateContract() {
 // ============================================================
 //  EFFETTI E PARTICELLE (aiutanti)
 // ============================================================
+function shakeScale() { return (typeof SAVE !== 'undefined' && SAVE && typeof SAVE.shake === 'number') ? SAVE.shake : 1; }
 function addShake(mag, dur) {
+  const m = mag * shakeScale();
+  if (m <= 0.01) return;
   const cur = G.shakeT > 0 ? G.shakeMag * (G.shakeT / G.shakeDur) : 0;
-  if (mag >= cur) { G.shakeMag = mag; G.shakeT = dur; G.shakeDur = dur; }
+  if (m >= cur) { G.shakeMag = m; G.shakeT = dur; G.shakeDur = dur; }
 }
 function addText(x, y, text, col, scale) { G.texts.push({ x: x, y: y, text: text, col: col, scale: scale || 1, life: 0.85, max: 0.85, vy: -34 }); }
 function spawnSpark(x, y, vx, vy, col, life, size) { G.parts.push({ kind: 'spark', x: x, y: y, vx: vx, vy: vy, life: life, max: life, col: col, size: size || 1 }); }
@@ -933,13 +1016,14 @@ function makePlayer() {
 function curSlot(p) { return p.wep[p.active]; }
 function curDef(p) { return DATA.WEAPONS[curSlot(p).id]; }
 function modFire(p) {
-  let m = 1 / (1 + 0.20 * (p.ups.grilletto || 0));
+  let m = 1 / (1 + 0.35 * (p.ups.grilletto || 0));
+  if (p.ups.calibro) m *= 1 + 0.20 * Math.min(3, p.ups.calibro);
   if (p.syn && p.syn.fuoco) m *= 0.92;
   if ((p.frenzyT || 0) > 0) m /= 1.35 + 0.1 * Math.min(2, Math.max(0, (p.ups.frenesia || 0) - 1));
   return m;
 }
 function modReload(p) {
-  let m = 1 / (1 + 0.25 * (p.ups.ricarica || 0));
+  let m = 1 / (1 + 0.67 * (p.ups.ricarica || 0));
   if (p.syn && p.syn.fuoco) m *= 0.9;
   return m;
 }
@@ -950,7 +1034,7 @@ function speedMul(p) {
   return m;
 }
 function rollCdMul(p) {
-  let m = Math.max(0.4, 1 - 0.25 * (p.ups.schivata || 0));
+  let m = Math.max(0.2, 1 - 0.40 * (p.ups.schivata || 0));
   if (p.syn && p.syn.passo) m *= 0.85;
   return m;
 }
@@ -1006,21 +1090,27 @@ function tryFire(p) {
     p.fireCD = Math.max(p.fireCD, 0.18);
     return;
   }
+  const rollShot = p.rollT > 0;
+  const tuffoN = p.ups.tuffo || 0;
+  const freeRoll = rollShot && tuffoN > 0;
+  const firstShot = slot.mag === def.mag;
   slot.mag -= 1; slot.sinceShot = 0; p.canDodge = true;
-  const justEmpty = slot.mag === 0 && slot.id === 'revolver';
+  if (freeRoll) slot.mag += 1;
+  const justEmpty = !freeRoll && slot.mag === 0 && slot.id === 'revolver';
   const n = def.pellets || 1;
   const mira = p.ups.mira || 0;
-  const spreadMul = Math.max(0.45, 1 - 0.22 * mira);
-  const spdMul = 1 + 0.12 * mira;
+  const spreadMul = Math.max(0.4, 1 - 0.3 * mira);
+  const spdMul = 1 + 0.15 * mira;
   const synP = !!(p.syn && p.syn.piombo);
   const synOcchio = !!(p.syn && p.syn.occhio);
-  const ultimo = justEmpty && (p.ups.ultimo || 0) > 0;
+  const ultN = p.ups.ultimo || 0;
+  const ultimo = justEmpty && ultN > 0;
   const maestro = !!(p.syn && p.syn.maestro);
-  const caduta = !!(p.syn && p.syn.caduta) && p.rollT > 0;
+  const caduta = !!(p.syn && p.syn.caduta) && rollShot;
   const bounce = bounceCount(p);
   const spreadDef = (ultimo && maestro) ? 0 : (def.spread || 0);
-  const dmgAdd = (p.ups.calibro || 0) + (synP ? 1 : 0) + (ultimo ? 2 + (maestro ? 1 : 0) : 0) + (caduta ? 1 : 0);
-  const pierceAdd = (p.ups.perforante || 0) + (synP ? 1 : 0) + (synOcchio ? 1 : 0) + (ultimo ? 3 : 0);
+  const dmgAdd = (p.ups.calibro || 0) + (synP ? 1 : 0) + (firstShot ? mira * 2 : 0) + (ultimo ? 1 + ultN + (maestro ? 1 : 0) : 0) + (rollShot ? tuffoN + (caduta ? 1 : 0) : 0);
+  const pierceAdd = (p.ups.perforante || 0) + (synP ? 1 : 0) + (synOcchio ? 1 : 0) + (ultimo ? 1 + ultN : 0) + (caduta ? 1 : 0);
   const baseA = p.aim;
   const mx = p.x + Math.cos(baseA) * 13, my = p.y - 5 + Math.sin(baseA) * 13;
   for (let i = 0; i < n; i++) {
@@ -1028,8 +1118,9 @@ function tryFire(p) {
     if (n > 1) a += (i / (n - 1) - 0.5) * spreadDef * spreadMul + (Math.random() - 0.5) * 0.06 * spreadMul;
     else if (spreadDef) a += (Math.random() - 0.5) * spreadDef * spreadMul;
     const sp = def.speed * spdMul * (0.93 + Math.random() * 0.14);
-    G.pb.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: def.r, dmg: (def.dmg || 1) + dmgAdd, life: def.life * (synOcchio ? 1.3 : 1), pierce: (def.pierce || 0) + pierceAdd, kind: (ultimo || slot.id === 'longcolt') ? 'heavy' : (n > 1 ? 'pellet' : 'bullet'), hit: [], hitProps: [], ang: a, knock: (def.knock || 80) * 0.5, bounce: bounce });
+    G.pb.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: def.r, dmg: (def.dmg || 1) + dmgAdd, life: def.life * (synOcchio ? 1.3 : 1), pierce: (def.pierce || 1) + pierceAdd, pierceMax: (def.pierce || 1) + pierceAdd, kind: (ultimo || slot.id === 'longcolt') ? 'heavy' : (n > 1 ? 'pellet' : 'bullet'), tuffo: rollShot, hit: [], hitProps: [], ang: a, knock: (def.knock || 80) * 0.5, bounce: bounce });
   }
+  if (rollShot && tuffoN > 0) spawnRing(mx, my, 2, 15, 0.12, '155,224,138', 0.55);
   p.fireCD = def.fireDelay * modFire(p);
   p.recoil = def.recoil || 4;
   p.muzzleT = 0.07; p.muzzleA = baseA; p.muzzleS = n > 1 ? 1.6 : 1;
@@ -1142,7 +1233,7 @@ function collectDodge(p) {
     const pierce = 1 + (p.ups.perforante || 0) + (synP ? 1 : 0) + ((p.syn && p.syn.occhio) ? 1 : 0);
     const mx = p.x + Math.cos(p.aim) * 13, my = p.y - 5 + Math.sin(p.aim) * 13;
     const sp = rdef.speed * 1.08 * (1 + 0.12 * (p.ups.mira || 0));
-    G.pb.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(p.aim) * sp, vy: Math.sin(p.aim) * sp, r: rdef.r, dmg: dmg, life: rdef.life * ((p.syn && p.syn.occhio) ? 1.3 : 1), pierce: pierce, kind: 'heavy', hit: [], hitProps: [], ang: p.aim, knock: (rdef.knock || 80) * 0.5, bounce: bounceCount(p) });
+    G.pb.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(p.aim) * sp, vy: Math.sin(p.aim) * sp, r: rdef.r, dmg: dmg, life: rdef.life * ((p.syn && p.syn.occhio) ? 1.3 : 1), pierce: pierce, pierceMax: pierce, kind: 'heavy', hit: [], hitProps: [], ang: p.aim, knock: (rdef.knock || 80) * 0.5, bounce: bounceCount(p) });
     Sfx.playShot('shoot');
     spawnSmoke(mx + Math.cos(p.aim) * 8, my + Math.sin(p.aim) * 8, 1);
     p.muzzleT = 0.07; p.muzzleA = p.aim; p.muzzleS = 1;
@@ -1162,7 +1253,7 @@ function damagePlayer(p, dmg, fx, fy) {
   const a = Math.atan2(p.y - fy, p.x - fx);
   p.kx += Math.cos(a) * CFG.player.knockback * 0.7; p.ky += Math.sin(a) * CFG.player.knockback * 0.7;
   if (G.runStats) G.roomHit = true;
-  G.shakeMag = CFG.shake.hurt; G.shakeT = CFG.shake.hurtT; G.shakeDur = CFG.shake.hurtT;
+  G.shakeMag = CFG.shake.hurt * shakeScale(); G.shakeT = CFG.shake.hurtT; G.shakeDur = CFG.shake.hurtT;
   G.hurtFlash = 0.5; G.hitstop = Math.max(G.hitstop, 0.055);
   Sfx.play('hurt');
   for (let i = 0; i < 6; i++) { const aa = Math.random() * TAU, sp = 30 + Math.random() * 60; spawnSpark(p.x, p.y - 6, Math.cos(aa) * sp, Math.sin(aa) * sp - 20, '#e07058', 0.3, 2); }
@@ -1215,10 +1306,10 @@ function updatePlayer(dt) {
     if (p.rollT <= 0 && !sl.reloading && sl.mag < curDef(p).mag) startReload(p, p.active);
   }
   let ix = 0, iy = 0;
-  if (keys.KeyA || keys.ArrowLeft) ix -= 1;
-  if (keys.KeyD || keys.ArrowRight) ix += 1;
-  if (keys.KeyW || keys.ArrowUp) iy -= 1;
-  if (keys.KeyS || keys.ArrowDown) iy += 1;
+  if (keyDown('left')) ix -= 1;
+  if (keyDown('right')) ix += 1;
+  if (keyDown('up')) iy -= 1;
+  if (keyDown('down')) iy += 1;
   const il = Math.hypot(ix, iy);
   if (il > 0) { ix /= il; iy /= il; }
   const locked = G.state === 'transitionIn' || G.state === 'transitionOut';

@@ -41,7 +41,7 @@ function loadGame(storage) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
-  return { run: function (code) { return vm.runInContext(code, ctx); }, store: store };
+  return { run: function (code) { return vm.runInContext(code, ctx); }, store: store, ctx: ctx };
 }
 
 // porta il gioco in una stanza di combattimento del piano 1
@@ -130,12 +130,129 @@ test('nuovi potenziamenti: Rimbalzo, Ultimo colpo, Tuffo', function () {
   assert.strictEqual(g.run('G.pb.length'), 0, 'senza Tuffo non si spara in capriola');
   g.run('G.player.ups.tuffo = 1; G.player.fireCD = 0; G.pb.length = 0; tryFire(G.player);');
   assert.strictEqual(g.run('G.pb.length'), 1, 'Tuffo permette il colpo in capriola');
-  // Ultimo colpo: ultimo proiettile del tamburo con danno e traforo in più
-  const base = g.run('({ dmg: DATA.WEAPONS.revolver.dmg, pierce: DATA.WEAPONS.revolver.pierce || 0 })');
+  // Ultimo colpo: ultimo proiettile del tamburo con danno e nemici colpiti in più
+  const base = g.run('({ dmg: DATA.WEAPONS.revolver.dmg, pierce: DATA.WEAPONS.revolver.pierce || 1 })');
   const res = g.run('(function () { const p = G.player; p.rollT = 0; p.ups.ultimo = 1; p.wep.primary.mag = 1; p.wep.primary.reloading = false; p.fireCD = 0; G.pb.length = 0; tryFire(p); const b = G.pb[G.pb.length - 1]; return { dmg: b.dmg, pierce: b.pierce, kind: b.kind }; })()');
   assert.strictEqual(res.dmg, base.dmg + 2, 'Ultimo colpo: danno errato');
-  assert.strictEqual(res.pierce, base.pierce + 3, 'Ultimo colpo: traforo errato');
+  assert.strictEqual(res.pierce, 3, 'Ultimo colpo: deve colpire 3 banditi in totale');
   assert.strictEqual(res.kind, 'heavy', 'Ultimo colpo: proiettile non pesante');
+  // copia extra di Ultimo colpo: +1 danno e +1 bandito
+  const res2 = g.run('(function () { const p = G.player; p.rollT = 0; p.ups.ultimo = 2; p.wep.primary.mag = 1; p.wep.primary.reloading = false; p.fireCD = 0; G.pb.length = 0; tryFire(p); const b = G.pb[G.pb.length - 1]; return { dmg: b.dmg, pierce: b.pierce }; })()');
+  assert.strictEqual(res2.dmg, base.dmg + 3, 'Ultimo colpo liv. 2: danno errato');
+  assert.strictEqual(res2.pierce, 4, 'Ultimo colpo liv. 2: nemici colpiti errati');
+});
+
+test('Traforo: il revolver colpisce un nemico in più', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle();');
+  const r = g.run('(function () { const p = G.player; p.ups.perforante = 1; p.rollT = 0; p.wep.primary.mag = 6; p.wep.primary.reloading = false; p.fireCD = 0; G.pb.length = 0; tryFire(p); return G.pb[G.pb.length - 1].pierce; })()');
+  assert.strictEqual(r, 2, 'Traforo 1: il proiettile deve colpire 2 nemici');
+  // il secondo bandito colpito subisce +1 danno
+  const dmg = g.run('(function () { const mk = function () { return { x: 200, y: 200, vx: 0, vy: 0, dead: false, state: "chase", r: 8, hp: 10, maxHp: 10, type: "bandito", ai: "bandito", flash: 0, kx: 0, ky: 0, t: 0, aim: 0, shootCD: 9, atkCD: 9, stateT: 0, stunT: 0 }; }; const a = mk(), b2 = mk(); G.enemies.push(a, b2); const b = { x: 200, y: 200, vx: 100, vy: 0, dmg: 1, pierce: 2, pierceMax: 2, knock: 10, hit: [], hitProps: [] }; hitEnemy(a, b); b.pierce--; hitEnemy(b2, b); const out = { a: a.hp, b: b2.hp }; G.enemies.pop(); G.enemies.pop(); return out; })()');
+  assert.strictEqual(dmg.a, 9, 'Traforo: il primo bandito subisce il danno base');
+  assert.strictEqual(dmg.b, 8, 'Traforo: il secondo bandito subisce +1 danno');
+  const dmg3 = g.run('(function () { const mk = function () { return { x: 200, y: 200, vx: 0, vy: 0, dead: false, state: "chase", r: 8, hp: 10, maxHp: 10, type: "bandito", ai: "bandito", flash: 0, kx: 0, ky: 0, t: 0, aim: 0, shootCD: 9, atkCD: 9, stateT: 0, stunT: 0 }; }; const a = mk(), b2 = mk(), c = mk(); G.enemies.push(a, b2, c); const b = { x: 200, y: 200, vx: 100, vy: 0, dmg: 1, pierce: 3, pierceMax: 3, knock: 10, hit: [], hitProps: [] }; hitEnemy(a, b); b.pierce--; hitEnemy(b2, b); b.pierce--; hitEnemy(c, b); const out = { a: a.hp, b: b2.hp, c: c.hp }; G.enemies.pop(); G.enemies.pop(); G.enemies.pop(); return out; })()');
+  assert.strictEqual(dmg3.c, 7, 'Traforo: il terzo bandito subisce +2 danni');
+});
+
+test('Mirino dorato: solo il primo colpo del tamburo fa più danno', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle();');
+  const r = g.run('(function () { const p = G.player; p.ups.mira = 2; p.rollT = 0; p.wep.primary.mag = 6; p.wep.primary.reloading = false; p.fireCD = 0; G.pb.length = 0; tryFire(p); const first = G.pb[G.pb.length - 1].dmg; p.fireCD = 0; tryFire(p); const second = G.pb[G.pb.length - 1].dmg; return { first: first, second: second }; })()');
+  assert.strictEqual(r.first, 1 + 4, 'Mirino dorato: il primo colpo deve fare +4 a livello 2');
+  assert.strictEqual(r.second, 1, 'Mirino dorato: il secondo colpo non ha bonus');
+});
+
+test('Calibro: +1 danno ma cadenza ridotta', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle();');
+  const r = g.run('(function () { const p = G.player; p.ups.calibro = 1; p.wep.primary.mag = 6; const fire = modFire(p); p.wep.primary.mag = 6; p.rollT = 0; p.wep.primary.reloading = false; p.fireCD = 0; G.pb.length = 0; tryFire(p); return { fire: fire, dmg: G.pb[G.pb.length - 1].dmg }; })()');
+  assert.strictEqual(r.dmg, 2, 'Calibro: danno errato');
+  assert.ok(Math.abs(r.fire - 1.2) < 1e-6, 'Calibro: cadenza attesa 1.2, vista ' + r.fire);
+});
+
+test('Tuffo e Mira in caduta: colpi in capriola più forti', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle();');
+  const r = g.run('(function () { const p = G.player; p.ups.tuffo = 2; p.wep.primary.mag = 6; p.wep.primary.reloading = false; p.rollT = 0.2; p.fireCD = 0; G.pb.length = 0; tryFire(p); const b = G.pb[G.pb.length - 1]; const solo = { dmg: b.dmg, tuffo: b.tuffo, mag: p.wep.primary.mag }; p.syn.caduta = true; p.wep.primary.mag = 3; p.fireCD = 0; G.pb.length = 0; tryFire(p); const c = G.pb[G.pb.length - 1]; return { solo: solo, caduta: { dmg: c.dmg, pierce: c.pierce } }; })()');
+  assert.strictEqual(r.solo.dmg, 1 + 2, 'Tuffo 2: +2 danni in capriola');
+  assert.strictEqual(r.solo.tuffo, true, 'Tuffo: il colpo non è marcato');
+  assert.strictEqual(r.solo.mag, 6, 'Tuffo: il colpo in capriola non deve consumare munizioni');
+  assert.strictEqual(r.caduta.dmg, 1 + 2 + 1, 'Caduta: +1 danno in capriola');
+  assert.strictEqual(r.caduta.pierce, 2, 'Caduta: +1 nemico colpito');
+});
+
+test('bottino: cambia carte e salta il bottino', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat({ chest: true }); settle();');
+  g.run('Math.random = (function () { let a = 99; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })(); openChest(G.chests[0]);');
+  const before = g.run('G.loot.cards.map(function (c) { return c.id; })');
+  assert.strictEqual(g.run('G.loot.rerollsLeft'), 1, 'una sola risposta');
+  assert.strictEqual(g.run('rerollLoot()'), true, 'il cambio carte non funziona');
+  const after = g.run('G.loot.cards.map(function (c) { return c.id; })');
+  assert.notDeepStrictEqual(after, before, 'le carte non sono cambiate');
+  assert.strictEqual(g.run('G.loot.rerollsLeft'), 0, 'resta un cambio');
+  assert.strictEqual(g.run('rerollLoot()'), false, 'secondo cambio non consentito');
+  g.run('G.player.hp = G.player.maxHp - 1;');
+  assert.strictEqual(g.run('skipLoot()'), true, 'salto del bottino non riuscito');
+  assert.strictEqual(g.run('G.state'), 'playing', 'stato errato dopo il salto');
+  assert.strictEqual(g.run('G.player.hp'), g.run('G.player.maxHp'), 'il salto non cura 1 vita');
+});
+
+test('bottega tra i piani: si compra e si continua', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle(); G.player.hp = G.player.maxHp - 1; SAVE.credits = 100; G.floor = 1; G.trans = { kind: "door", dir: "N", target: "next" }; finishTransitionOut();');
+  assert.strictEqual(g.run('G.state'), 'shop', 'la porta del boss non apre la bottega');
+  assert.strictEqual(g.run('G.shop.items.length'), 3, 'la bottega deve avere 3 offerte');
+  const c0 = g.run('SAVE.credits');
+  assert.strictEqual(g.run('buyShopItem(0)'), true, 'acquisto cura non riuscito');
+  assert.strictEqual(g.run('SAVE.credits'), c0 - g.run('CFG.shop.heal'));
+  assert.strictEqual(g.run('G.player.hp'), g.run('G.player.maxHp'), 'la cura non ha curato');
+  assert.strictEqual(g.run('buyShopItem(0)'), false, 'offerta venduta ancora acquistabile');
+  g.run('leaveShop();');
+  assert.strictEqual(g.run('G.floor'), 2, 'non si passa al piano dopo');
+  assert.notStrictEqual(g.run('G.state'), 'shop');
+});
+
+test('sfida del giorno: stessa data, stessa mappa', function () {
+  const g = loadGame();
+  const a = g.run('(function () { toMenu(); startRun({ daily: true }); const b1 = G.floorPlan.bossId; const n1 = G.floorPlan.nodes.map(function (n) { return n.id + ":" + n.gx + ":" + n.gy; }).join(","); const mod = G.runMod ? G.runMod.id : ""; const d = G.daily.dateKey; toMenu(); return { key: d, map: n1, boss: b1, mod: mod }; })()');
+  const b = g.run('(function () { toMenu(); startRun({ daily: true }); const b1 = G.floorPlan.bossId; const n1 = G.floorPlan.nodes.map(function (n) { return n.id + ":" + n.gx + ":" + n.gy; }).join(","); const mod = G.runMod ? G.runMod.id : ""; const d = G.daily.dateKey; toMenu(); return { key: d, map: n1, boss: b1, mod: mod }; })()');
+  assert.strictEqual(a.key, b.key);
+  assert.strictEqual(a.map, b.map, 'mappa diversa nella stessa data');
+  assert.strictEqual(a.boss, b.boss);
+  assert.strictEqual(a.mod, b.mod);
+  assert.strictEqual(g.run('G.daily'), null, 'la sfida del giorno resta attiva dopo il ritorno al menu');
+});
+
+test('tasti rimappati: il comando usa il nuovo tasto', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('toMenu(); startRun(); SAVE.keys.reload = "KeyF"; keys.KeyF = true;');
+  assert.strictEqual(g.run('keyDown("reload")'), true, 'il nuovo tasto non risponde');
+  assert.strictEqual(g.run('isGameKey("KeyF", "reload")'), true);
+  assert.strictEqual(g.run('isGameKey("KeyR", "reload")'), false, 'il vecchio tasto risponde ancora');
+  g.run('keys.KeyF = false; SAVE.keys = freshKeys();');
+  assert.strictEqual(g.run('isGameKey("KeyR", "reload")'), true);
+});
+
+test('interfaccia: menu, pausa, tasti, bottega e bottino si disegnano', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  // carica ui.js e chiama le schermate nuove con un contesto grafico finto
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
+  g.run('var __g = (function () { const cache = {}; const fn = function () { return __g; }; return new Proxy(fn, { get: function (t, k) { if (k === Symbol.toPrimitive) return function () { return 0; }; if (!(k in cache)) cache[k] = __g; return cache[k]; }, apply: function () { return __g; } }); })();');
+  g.run('toMenu(); drawMenu(__g, 1); G.state = "help"; drawHelp(__g, 1);');
+  g.run('goCombat(); settle(); G.state = "playing"; drawPause(__g); G.state = "pausedKeys"; keyBind.sel = 1; keyBind.waiting = true; drawPausedKeys(__g); keyBind.waiting = false;');
+  g.run('openShop(); G.shop.sel = 1; drawShop(__g, 1);');
+  g.run('G.state = "playing"; G.chests.length = 0; spawnChest("wood"); openChest(G.chests[0]); G.loot.t = 0; drawLoot(__g, 1); lootKey("KeyR", "R"); drawLoot(__g, 1); lootKey("KeyS", "S");');
+  assert.strictEqual(g.run('G.state'), 'playing', 'il bottino non si salta col tasto S');
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');

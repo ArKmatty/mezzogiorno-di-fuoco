@@ -181,6 +181,8 @@ function render(t) {
   if (G.state === 'pausedHelp') { drawHelp(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'hub') { drawHub(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'loot') { drawScene(g, t); drawLoot(g, t); drawSoundMsg(g, t); return; }
+  if (G.state === 'shop') { drawScene(g, t); drawShop(g, t); drawSoundMsg(g, t); return; }
+  if (G.state === 'pausedKeys') { drawScene(g, t); drawPausedKeys(g); drawSoundMsg(g, t); return; }
   g.save();
   if (G.shakeT > 0) {
     const k = (G.shakeT / G.shakeDur) * G.shakeMag;
@@ -205,7 +207,7 @@ function render(t) {
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
   lastT = now;
-  if (G.state !== 'paused' && G.state !== 'pausedHelp') time += dt;
+  if (G.state !== 'paused' && G.state !== 'pausedHelp' && G.state !== 'pausedKeys') time += dt;
   update(dt);
   render(time);
   requestAnimationFrame(frame);
@@ -225,6 +227,8 @@ function boot() {
     pickHazard: pickHazard, igniteKeg: igniteKeg, explodeKeg: explodeKeg, igniteMolotov: igniteMolotov, boomStrike: boomStrike, updateHazards: updateHazards, shieldUp: shieldUp, trophyLines: trophyLines, spawnBomb: spawnBomb, spawnReinforcement: spawnReinforcement,
     startRun: startRun, warp: warp, toMenu: toMenu, enterNode: enterNode, makeFloorPlan: makeFloorPlan, openDoor: openDoor, exitRoom: exitRoom, doorByDir: doorByDir, doorEntryPoint: doorEntryPoint, canBreakCrack: canBreakCrack,
     finishTransitionOut: finishTransitionOut, giveSecondary: giveSecondary, applyUpgrade: applyUpgrade, pickLootCard: pickLootCard, buildLootChoices: buildLootChoices,
+    rerollLoot: rerollLoot, skipLoot: skipLoot, openShop: openShop, buyShopItem: buyShopItem, leaveShop: leaveShop, keyDown: keyDown, isGameKey: isGameKey, dailyKey: dailyKey, dailySeed: dailySeed, enterNextFloor: enterNextFloor,
+    buildShopItems: buildShopItems, pauseActivate: pauseActivate, adjustShake: adjustShake, keyBind: keyBind,
     spawnChest: spawnChest, openChest: openChest, killEnemy: killEnemy, hitEnemy: hitEnemy, startPhase: startPhase,
     startSecretTransition: startSecretTransition, flipProp: flipProp, damageProp: damageProp, breakCrack: breakCrack,
     updateInteract: updateInteract, doInteract: doInteract, updateCamera: updateCamera, updateHubWalk: updateHubWalk, chamberPipState: chamberPipState, spawnRing: spawnRing, damagePlayer: damagePlayer, killPlayer: killPlayer, collectDodge: collectDodge, startRoll: startRoll, enemyVisible: enemyVisible, losClear: losClear, inCoverAt: inCoverAt, makeEnemy: makeEnemy, computeFlowField: computeFlowField, findCoverSpot: findCoverSpot, findPeekSpot: findPeekSpot, navDir: navDir, addHeart: addHeart, heartDropChance: heartDropChance, setMouse: function (x, y) { mouse.x = x; mouse.y = y; },

@@ -166,6 +166,17 @@ function drawHUD(g, t) {
   ART.icons.weapon(g, 'revolver', L.x + 8, row1 + 1, priActive);
   for (let i = 0; i < rdef.mag; i++) ART.icons.chamber(g, L.x + 23 + i * 6, row1, i < pri.mag);
   ART.icons.infinity(g, L.x + 23 + rdef.mag * 6 + 2, row1 + 2, priActive ? '#ffe6b4' : '#9a8a70');
+  // ultimo colpo pronto: l'ultimo bossolo pulsa e un'etichetta lo segnala
+  if ((p.ups.ultimo || 0) > 0 && pri.mag === 1 && !pri.reloading) {
+    const pul = 0.55 + 0.45 * Math.sin(t * 12);
+    g.save(); g.globalAlpha = pul;
+    const lc = L.x + 23 + (rdef.mag - 1) * 6;
+    ART.rect(g, lc - 3, row1 - 3, 10, 12, '#ffd24a');
+    ART.rect(g, lc - 2, row1 - 2, 8, 10, '#7a1c20');
+    ART.rect(g, lc, row1 - 1, 4, 8, '#ffe36a');
+    g.restore();
+    ART.uiText(g, T('ULTIMO'), L.x + 23 + rdef.mag * 6 + 13, row1 + 1, '#ff7a5a', { size: 8, weight: 700 });
+  }
   const priLabel = pri.reloading ? 'ricarica' : (pri.mag === 0 ? 'vuoto' : 'revolver');
   const priLabCol = pri.reloading ? '#ffd76a' : (pri.mag === 0 ? '#ff8a6a' : (priActive ? '#ffd76a' : '#a89878'));
   ART.uiText(g, priLabel, L.x + L.w - 7, row1, priLabCol, { align: 'right', size: 10, weight: 600 });
@@ -493,10 +504,10 @@ function hubPushOut(c, r) {
 function updateHubWalk(dt) {
   if (hub.mode !== 'main') { hub.moving = false; hub.vx = 0; hub.vy = 0; return; }
   let ix = 0, iy = 0;
-  if (keys.KeyA || keys.ArrowLeft) ix -= 1;
-  if (keys.KeyD || keys.ArrowRight) ix += 1;
-  if (keys.KeyW || keys.ArrowUp) iy -= 1;
-  if (keys.KeyS || keys.ArrowDown) iy += 1;
+  if (keyDown('left')) ix -= 1;
+  if (keyDown('right')) ix += 1;
+  if (keyDown('up')) iy -= 1;
+  if (keyDown('down')) iy += 1;
   const il = Math.hypot(ix, iy);
   if (il > 0) { ix /= il; iy /= il; }
   const sp = 112;
@@ -518,7 +529,7 @@ function updateHubWalk(dt) {
 }
 function hubKey(code, key) {
   if (hub.mode === 'main') {
-    if (code === 'KeyE' || code === 'Enter' || code === 'NumpadEnter') { if (hub.near >= 0) hubActivate(hub.near); }
+    if (isGameKey(code, 'interact') || code === 'Enter' || code === 'NumpadEnter') { if (hub.near >= 0) hubActivate(hub.near); }
     else if (code === 'Escape' || code === 'Backspace') toMenu();
   } else if (hub.mode === 'dialog') {
     if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'Escape') hubDialogNext();
@@ -895,45 +906,52 @@ function drawHubDialog(g, t) {
 
 // ---------------- menu principale ----------------
 function menuItems() {
-  return ['Entra nel rifugio', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Lingua: Italiano' : 'Language: English'];
+  return ['Entra nel rifugio', 'Sfida del giorno', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Lingua: Italiano' : 'Language: English'];
 }
-function menuBoxes() { return [{ x: 176, y: 114, w: 288, h: 34 }, { x: 176, y: 152, w: 288, h: 34 }, { x: 176, y: 190, w: 288, h: 34 }, { x: 176, y: 228, w: 288, h: 34 }]; }
+function menuBoxes() {
+  const out = [];
+  for (let i = 0; i < 5; i++) out.push({ x: 176, y: 110 + i * 32, w: 288, h: 28 });
+  return out;
+}
 function menuRects() {
-  const b = menuBoxes(), vol = b[2];
+  const b = menuBoxes(), vol = b[3];
   return [
     { x: b[0].x, y: b[0].y, w: b[0].w, h: b[0].h, id: 'start' },
-    { x: b[1].x, y: b[1].y, w: b[1].w, h: b[1].h, id: 'help' },
+    { x: b[1].x, y: b[1].y, w: b[1].w, h: b[1].h, id: 'daily' },
+    { x: b[2].x, y: b[2].y, w: b[2].w, h: b[2].h, id: 'help' },
     // stessi riquadri dei pulsanti disegnati in drawMenu (vol.x + 210 e vol.x + 254, 28x24), con 2px di margine
-    { x: vol.x + 208, y: vol.y + 3, w: 32, h: 28, id: 'voldown' },
-    { x: vol.x + 252, y: vol.y + 3, w: 32, h: 28, id: 'volup' },
+    { x: vol.x + 208, y: vol.y + 2, w: 32, h: 26, id: 'voldown' },
+    { x: vol.x + 252, y: vol.y + 2, w: 32, h: 26, id: 'volup' },
     { x: vol.x, y: vol.y, w: vol.w, h: vol.h, id: 'vol' },
-    { x: b[3].x, y: b[3].y, w: b[3].w, h: b[3].h, id: 'lang' },
+    { x: b[4].x, y: b[4].y, w: b[4].w, h: b[4].h, id: 'lang' },
   ];
 }
+const MENU_IDS = { start: 0, daily: 1, help: 2, vol: 3, lang: 4 };
 function menuHover() {
   const rects = menuRects();
   menu.hover = null;
   for (let i = 0; i < rects.length; i++) {
     const r = rects[i];
     if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
-      if (r.id === 'voldown' || r.id === 'volup') { menu.sel = 2; menu.hover = r.id; }
-      else menu.sel = r.id === 'start' ? 0 : r.id === 'help' ? 1 : r.id === 'lang' ? 3 : 2;
+      if (r.id === 'voldown' || r.id === 'volup') { menu.sel = 3; menu.hover = r.id; }
+      else if (MENU_IDS[r.id] !== undefined) menu.sel = MENU_IDS[r.id];
       return;
     }
   }
 }
 function menuKey(code, key) {
-  if (code === 'ArrowUp' || code === 'KeyW') { menu.sel = (menu.sel + 3) % 4; Sfx.play('switchW'); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { menu.sel = (menu.sel + 1) % 4; Sfx.play('switchW'); }
-  else if (code === 'ArrowLeft' || code === 'KeyA') { if (menu.sel === 2) adjustVolume(-0.1); else if (menu.sel === 3) toggleLanguage(); }
-  else if (code === 'ArrowRight' || code === 'KeyD') { if (menu.sel === 2) adjustVolume(0.1); else if (menu.sel === 3) toggleLanguage(); }
+  if (code === 'ArrowUp' || code === 'KeyW') { menu.sel = (menu.sel + 4) % 5; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { menu.sel = (menu.sel + 1) % 5; Sfx.play('switchW'); }
+  else if (code === 'ArrowLeft' || code === 'KeyA') { if (menu.sel === 3) adjustVolume(-0.1); else if (menu.sel === 4) toggleLanguage(); }
+  else if (code === 'ArrowRight' || code === 'KeyD') { if (menu.sel === 3) adjustVolume(0.1); else if (menu.sel === 4) toggleLanguage(); }
   else if (code === 'KeyL') toggleLanguage();
   else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') menuActivate(menu.sel);
 }
 function menuActivate(i) {
   if (i === 0) { Sfx.play('doorOpen'); toHub(); }
-  else if (i === 1) { G.state = 'help'; Sfx.play('switchW'); }
-  else if (i === 2) toggleMute();
+  else if (i === 1) { Sfx.play('doorOpen'); startRun({ daily: true }); }
+  else if (i === 2) { G.state = 'help'; Sfx.play('switchW'); }
+  else if (i === 3) toggleMute();
   else toggleLanguage();
 }
 function menuClick() {
@@ -944,7 +962,7 @@ function menuClick() {
     if (!(mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h)) continue;
     if (r.id === 'voldown') { adjustVolume(-0.1); return; }
     if (r.id === 'volup') { adjustVolume(0.1); return; }
-    menuActivate(r.id === 'start' ? 0 : r.id === 'help' ? 1 : r.id === 'lang' ? 3 : 2);
+    if (MENU_IDS[r.id] !== undefined) menuActivate(MENU_IDS[r.id]);
     return;
   }
 }
@@ -1009,25 +1027,29 @@ function drawMenu(g, t) {
     ART.rect(g, b.x + 1, b.y + b.h - 1, b.w - 2, 1, '#110c09');
     ART.rect(g, b.x, b.y + 1, sel ? 4 : 2, b.h - 2, sel ? UI_STYLE.brassBright : '#6b5034');
     if (sel) ART.diamond(g, b.x + 13, b.y + Math.floor(b.h / 2), 3, UI_STYLE.brassBright);
-    if (i < 2) {
-      ART.displayText(g, items[i], b.x + 25, b.y + 8, {
+    if (i < 3) {
+      ART.displayText(g, items[i], b.x + 25, b.y + 6, {
         size: i === 0 ? 15 : 14, weight: sel ? 700 : 500,
         col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
       });
-      if (sel) ART.displayText(g, '›', b.x + b.w - 15, b.y + 7, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
-    } else if (i === 3) {
-      ART.displayText(g, items[i], b.x + 25, b.y + 8, {
+      if (i === 1) {
+        const doneToday = SAVE.daily && SAVE.daily.dateKey === dailyKey() && SAVE.daily.won;
+        ART.uiText(g, doneToday ? T('FATTA') : dailyKey().slice(5), b.x + b.w - 26, b.y + 9, doneToday ? '#9be08a' : UI_STYLE.muted, { size: 9, weight: 600, align: 'right' });
+      }
+      if (sel) ART.displayText(g, '›', b.x + b.w - 12, b.y + 5, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
+    } else if (i === 4) {
+      ART.displayText(g, items[i], b.x + 25, b.y + 6, {
         size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
       });
-      ART.uiText(g, I18N.getLang() === 'it' ? 'IT' : 'EN', b.x + b.w - 14, b.y + 12, sel ? UI_STYLE.brassBright : UI_STYLE.muted, { size: 10, weight: 600, align: 'right' });
-      if (sel) ART.displayText(g, '›', b.x + b.w - 40, b.y + 7, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
+      ART.uiText(g, I18N.getLang() === 'it' ? 'IT' : 'EN', b.x + b.w - 14, b.y + 9, sel ? UI_STYLE.brassBright : UI_STYLE.muted, { size: 10, weight: 600, align: 'right' });
+      if (sel) ART.displayText(g, '›', b.x + b.w - 40, b.y + 5, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
     } else {
-      ART.displayText(g, items[i], b.x + 25, b.y + 8, {
+      ART.displayText(g, items[i], b.x + 25, b.y + 6, {
         size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
       });
-      ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 123, b.y + 12,
+      ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 123, b.y + 9,
         G.muted ? UI_STYLE.muted : UI_STYLE.brassBright, { size: 9, weight: 600, align: 'right' });
-      const meterX = b.x + 136, meterY = b.y + 22, meterW = 66;
+      const meterX = b.x + 136, meterY = b.y + 19, meterW = 66;
       ART.rect(g, meterX, meterY, meterW, 3, '#4b3828');
       if (!G.muted) ART.rect(g, meterX, meterY, Math.round(meterW * G.volVal), 3, UI_STYLE.brassBright);
       for (let j = 1; j < 10; j++) ART.rect(g, meterX + Math.round(meterW * j / 10), meterY - 2, 1, 7, UI_STYLE.ink);
@@ -1035,17 +1057,17 @@ function drawMenu(g, t) {
       const plusSelected = menu.hover === 'volup';
       const minusX = b.x + 210, plusX = b.x + 254;
       for (const ctl of [{ x: minusX, symbol: '−', hot: minusSelected }, { x: plusX, symbol: '+', hot: plusSelected }]) {
-        ART.rect(g, ctl.x, b.y + 5, 28, 24, ctl.hot ? '#76542e' : '#1a120e');
-        ART.rect(g, ctl.x, b.y + 5, 28, 1, ctl.hot ? UI_STYLE.brassBright : '#53402b');
-        ART.rect(g, ctl.x, b.y + 28, 28, 1, '#100b09');
-        ART.displayText(g, ctl.symbol, ctl.x + 14, b.y + 7, { size: 16, weight: 700, col: UI_STYLE.paperBright, align: 'center' });
+        ART.rect(g, ctl.x, b.y + 2, 28, 24, ctl.hot ? '#76542e' : '#1a120e');
+        ART.rect(g, ctl.x, b.y + 2, 28, 1, ctl.hot ? UI_STYLE.brassBright : '#53402b');
+        ART.rect(g, ctl.x, b.y + 25, 28, 1, '#100b09');
+        ART.displayText(g, ctl.symbol, ctl.x + 14, b.y + 4, { size: 16, weight: 700, col: UI_STYLE.paperBright, align: 'center' });
       }
     }
   }
   ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 320, 280, UI_STYLE.paper, { align: 'center', size: 9, weight: 600, shadow: '#0d0807' });
   ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO   ·   L: LINGUA', 320, 294, UI_STYLE.muted, { align: 'center', size: 8, weight: 600, shadow: '#0d0807' });
   flatPanel(g, 12, 10, 42, 18, '#786044');
-  ART.uiText(g, 'V3.7', 20, 15, UI_STYLE.paper, { size: 8, weight: 600 });
+  ART.uiText(g, 'V3.8', 20, 15, UI_STYLE.paper, { size: 8, weight: 600 });
 }
 function drawHelp(g, t) {
   if (!menu.bg) menu.bg = ART.buildMenuBackground();
@@ -1059,13 +1081,13 @@ function drawHelp(g, t) {
   uiHeading(g, 'Durante la corsa', 336, 73, 15, { col: UI_STYLE.brassBright, shadow: null });
 
   const controls = [
-    ['Muovi', 'W A S D / FRECCE'],
+    ['Muovi', keyLabel('up') + ' ' + keyLabel('left') + ' ' + keyLabel('down') + ' ' + keyLabel('right') + ' / FRECCE'],
     ['Mira', 'MOUSE'],
     ['Spara', 'CLIC SINISTRO'],
-    ['Capriola', 'SPAZIO / SHIFT'],
-    ['Ricarica', 'R'],
+    ['Capriola', keyLabel('roll') + ' / SHIFT'],
+    ['Ricarica', keyLabel('reload')],
     ['Arma', '1 / 2 / Q / ROTELLA'],
-    ['Interagisci', 'E'],
+    ['Interagisci', keyLabel('interact')],
     ['Mappa / pausa', 'TAB / ESC / P'],
     ['Audio', 'M / − / +'],
   ];
@@ -1085,12 +1107,14 @@ function drawHelp(g, t) {
     ['Schivata perfetta', 'Sfiora un colpo per guadagnare un proiettile.'],
     ['Percorso', 'Le porte collegano le stanze: scegli la strada.'],
     ['Sconfitta', 'Tieni i crediti e riparti dal rifugio.'],
+    ['Bottega', 'Tra un piano e l\'altro spendi i crediti.'],
+    ['Tasti rimappabili dalla pausa', 'Ogni comando si cambia dalla pausa.'],
   ];
   for (let i = 0; i < rules.length; i++) {
-    const y = 96 + i * 28;
+    const y = 92 + i * 23;
     ART.diamond(g, 339, y + 3, 2, '#c9913c');
-    ART.uiText(g, rules[i][0], 346, y, '#f5e4c3', { size: 11, weight: 700 });
-    ART.uiText(g, rules[i][1], 346, y + 13, '#b9a78b', { size: 10 });
+    ART.uiText(g, rules[i][0], 346, y, '#f5e4c3', { size: 10, weight: 700 });
+    ART.uiText(g, rules[i][1], 346, y + 11, '#b9a78b', { size: 9 });
   }
   ART.rect(g, 36, 298, 568, 1, '#3a2a1e');
   ART.uiText(g, G.state === 'pausedHelp' ? 'Invio, Esc o clic: torna alla pausa' : 'Invio, Esc o clic: torna al menu', 320, 308, '#d7c5a5', { align: 'center', size: 11 });
@@ -1121,9 +1145,28 @@ function lootKey(code, key) {
   else if (code === 'Digit1' || code === 'Numpad1') pickLootCard(0);
   else if (code === 'Digit2' || code === 'Numpad2') pickLootCard(1);
   else if (code === 'Digit3' || code === 'Numpad3') pickLootCard(2);
+  else if (code === 'KeyR') rerollLoot();
+  else if (code === 'KeyS') skipLoot();
   else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') pickLootCard(L.sel);
 }
+function lootBtnRects(L) {
+  const canReroll = !!(L && L.rerollsLeft > 0);
+  const out = [];
+  const w1 = 128, w2 = 132, gap = 12, total = w1 + w2 + gap, x0 = Math.round((W - total) / 2);
+  out.push({ x: x0, y: 293, w: w1, h: 19, id: 'reroll', label: T('R: cambia carte') + (canReroll ? ' (' + L.rerollsLeft + ')' : '') });
+  out.push({ x: x0 + w1 + gap, y: 293, w: w2, h: 19, id: 'skip', label: T('S: salta il bottino') });
+  return out;
+}
 function lootClick() {
+  const L = G.loot; if (!L) return;
+  const btns = lootBtnRects(L);
+  for (let i = 0; i < btns.length; i++) {
+    const r = btns[i];
+    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
+      if (r.id === 'reroll') rerollLoot(); else skipLoot();
+      return;
+    }
+  }
   lootHover();
   if (G.loot) pickLootCard(G.loot.sel);
 }
@@ -1277,17 +1320,30 @@ function drawLoot(g, t) {
     }
     if (!sel) { g.save(); g.globalAlpha = 0.13; ART.rect(g, x, y, w, h, '#140b08'); g.restore(); }
   }
-  ART.uiText(g, '1 / 2 / 3 o clic: scegli · A/D: seleziona · Invio: conferma', 320, 285, '#ffe9c0', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
-  ART.uiText(g, 'Il gioco è in pausa finché scegli', 320, 301, '#c9b48a', { align: 'center', size: 10, shadow: '#140c09' });
+  ART.uiText(g, '1 / 2 / 3 o clic: scegli · A/D: seleziona · Invio: conferma', 320, 281, '#ffe9c0', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
+  const btns = lootBtnRects(L);
+  for (let i = 0; i < btns.length; i++) {
+    const r = btns[i], hot = mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h;
+    const off = (r.id === 'reroll' && !(L.rerollsLeft > 0));
+    ART.rect(g, r.x, r.y, r.w, r.h, hot && !off ? '#3d3021' : '#211914');
+    ART.rect(g, r.x, r.y, r.w, 1, hot && !off ? '#e2b85f' : '#56412c');
+    ART.rect(g, r.x, r.y + r.h - 1, r.w, 1, '#30231a');
+    ART.uiText(g, r.label, r.x + r.w / 2, r.y + 5, off ? '#7d6d58' : (hot ? '#fff0cd' : '#d3c0a0'), { align: 'center', size: 9, weight: 600 });
+  }
 }
+const PAUSE_ROWS = [
+  { y: 84, id: 'resume', label: 'Riprendi' },
+  { y: 113, id: 'help', label: 'Comandi e regole' },
+  { y: 142, id: 'keys', label: 'Tasti' },
+  { y: 171, id: 'shake', label: 'Scuotimento' },
+];
 function pauseRects() {
-  return [
-    { x: 72, y: 86, w: 200, h: 28, id: 'resume' },
-    { x: 72, y: 116, w: 200, h: 28, id: 'help' },
-    { x: 72, y: 150, w: 28, h: 28, id: 'voldown' },
-    { x: 100, y: 150, w: 144, h: 28, id: 'volume' },
-    { x: 244, y: 150, w: 28, h: 28, id: 'volup' },
-  ];
+  const out = [];
+  for (let i = 0; i < PAUSE_ROWS.length; i++) out.push({ x: 72, y: PAUSE_ROWS[i].y, w: 200, h: 25, id: PAUSE_ROWS[i].id });
+  out.push({ x: 72, y: 204, w: 28, h: 28, id: 'voldown' });
+  out.push({ x: 100, y: 204, w: 144, h: 28, id: 'volume' });
+  out.push({ x: 244, y: 204, w: 28, h: 28, id: 'volup' });
+  return out;
 }
 function pauseHover() {
   const rects = pauseRects();
@@ -1295,23 +1351,38 @@ function pauseHover() {
   for (let i = 0; i < rects.length; i++) {
     const r = rects[i];
     if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
-      pauseMenu.sel = r.id === 'resume' ? 0 : r.id === 'help' ? 1 : 2;
+      const idx = { resume: 0, help: 1, keys: 2, shake: 3 };
+      pauseMenu.sel = idx[r.id] !== undefined ? idx[r.id] : 4;
       pauseMenu.hover = r.id;
       return;
     }
   }
 }
+function adjustShake(dir) {
+  const vals = [0, 0.5, 1];
+  let i = vals.indexOf(SAVE.shake);
+  if (i < 0) i = 2;
+  i = Math.max(0, Math.min(2, i + dir));
+  SAVE.shake = vals[i]; saveGame(); Sfx.play('switchW');
+}
+function shakeLabel() {
+  return SAVE.shake === 0 ? T('Spento') : SAVE.shake === 0.5 ? T('Metà') : T('Pieno');
+}
 function pauseActivate(i) {
   if (i === 0) resumeGame();
   else if (i === 1) { G.state = 'pausedHelp'; Sfx.play('switchW'); }
-  else if (i === 2) toggleMute();
+  else if (i === 2) { keyBind.sel = 0; keyBind.waiting = false; keyBind.hover = null; G.state = 'pausedKeys'; Sfx.play('switchW'); }
+  else if (i === 3) adjustShake(1);
+  else if (i === 4) toggleMute();
 }
 function pauseKey(code) {
   if (code === 'Escape' || code === 'KeyP') { resumeGame(); return; }
-  if (code === 'ArrowUp' || code === 'KeyW') { pauseMenu.sel = (pauseMenu.sel + 2) % 3; Sfx.play('switchW'); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { pauseMenu.sel = (pauseMenu.sel + 1) % 3; Sfx.play('switchW'); }
-  else if ((code === 'ArrowLeft' || code === 'KeyA') && pauseMenu.sel === 2) adjustVolume(-0.1);
-  else if ((code === 'ArrowRight' || code === 'KeyD') && pauseMenu.sel === 2) adjustVolume(0.1);
+  if (code === 'ArrowUp' || code === 'KeyW') { pauseMenu.sel = (pauseMenu.sel + 4) % 5; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { pauseMenu.sel = (pauseMenu.sel + 1) % 5; Sfx.play('switchW'); }
+  else if ((code === 'ArrowLeft' || code === 'KeyA') && pauseMenu.sel === 4) adjustVolume(-0.1);
+  else if ((code === 'ArrowRight' || code === 'KeyD') && pauseMenu.sel === 4) adjustVolume(0.1);
+  else if ((code === 'ArrowLeft' || code === 'KeyA') && pauseMenu.sel === 3) adjustShake(-1);
+  else if ((code === 'ArrowRight' || code === 'KeyD') && pauseMenu.sel === 3) adjustShake(1);
   else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') pauseActivate(pauseMenu.sel);
 }
 function pauseClick() {
@@ -1323,6 +1394,8 @@ function pauseClick() {
     if (r.id === 'voldown') adjustVolume(-0.1);
     else if (r.id === 'volup') adjustVolume(0.1);
     else if (r.id === 'volume') toggleMute();
+    else if (r.id === 'shake') adjustShake(1);
+    else if (r.id === 'keys') pauseActivate(2);
     else pauseActivate(r.id === 'resume' ? 0 : 1);
     return;
   }
@@ -1333,60 +1406,255 @@ function drawPause(g) {
   flatPanel(g, x, y, w, h, '#b58645');
   ART.rect(g, 292, y + 18, 1, h - 36, '#3a2a1e');
   const cx = 172;
-  uiHeading(g, 'Pausa', cx, 29, 22, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
-  ART.uiText(g, 'Il tempo si ferma qui', cx, 68, '#bca887', { align: 'center', size: 11 });
-  const rows = [
-    { y: 86, id: 'resume', label: 'Riprendi' },
-    { y: 116, id: 'help', label: 'Comandi e regole' },
-  ];
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i], selected = pauseMenu.sel === i || pauseMenu.hover === row.id;
-    ART.rect(g, 72, row.y, 200, 28, selected ? '#3d3021' : '#211914');
-    ART.rect(g, 72, row.y, selected ? 3 : 1, 28, selected ? '#e2b85f' : '#56412c');
-    ART.rect(g, 72, row.y + 27, 200, 1, '#30231a');
-    const lw = uiMeasure(row.label, 13, selected ? 700 : 500);
-    ART.uiText(g, row.label, 86, row.y + (lw > 164 ? 6 : 7), selected ? '#fff0cd' : '#d3c0a0', { size: lw > 164 ? 11 : 13, weight: selected ? 700 : 500 });
-    if (selected) ART.uiText(g, '›', 257, row.y + 3, '#e2b85f', { size: 19, weight: 600, align: 'center' });
+  uiHeading(g, T('Pausa'), cx, 29, 22, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
+  ART.uiText(g, 'Il tempo si ferma qui', cx, 60, '#bca887', { align: 'center', size: 10 });
+  for (let i = 0; i < PAUSE_ROWS.length; i++) {
+    const row = PAUSE_ROWS[i], selected = pauseMenu.sel === i || pauseMenu.hover === row.id;
+    ART.rect(g, 72, row.y, 200, 25, selected ? '#3d3021' : '#211914');
+    ART.rect(g, 72, row.y, selected ? 3 : 1, 25, selected ? '#e2b85f' : '#56412c');
+    ART.rect(g, 72, row.y + 24, 200, 1, '#30231a');
+    const label = T(row.label);
+    ART.uiText(g, label, 86, row.y + 6, selected ? '#fff0cd' : '#d3c0a0', { size: 12, weight: selected ? 700 : 500 });
+    if (row.id === 'shake') ART.uiText(g, shakeLabel(), 258, row.y + 6, selected ? '#ffe0a0' : '#bca887', { size: 10, weight: 600, align: 'right' });
+    else if (row.id === 'keys') ART.uiText(g, '›', 258, row.y + 2, selected ? '#e2b85f' : '#7d6d58', { size: 17, weight: 600, align: 'right' });
+    if (selected && row.id !== 'keys') ART.uiText(g, '›', 258, row.y + 2, '#e2b85f', { size: 17, weight: 600, align: 'right' });
   }
-  const volSelected = pauseMenu.sel === 2 || pauseMenu.hover === 'voldown' || pauseMenu.hover === 'volume' || pauseMenu.hover === 'volup';
+  const volSelected = pauseMenu.sel === 4 || pauseMenu.hover === 'voldown' || pauseMenu.hover === 'volume' || pauseMenu.hover === 'volup';
   const edge = volSelected ? '#9a7441' : '#473522';
-  ART.rect(g, 72, 150, 28, 28, pauseMenu.hover === 'voldown' ? '#55402a' : '#211914');
-  ART.rect(g, 72, 150, 28, 1, edge);
-  ART.uiText(g, '−', 86, 154, '#ead8b8', { align: 'center', size: 16, weight: 600 });
-  ART.rect(g, 100, 150, 144, 28, '#211914');
-  ART.rect(g, 100, 150, 144, 1, edge);
-  ART.uiText(g, G.muted ? 'Audio disattivato' : T('Audio') + '  ' + Math.round(G.volVal * 100) + '%', cx, 153, '#e7d4b1', { align: 'center', size: 11, weight: 600 });
-  ART.rect(g, 110, 169, 124, 3, '#493522');
-  if (!G.muted) ART.rect(g, 110, 169, Math.round(124 * G.volVal), 3, '#d2a74e');
-  ART.rect(g, 244, 150, 28, 28, pauseMenu.hover === 'volup' ? '#55402a' : '#211914');
-  ART.rect(g, 244, 150, 28, 1, edge);
-  ART.uiText(g, '+', 258, 154, '#ead8b8', { align: 'center', size: 15, weight: 600 });
-  ART.rect(g, 72, 280, 200, 1, '#3a2a1e');
-  ART.uiText(g, 'Esc / P: riprendi', cx, 293, '#c6b28f', { align: 'center', size: 11 });
-  ART.uiText(g, 'Su / giù: scegli   ·   A / D: volume', cx, 309, '#948166', { align: 'center', size: 10 });
+  ART.rect(g, 72, 204, 28, 28, pauseMenu.hover === 'voldown' ? '#55402a' : '#211914');
+  ART.rect(g, 72, 204, 28, 1, edge);
+  ART.uiText(g, '−', 86, 208, '#ead8b8', { align: 'center', size: 16, weight: 600 });
+  ART.rect(g, 100, 204, 144, 28, '#211914');
+  ART.rect(g, 100, 204, 144, 1, edge);
+  ART.uiText(g, G.muted ? 'Audio disattivato' : T('Audio') + '  ' + Math.round(G.volVal * 100) + '%', cx, 207, '#e7d4b1', { align: 'center', size: 11, weight: 600 });
+  ART.rect(g, 110, 223, 124, 3, '#493522');
+  if (!G.muted) ART.rect(g, 110, 223, Math.round(124 * G.volVal), 3, '#d2a74e');
+  ART.rect(g, 244, 204, 28, 28, pauseMenu.hover === 'volup' ? '#55402a' : '#211914');
+  ART.rect(g, 244, 204, 28, 1, edge);
+  ART.uiText(g, '+', 258, 208, '#ead8b8', { align: 'center', size: 15, weight: 600 });
+  ART.rect(g, 72, 282, 200, 1, '#3a2a1e');
+  ART.uiText(g, 'Esc / P: riprendi', cx, 294, '#c6b28f', { align: 'center', size: 10 });
+  ART.uiText(g, 'Su / giù: scegli   ·   A / D: modifica', cx, 309, '#948166', { align: 'center', size: 10 });
 
-  uiHeading(g, 'La tua corsa', 316, 34, 17, { col: UI_STYLE.brassBright, shadow: null });
-  ART.rect(g, 316, 58, 252, 1, '#3a2a1e');
+  uiHeading(g, T('La tua corsa'), 316, 32, 16, { col: UI_STYLE.brassBright, shadow: null });
+  ART.rect(g, 316, 56, 252, 1, '#3a2a1e');
   const p = G.player;
-  let upgrades = 0, activeSynergies = 0;
-  for (let i = 0; i < DATA.UPGRADE_IDS.length; i++) upgrades += p.ups[DATA.UPGRADE_IDS[i]] || 0;
-  for (let i = 0; i < DATA.SYNERGIES.length; i++) {
-    const sy = DATA.SYNERGIES[i];
-    if ((p.ups[sy.need[0]] || 0) > 0 && (p.ups[sy.need[1]] || 0) > 0) activeSynergies++;
-  }
   const primary = DATA.WEAPONS[p.wep.primary.id];
   const secondary = p.wep.secondary ? DATA.WEAPONS[p.wep.secondary.id] : null;
   const rowsSummary = [
     ['Piano', G.floor + ' / ' + DATA.FLOOR_COUNT],
     ['Arma primaria', primary ? sentence(primary.name) : 'Revolver'],
     ['Secondaria', secondary ? sentence(secondary.name) : 'Nessuna'],
-    ['Potenziamenti', String(upgrades)],
-    ['Sinergie attive', activeSynergies + ' / ' + DATA.SYNERGIES.length],
+    ['Crediti', String(SAVE.credits)],
   ];
   for (let i = 0; i < rowsSummary.length; i++) {
-    const ry = 72 + i * 41;
-    ART.uiText(g, rowsSummary[i][0], 316, ry, '#a99578', { size: 10 });
-    ART.uiText(g, rowsSummary[i][1], 316, ry + 13, '#efe0c4', { size: 12, weight: 600 });
-    if (i < rowsSummary.length - 1) ART.rect(g, 316, ry + 34, 252, 1, 'rgba(88,65,41,0.55)');
+    const ry = 62 + i * 17;
+    ART.uiText(g, T(rowsSummary[i][0]), 316, ry, '#a99578', { size: 10 });
+    ART.uiText(g, rowsSummary[i][1], 568, ry, '#efe0c4', { size: 11, weight: 600, align: 'right' });
+  }
+  ART.rect(g, 316, 132, 252, 1, 'rgba(88,65,41,0.55)');
+  // elenco potenziamenti posseduti
+  const owned = [];
+  for (let i = 0; i < DATA.UPGRADE_IDS.length; i++) {
+    const n = p.ups[DATA.UPGRADE_IDS[i]] || 0;
+    if (n > 0) owned.push({ name: sentence(DATA.UPGRADES[DATA.UPGRADE_IDS[i]].name), n: n });
+  }
+  ART.uiText(g, T('Poteri') + ' (' + owned.length + ')', 316, 142, '#d8b271', { size: 10, weight: 700 });
+  if (!owned.length) ART.uiText(g, T('Nessuno'), 316, 158, '#8a7a62', { size: 10 });
+  for (let i = 0; i < owned.length && i < 12; i++) {
+    const col = i < 6 ? 0 : 1, row = i % 6;
+    const txt = uiTruncate(owned[i].name + (owned[i].n > 1 ? ' ×' + owned[i].n : ''), 120, 10, 500);
+    ART.uiText(g, txt, 316 + col * 128, 157 + row * 12, '#e7d8b8', { size: 10 });
+  }
+  if (owned.length > 12) ART.uiText(g, '+' + (owned.length - 12), 568, 210, '#a99578', { size: 9, align: 'right' });
+  // elenco sinergie attive
+  ART.rect(g, 316, 232, 252, 1, 'rgba(88,65,41,0.55)');
+  const syns = [];
+  for (let i = 0; i < DATA.SYNERGIES.length; i++) {
+    const sy = DATA.SYNERGIES[i];
+    if ((p.ups[sy.need[0]] || 0) > 0 && (p.ups[sy.need[1]] || 0) > 0) syns.push(sentence(sy.name));
+  }
+  ART.uiText(g, T('Sinergie') + ' (' + syns.length + '/' + DATA.SYNERGIES.length + ')', 316, 238, '#d8b271', { size: 10, weight: 700 });
+  if (!syns.length) ART.uiText(g, T('Nessuna'), 316, 253, '#8a7a62', { size: 10 });
+  for (let i = 0; i < syns.length && i < 12; i++) {
+    const col = i < 6 ? 0 : 1, row = i % 6;
+    ART.uiText(g, uiTruncate(syns[i], 120, 9, 500), 316 + col * 128, 253 + row * 11, '#9be08a', { size: 9 });
   }
 }
+
+// ---------------- tasti: rimappatura comandi ----------------
+const KEY_ACTIONS = [
+  { act: 'up', label: 'Su' },
+  { act: 'down', label: 'Giù' },
+  { act: 'left', label: 'Sinistra' },
+  { act: 'right', label: 'Destra' },
+  { act: 'roll', label: 'Capriola' },
+  { act: 'interact', label: 'Interagisci' },
+  { act: 'reload', label: 'Ricarica' },
+];
+function keyLabel(action) {
+  const m = SAVE.keys || KEY_DEFAULTS;
+  const c = m[action] || KEY_DEFAULTS[action];
+  if (c.indexOf('Key') === 0) return T(c.slice(3));
+  if (c.indexOf('Digit') === 0) return c.slice(5);
+  if (c.indexOf('Numpad') === 0) return 'NUM ' + c.slice(6);
+  const names = {
+    Space: 'SPAZIO', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', ArrowUp: 'SU', ArrowDown: 'GIÙ', ArrowLeft: 'SINISTRA', ArrowRight: 'DESTRA',
+    Enter: 'INVIO', Tab: 'TAB', Backspace: 'CANC', ControlLeft: 'CTRL', ControlRight: 'CTRL', AltLeft: 'ALT', AltRight: 'ALT',
+    Semicolon: ';', Quote: '\'', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=',
+  };
+  return names[c] || c;
+}
+function keysRects() {
+  const out = [];
+  for (let i = 0; i < KEY_ACTIONS.length; i++) out.push({ x: 70, y: 76 + i * 29, w: 500, h: 25, id: i });
+  return out;
+}
+function keysHover() {
+  keyBind.hover = null;
+  const rects = keysRects();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) { keyBind.hover = r.id; return; }
+  }
+}
+function resetKeys() { SAVE.keys = freshKeys(); saveGame(); }
+function assignKey(slot, code) {
+  const act = KEY_ACTIONS[slot].act;
+  const m = SAVE.keys;
+  const old = m[act];
+  for (const other in m) if (other !== act && m[other] === code) m[other] = old;
+  m[act] = code;
+  saveGame();
+}
+function keysKey(code) {
+  const n = KEY_ACTIONS.length;
+  if (keyBind.waiting) {
+    if (code === 'Escape') { keyBind.waiting = false; Sfx.play('switchW'); return; }
+    if (code === 'Backspace' || code === 'Delete') { keyBind.waiting = false; resetKeys(); Sfx.play('itemGet'); return; }
+    assignKey(keyBind.sel, code);
+    keyBind.waiting = false;
+    Sfx.play('itemGet');
+    return;
+  }
+  if (code === 'Escape' || code === 'Backspace') { G.state = 'paused'; Sfx.play('switchW'); return; }
+  if (code === 'ArrowUp' || code === 'KeyW') { keyBind.sel = (keyBind.sel + n - 1) % n; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { keyBind.sel = (keyBind.sel + 1) % n; Sfx.play('switchW'); }
+  else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { keyBind.waiting = true; Sfx.play('switchW'); }
+  else if (code === 'KeyR') { resetKeys(); Sfx.play('itemGet'); }
+}
+function keysActivate(i) {
+  if (i < 0 || i >= KEY_ACTIONS.length) return;
+  keyBind.sel = i; keyBind.waiting = true; Sfx.play('switchW');
+}
+function keysClick() {
+  if (keyBind.waiting) { keyBind.waiting = false; return; }
+  keysHover();
+  if (keyBind.hover !== null) keysActivate(keyBind.hover);
+  else { G.state = 'paused'; Sfx.play('switchW'); }
+}
+function drawPausedKeys(g) {
+  g.fillStyle = 'rgba(8,5,8,0.86)'; g.fillRect(0, 0, W, H);
+  flatPanel(g, 18, 24, 604, 312, '#b58645');
+  uiHeading(g, T('Tasti e comandi'), 320, 31, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
+  ART.rect(g, 36, 60, 568, 1, '#4d3a28');
+  const rects = keysRects();
+  for (let i = 0; i < KEY_ACTIONS.length; i++) {
+    const r = rects[i], sel = keyBind.sel === i, hot = keyBind.hover === i;
+    ART.rect(g, r.x, r.y, r.w, r.h, sel || hot ? '#3d3021' : 'rgba(255,239,210,0.035)');
+    if (sel) ART.rect(g, r.x, r.y, 3, r.h, '#e2b85f');
+    ART.uiText(g, T(KEY_ACTIONS[i].label), r.x + 14, r.y + 7, sel ? '#fff0cd' : '#eadbc0', { size: 12, weight: sel ? 700 : 600 });
+    let keyTxt = keyLabel(KEY_ACTIONS[i].act);
+    let waiting = sel && keyBind.waiting;
+    if (waiting) keyTxt = T('Premi un tasto...');
+    ART.rect(g, r.x + 280, r.y + 3, 206, 19, waiting ? '#5a3a1c' : '#241a13');
+    ART.rect(g, r.x + 280, r.y + 3, 206, 1, waiting ? '#e2b85f' : '#4d3a28');
+    ART.uiText(g, keyTxt, r.x + 383, r.y + 7, waiting ? '#ffe9c0' : (sel ? '#ffd76a' : '#c9b18a'), { size: 10, weight: 700, align: 'center' });
+  }
+  ART.rect(g, 36, 294, 568, 1, '#3a2a1e');
+  ART.uiText(g, T('Invio: cambia') + '   ·   ' + T('Backspace: tasti predefiniti') + '   ·   ' + T('Esc: annulla'), 320, 305, '#d7c5a5', { align: 'center', size: 10 });
+}
+
+// ---------------- bottega tra i piani ----------------
+function shopRects() {
+  const n = G.shop ? G.shop.items.length : 3;
+  const out = [];
+  for (let i = 0; i < n; i++) out.push({ x: 64, y: 76 + i * 56, w: 512, h: 50, id: i });
+  out.push({ x: 200, y: 252, w: 240, h: 32, id: n });
+  return out;
+}
+function shopHover() {
+  const S = G.shop; if (!S) return;
+  const rects = shopRects();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) { S.sel = r.id; return; }
+  }
+}
+function shopActivate(i) {
+  const S = G.shop; if (!S) return;
+  if (i >= S.items.length) { leaveShop(); return; }
+  buyShopItem(i);
+}
+function shopKey(code, key) {
+  const S = G.shop; if (!S) return;
+  const n = S.items.length + 1;
+  if (code === 'Escape' || code === 'KeyP') { leaveShop(); return; }
+  if (code === 'ArrowUp' || code === 'KeyW') { S.sel = (S.sel + n - 1) % n; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { S.sel = (S.sel + 1) % n; Sfx.play('switchW'); }
+  else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') shopActivate(S.sel);
+  else if (code === 'Digit1' || code === 'Numpad1') shopActivate(0);
+  else if (code === 'Digit2' || code === 'Numpad2') shopActivate(1);
+  else if (code === 'Digit3' || code === 'Numpad3') shopActivate(2);
+}
+function shopClick() {
+  shopHover();
+  const S = G.shop; if (!S) return;
+  const rects = shopRects();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) { S.sel = r.id; shopActivate(r.id); return; }
+  }
+}
+function shopItemDesc(it) {
+  if (it.id === 'upgrade' && DATA.UPGRADES[it.upgradeId]) return T('Ottieni:') + ' ' + sentence(DATA.UPGRADES[it.upgradeId].name);
+  if (it.id === 'ammo') {
+    const sec = G.player.wep.secondary;
+    return sec ? T('Ricarica piena') + ': ' + sentence(DATA.WEAPONS[sec.id].name) : T('Serve un arma secondaria');
+  }
+  return T(it.desc);
+}
+function drawShop(g, t) {
+  const S = G.shop; if (!S) return;
+  g.fillStyle = 'rgba(8,5,8,0.82)'; g.fillRect(0, 0, W, H);
+  ART.vignette(g, '#000000', 1.5);
+  const x = 40, y = 24, w = 560, h = 312;
+  flatPanel(g, x, y, w, h, '#b58645');
+  uiHeading(g, T('Bottega del viaggio'), 320, 30, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
+  ART.uiText(g, T('Spendi i crediti tra un piano e l\'altro'), 320, 54, '#f2dcae', { align: 'center', size: 10, weight: 600 });
+  ART.uiText(g, T('CREDITI') + ': ' + SAVE.credits, 584, 34, '#ffd76a', { align: 'right', size: 12, weight: 700, shadow: '#140c09' });
+  const rects = shopRects();
+  for (let i = 0; i < S.items.length; i++) {
+    const it = S.items[i], r = rects[i], sel = S.sel === r.id;
+    const can = it.avail && !it.sold && SAVE.credits >= it.cost;
+    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#3d3021' : '#241a13');
+    ART.rect(g, r.x, r.y, sel ? 4 : 1, r.h, sel ? '#e2b85f' : '#56412c');
+    ART.rect(g, r.x, r.y, r.w, 1, sel ? '#b58645' : '#56412c');
+    ART.rect(g, r.x, r.y + r.h - 1, r.w, 1, '#1a110c');
+    ART.uiText(g, String(i + 1), r.x + 14, r.y + 18, sel ? '#ffd76a' : '#a99578', { size: 11, weight: 700 });
+    ART.uiText(g, T(it.name), r.x + 32, r.y + 8, it.sold ? '#8a7a62' : (sel ? '#fff0cd' : '#efe0c4'), { size: 13, weight: 700 });
+    ART.uiText(g, uiTruncate(shopItemDesc(it), 310, 10, 500), r.x + 32, r.y + 27, it.sold ? '#7d6d58' : '#c9b48a', { size: 10 });
+    const px = r.x + r.w - 98;
+    ART.rect(g, px, r.y + 11, 86, 28, it.sold ? '#2a2018' : (can ? (sel ? '#7a1c20' : '#4a2420') : '#2a2018'));
+    ART.rect(g, px, r.y + 11, 86, 1, it.sold ? '#3a2a1e' : (can ? '#c9913c' : '#3a2a1e'));
+    const label = it.sold ? T('Venduto') : (!it.avail ? T('Non disponibile') : it.cost + ' ' + T('CREDITI'));
+    ART.uiText(g, label, px + 43, r.y + 19, it.sold ? '#7d6d58' : (can ? '#ffe9c0' : '#a0704a'), { align: 'center', size: 10, weight: 700 });
+  }
+  const br = rects[S.items.length], bsel = S.sel === br.id;
+  ART.rect(g, br.x, br.y, br.w, br.h, bsel ? '#7a1c20' : '#3d2a1c');
+  ART.rect(g, br.x, br.y, br.w, 1, bsel ? '#ffd24a' : '#675039');
+  ART.rect(g, br.x, br.y + br.h - 1, br.w, 1, '#110c09');
+  ART.uiText(g, T('Continua'), br.x + br.w / 2, br.y + 9, bsel ? '#fff0cd' : '#d3c0a0', { align: 'center', size: 13, weight: 700 });
+  ART.uiText(g, T('Scegli un acquisto o continua'), 320, 322, '#c9b48a', { align: 'center', size: 10 });
+}
+

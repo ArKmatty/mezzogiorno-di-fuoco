@@ -682,6 +682,10 @@ function drawBullets(g, t) {
   for (let i = 0; i < G.pb.length; i++) {
     const b = G.pb[i];
     const tx = b.x - b.vx * 0.016, ty = b.y - b.vy * 0.016;
+    // scia del colpo in capriola e scia del rimbalzo
+    if (b.tuffo) ART.line(g, b.x - b.vx * 0.045, b.y - b.vy * 0.045, b.x, b.y, 'rgba(155,224,138,0.55)', 2.5);
+    if (b.bounce > 0 && b.kind === 'bullet') ART.line(g, b.x - b.vx * 0.05, b.y - b.vy * 0.05, b.x, b.y, 'rgba(255,170,70,0.40)', 2);
+    if (b.tuffo && b.kind !== 'heavy') ART.ell(g, b.x, b.y, 5, 5, 'rgba(155,224,138,0.20)');
     if (b.kind === 'heavy') {
       ART.line(g, tx, ty, b.x, b.y, '#ffd24a', 4);
       ART.line(g, tx, ty, b.x, b.y, '#fff6d0', 2);
@@ -696,6 +700,9 @@ function drawBullets(g, t) {
   }
   for (let i = 0; i < G.eb.length; i++) {
     const b = G.eb[i];
+    // alone del colpo nemico: si legge subito anche sullo sfondo chiaro
+    const halo = b.r + 3.2 + 0.6 * Math.sin(t * 12 + i);
+    ART.ell(g, b.x, b.y, halo, halo, 'rgba(255,96,64,0.20)');
     const tail = b.kind === 'heavy' ? 0.05 : b.kind === 'boss' ? 0.035 : 0.026;
     const tx = b.x - b.vx * tail, ty = b.y - b.vy * tail;
     if (b.kind === 'heavy') {
@@ -1014,7 +1021,7 @@ function drawScene(g, t) {
   if (G.player) items.push({ y: G.player.y + (G.player.dead ? -2 : 6), k: 4, ref: G.player });
   for (let i = 0; i < G.enemies.length; i++) {
     const e = G.enemies[i];
-    if (e.state === 'spawn') continue;
+    if (e.state === 'spawn') { items.push({ y: e.y, k: 6, ref: e }); continue; }
     items.push({ y: e.y + (e.dead ? -2 : (e.type === 'boss' ? 9 : 5)), k: 5, ref: e });
   }
   items.sort(function (a, b) { return a.y - b.y; });
@@ -1025,6 +1032,7 @@ function drawScene(g, t) {
     else if (it.k === 2) drawDynProp(g, it.ref, t);
     else if (it.k === 3) drawChest(g, it.ref, t);
     else if (it.k === 4) drawPlayer(g, t);
+    else if (it.k === 6) drawSpawnWarn(g, it.ref, t);
     else drawEntity(g, it.ref, t);
   }
   drawChamberPips(g, t);
@@ -1045,9 +1053,25 @@ function drawScene(g, t) {
   g.save(); g.translate(-camX, -camY);
   drawDoorWarns(g, t);
   g.restore();
-  const overlay = G.state === 'paused' || G.state === 'loot' || G.mapOpen;
+  const overlay = G.state === 'paused' || G.state === 'pausedKeys' || G.state === 'loot' || G.state === 'shop' || G.mapOpen;
   if (G.state !== 'gameover' && G.state !== 'victory' && !overlay) drawHUD(g, t);
   drawTitleCard(g, t);
   drawBanner(g, t);
-  if (G.state !== 'loot') drawToast(g, t);
+  if (G.state !== 'loot' && G.state !== 'shop') drawToast(g, t);
+}
+// avviso di comparsa nemico: anello a terra e punto esclamativo
+function drawSpawnWarn(g, e, t) {
+  const m = ((CFG.enemy[e.type] && CFG.enemy[e.type].spawnTime) || 0.4);
+  const k = clamp(1 - (e.stateT || 0) / m, 0, 1);
+  const r = 7 + 15 * k;
+  g.save();
+  g.globalAlpha = 0.4 + 0.35 * Math.sin(t * 16);
+  ART.ell(g, e.x, e.y + 4, e.r + 10, (e.r + 10) * 0.5, 'rgba(255,120,60,0.28)');
+  g.strokeStyle = '#ffb04a'; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(e.x, e.y + 4, r, r * 0.5, 0, 0, TAU); g.stroke();
+  g.globalAlpha = 0.95;
+  ART.rect(g, e.x - 6, e.y - 22, 12, 14, '#1d110b');
+  ART.rect(g, e.x - 6, e.y - 22, 12, 1, '#c9913c');
+  ART.uiText(g, '!', e.x, e.y - 21, '#ffd24a', { align: 'center', size: 12, weight: 700 });
+  g.restore();
 }

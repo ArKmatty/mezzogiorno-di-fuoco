@@ -103,6 +103,7 @@ const CFG = {
   // probabilita che il forziere offra un'arma, con o senza una secondaria in mano
   loot: { gold: { noWeapon: 1, withWeapon: 0.45 }, wood: { noWeapon: 0.7, withWeapon: 0.4 } },
   pickup: { magnet: 46, collect: 13, dropChance: 0.13 },
+  shop: { heal: 25, ammo: 15, upgrade: 45 },
 };
 
 // scala delle stanze: 1 = 640x360 (tutta in schermata), >1 = stanza piu grande con camera a scorrimento
@@ -151,9 +152,12 @@ function themeLabel(theme) { return theme === 'street' ? 'STRADA' : 'SALOON'; }
 const SAVE_KEY = 'mdf_save_v3';
 const COUNTER_KEYS = ['kills', 'eliteKills', 'chests', 'dodges', 'dodgeKills', 'bossKills'];
 function saveCounters() { return { kills: 0, eliteKills: 0, chests: 0, dodges: 0, dodgeKills: 0, bossKills: 0 }; }
-const SAVE_DEFAULT = { credits: 0, unlocked: [], skins: ['classico'], skin: 'classico', bossKills: [], runs: 0, wins: 0, secretBoss: false, contract: null, contractsDone: 0, counters: saveCounters() };
+const KEY_DEFAULTS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', roll: 'Space', interact: 'KeyE', reload: 'KeyR' };
+const KEY_ALT = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], roll: ['ShiftLeft', 'ShiftRight'], interact: [], reload: [] };
+function freshKeys() { return Object.assign({}, KEY_DEFAULTS); }
+const SAVE_DEFAULT = { credits: 0, unlocked: [], skins: ['classico'], skin: 'classico', bossKills: [], runs: 0, wins: 0, secretBoss: false, contract: null, contractsDone: 0, counters: saveCounters(), shake: 1, keys: null, daily: null };
 function freshSave() {
-  return Object.assign({}, SAVE_DEFAULT, { unlocked: [], skins: ['classico'], bossKills: [], counters: saveCounters(), lang: (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it') });
+  return Object.assign({}, SAVE_DEFAULT, { unlocked: [], skins: ['classico'], bossKills: [], counters: saveCounters(), keys: freshKeys(), daily: null, lang: (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it') });
 }
 function loadSave() {
   let raw = null;
@@ -183,6 +187,10 @@ function loadSave() {
       if (!s.contract || typeof s.contract !== 'object' || !s.contract.id) s.contract = null;
       if (typeof s.contractsDone !== 'number' || !(s.contractsDone >= 0)) s.contractsDone = 0;
       if (s.lang !== 'en' && s.lang !== 'it') s.lang = (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it');
+      if (s.shake !== 0 && s.shake !== 0.5 && s.shake !== 1) s.shake = 1;
+      if (!s.keys || typeof s.keys !== 'object') s.keys = freshKeys();
+      else { const dk = freshKeys(); for (const k in dk) if (typeof s.keys[k] !== 'string' || !s.keys[k]) s.keys[k] = dk[k]; }
+      if (!s.daily || typeof s.daily !== 'object') s.daily = null;
       return s;
     }
   } catch (e) {
@@ -195,6 +203,19 @@ function loadSave() {
 let SAVE = loadSave();
 if (typeof I18N !== 'undefined') I18N.setLang(SAVE.lang);
 function saveGame() { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+function keyDown(action) {
+  const m = SAVE.keys || KEY_DEFAULTS;
+  if (m[action] && keys[m[action]]) return true;
+  const alt = KEY_ALT[action] || [];
+  for (let i = 0; i < alt.length; i++) if (keys[alt[i]]) return true;
+  return false;
+}
+function isGameKey(code, action) {
+  const m = SAVE.keys || KEY_DEFAULTS;
+  if (code === m[action]) return true;
+  const alt = KEY_ALT[action] || [];
+  return alt.indexOf(code) >= 0;
+}
 // armi che possono uscire dalle casse: base + quelle sbloccate
 function weaponPool() {
   const out = DATA.START_WEAPONS.slice();
@@ -292,6 +313,8 @@ window.addEventListener('keydown', function (e) {
   if (e.repeat) { keys[code] = true; return; }
   keys[code] = true;
   const st = G.state;
+  if (st === 'pausedKeys') { keysKey(code); return; }
+  if (st === 'shop') { shopKey(code, key); return; }
   if (st === 'menu') { menuKey(code, key); return; }
   if (st === 'help') {
     if (code === 'Enter' || code === 'Escape' || code === 'Space' || code === 'Backspace') { G.state = 'menu'; Sfx.play('switchW'); }
@@ -315,9 +338,9 @@ window.addEventListener('keydown', function (e) {
     }
     if (code === 'Escape' || code === 'KeyP') { pauseGame(); return; }
     if (code === 'Tab') { openFloorMap(); return; }
-    if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') wantDash = true;
-    else if (code === 'KeyE') wantInteract = true;
-    else if (code === 'KeyR') wantReload = true;
+    if (isGameKey(code, 'roll')) wantDash = true;
+    else if (isGameKey(code, 'interact')) wantInteract = true;
+    else if (isGameKey(code, 'reload')) wantReload = true;
     else if (code === 'Digit1' || code === 'Numpad1') wantWeapon = 1;
     else if (code === 'Digit2' || code === 'Numpad2') wantWeapon = 2;
     else if (code === 'KeyQ') wantWeapon = 3;
@@ -329,6 +352,8 @@ window.addEventListener('mousemove', function (e) {
   if (G.state === 'menu' || G.state === 'help') menuHover();
   else if (G.state === 'paused') pauseHover();
   else if (G.state === 'loot') lootHover();
+  else if (G.state === 'shop') shopHover();
+  else if (G.state === 'pausedKeys') keysHover();
   else if (G.state === 'hub') hubHover();
 });
 canvas.addEventListener('mousedown', function (e) {
@@ -340,9 +365,11 @@ canvas.addEventListener('mousedown', function (e) {
   if (st === 'menu') { menuClick(); return; }
   if (st === 'help') { G.state = 'menu'; Sfx.play('switchW'); return; }
   if (st === 'pausedHelp') { returnToPause(); return; }
+  if (st === 'pausedKeys') { keysClick(); return; }
   if (st === 'paused') { pauseClick(); return; }
   if (G.mapOpen) { closeFloorMap(); return; }
   if (st === 'loot') { lootClick(); return; }
+  if (st === 'shop') { shopClick(); return; }
   if (st === 'hub') { hubClick(); return; }
   if (st === 'gameover' || st === 'victory') { if (G.overlayT > 0.6) toHub(); return; }
   mouse.down = true;
@@ -379,6 +406,7 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', fitC
 // ============================================================
 const menu = { sel: 0, t: 0, bg: null };
 const pauseMenu = { sel: 0, hover: null, t: 0, from: 'playing' };
+const keyBind = { sel: 0, waiting: false, hover: null };
 const hub = { sel: 0, sel2: 0, t: 0, tick: 0, mode: 'main', npc: null, lines: null, line: 0, msg: '', msgT: 0, bg: null, px: 320, py: 264, vx: 0, vy: 0, walk: 0, moving: false, aim: -Math.PI / 2, near: -1 };
 let uiRects = [];
 let G = null, time = 0, lastT = 0;
@@ -398,13 +426,14 @@ function baseState() {
     air: [], gusts: [], airAcc: 0, gustT: 2.2, tumble: null, tumbleT: 4.5, runTime: 0,
     deathT: 0, muteMsg: 0, volMsg: 0, volVal: Sfx.getVolume(), muted: Sfx.isMuted(),
     roomsCleared: 0, kills: 0, roomsVisited: 0,
-    runCredits: 0, creditFlash: 0, bossFirstReward: null, runUnlocks: [], pendingToasts: [],
+    runCredits: 0, creditFlash: 0, bossFirstReward: null, runUnlocks: [], pendingToasts: [], daily: null, shop: null,
     runStats: Contracts.emptyStats(), roomHit: false, hazardT: 0, contractDone: false, contractProg: null,
     mapOpen: false, mapT: 0,
   };
 }
 
 function toMenu() {
+  restoreGlobalRandom();
   G = baseState();
   menu.sel = 0; menu.t = 0;
   mouse.down = false; wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0;
@@ -412,6 +441,7 @@ function toMenu() {
 }
 
 function toHub() {
+  restoreGlobalRandom();
   G = baseState();
   G.state = 'hub';
   hub.mode = 'main'; hub.sel = 0; hub.sel2 = 0; hub.t = 0; hub.msg = ''; hub.msgT = 0; hub.lines = null; hub.line = 0; hub.npc = null; hub.tick = (hub.tick || 0) + 1;
@@ -423,9 +453,28 @@ function toHub() {
   saveGame();
 }
 
+// sfida del giorno: seme stabile dalla data, cosi mappa e variante sono le stesse per tutti
+let randomBeforeOverride = null;
+function restoreGlobalRandom() { if (randomBeforeOverride) { Math.random = randomBeforeOverride; randomBeforeOverride = null; } }
+function dailyKey() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function dailySeed() {
+  const key = dailyKey();
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return { key: key, seed: (h >>> 0) || 1 };
+}
+function mulberry32(a) {
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 // assetto della corsa: ordine delle aree/boss e variante, scelti all'inizio della run
 function setupRun() {
-  const order = [0, 1, 2];
+  const order = DATA.FLOORS.map(function (_, i) { return i; });
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
   G.floorOrder = order;
   G.runMod = DATA.RUN_MODS[Math.floor(Math.random() * DATA.RUN_MODS.length)];
@@ -529,16 +578,14 @@ function finishTransitionOut() {
     if (target === 'next') {
       if (G.floor >= DATA.FLOOR_COUNT) {
         G.state = 'victory'; G.overlayT = 0; G.victoryT = 0; G.fade = 0;
-        SAVE.wins += 1; saveGame();
+        SAVE.wins += 1;
+        if (G.daily) SAVE.daily = { dateKey: G.daily.dateKey, won: true };
+        saveGame();
         mouse.down = false; Sfx.setMusicMood('explore'); Sfx.play('victory');
         return;
       }
-      G.floor += 1; G.floorPlan = makeFloorPlan(G.floor); G.rooms = {}; G.secretRooms = {}; G.node = G.floorPlan.startId;
-      // cambio piano: si tira il fiato, +1 vita se sei ferito
-      const healed = !!(G.player && !G.player.dead && G.player.hp < G.player.maxHp);
-      if (healed) G.player.hp += 1;
-      enterNode(G.floor, G.node, {});
-      if (healed) addText(G.player.x, G.player.y - 28, '+1 VITA', '#ff8a8a');
+      // tra un piano e l'altro si passa dalla bottega
+      openShop();
       return;
     }
     if (target != null && target !== 'back') {
@@ -552,6 +599,15 @@ function finishTransitionOut() {
   G.state = 'playing'; G.fade = 0;
 }
 
+// si parte per il piano successivo: si tira il fiato, +1 vita se sei ferito
+function enterNextFloor() {
+  G.floor += 1; G.floorPlan = makeFloorPlan(G.floor); G.rooms = {}; G.secretRooms = {}; G.node = G.floorPlan.startId;
+  const healed = !!(G.player && !G.player.dead && G.player.hp < G.player.maxHp);
+  if (healed) G.player.hp += 1;
+  enterNode(G.floor, G.node, {});
+  if (healed) addText(G.player.x, G.player.y - 28, '+1 VITA', '#ff8a8a');
+}
+
 function startSecretTransition() {
   if (G.state !== 'playing') return;
   G.mapOpen = false;
@@ -560,8 +616,16 @@ function startSecretTransition() {
   mouse.down = false; wantDash = false;
 }
 
-function startRun() {
+function startRun(opts) {
+  opts = opts || {};
+  restoreGlobalRandom();
   G = baseState();
+  if (opts.daily) {
+    const ds = dailySeed();
+    G.daily = { dateKey: ds.key, seed: ds.seed };
+    randomBeforeOverride = Math.random;
+    Math.random = mulberry32(ds.seed);
+  }
   setupRun();
   G.state = 'playing';
   G.floor = 1; G.floorPlan = makeFloorPlan(1); G.node = G.floorPlan.startId;

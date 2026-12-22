@@ -23,9 +23,11 @@ function prng(seed) {
 }
 
 console.log('DATA');
-test('tre piani con nomi', function () {
-  assert.strictEqual(DATA.FLOORS.length, 3);
+test('quattro piani con nomi', function () {
+  assert.strictEqual(DATA.FLOORS.length, 4);
+  assert.strictEqual(DATA.FLOOR_COUNT, 4);
   DATA.FLOORS.forEach(function (f) { assert.ok(typeof f.name === 'string' && f.name.length > 2); });
+  assert.ok(DATA.FLOORS.some(function (f) { return f.name === 'LA FRONTIERA'; }), 'quarto piano mancante');
 });
 test('armi secondarie e bloccate coerenti', function () {
   assert.ok(DATA.SECONDARY_IDS.length >= 6);
@@ -67,7 +69,7 @@ test('pericoli ambientali definiti', function () {
     assert.ok(DATA.HAZARD_IDS.indexOf(id) >= 0);
   });
 });
-test('ricompense boss: una per boss principale, tutte distinte', function () {
+test('ricompense boss: una per i primi tre boss, tutte distinte', function () {
   const rewards = [];
   [1, 2, 3].forEach(function (fl) {
     const id = DATA.BOSS_BY_FLOOR[fl];
@@ -77,11 +79,14 @@ test('ricompense boss: una per boss principale, tutte distinte', function () {
     rewards.push(rw);
   });
   assert.strictEqual(new Set(rewards).size, rewards.length, 'ricompense distinte');
+  const last = DATA.BOSS_BY_FLOOR[4];
+  assert.ok(DATA.BOSSES[last], 'boss del quarto piano');
+  assert.strictEqual(last, 'verdugo');
 });
 test('boss per piano e boss segreto validi', function () {
-  assert.strictEqual(DATA.FLOOR_COUNT, 3);
+  assert.strictEqual(DATA.FLOOR_COUNT, 4);
   const moves = ['fan', 'ring', 'bombs', 'move', 'spiral', 'charge', 'blink', 'summon'];
-  [1, 2, 3].forEach(function (fl) {
+  [1, 2, 3, 4].forEach(function (fl) {
     const b = DATA.BOSSES[DATA.BOSS_BY_FLOOR[fl]];
     assert.ok(b && b.id, 'boss piano ' + fl);
     assert.ok(b.hp > 0 && b.r > 0 && b.name && b.title && b.arena);
@@ -101,12 +106,12 @@ test('boss per piano e boss segreto validi', function () {
     assert.ok(b.fanCount.length === 3 && b.ringCount.length === 3);
   });
   assert.ok(DATA.BOSSES.cuervo && DATA.BOSSES.cuervo.secret === true);
-  [1, 2, 3].forEach(function (fl) { assert.notStrictEqual(DATA.BOSS_BY_FLOOR[fl], 'cuervo'); });
+  [1, 2, 3, 4].forEach(function (fl) { assert.notStrictEqual(DATA.BOSS_BY_FLOOR[fl], 'cuervo'); });
 });
 
 console.log('FLOORGEN');
 test('generate: mappa a griglia stabile su molti semi', function () {
-  for (let fl = 1; fl <= 3; fl++) {
+  for (let fl = 1; fl <= 4; fl++) {
     const rg = FloorGen.FLOOR_ROOMS[fl];
     let irregular = 0, branches = 0, loopPlans = 0;
     for (let s = 1; s <= 120; s++) {

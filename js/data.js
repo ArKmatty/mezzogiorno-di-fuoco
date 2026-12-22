@@ -81,20 +81,20 @@ const DATA = (function () {
   // ---------------- POTENZIAMENTI ----------------
   const UPGRADES = {
     cuore: { id: 'cuore', name: 'Cuore in più', desc: '+1 vita massima e cura 1', col: '#e0433f' },
-    grilletto: { id: 'grilletto', name: 'Grilletto leggero', desc: '+20% cadenza di fuoco', col: '#ffd24a' },
-    ricarica: { id: 'ricarica', name: 'Mani leste', desc: '-25% tempo di ricarica', col: '#8fd0e0' },
+    grilletto: { id: 'grilletto', name: 'Grilletto leggero', desc: '+35% cadenza di fuoco', col: '#ffd24a' },
+    ricarica: { id: 'ricarica', name: 'Mani leste', desc: '-40% tempo di ricarica', col: '#8fd0e0' },
     stivali: { id: 'stivali', name: 'Stivali buoni', desc: '+12% velocità di movimento', col: '#c98f4e' },
-    schivata: { id: 'schivata', name: 'Passo felpato', desc: '-25% attesa della capriola', col: '#9be08a' },
-    calibro: { id: 'calibro', name: 'Palle grosse', desc: '+1 danno a ogni proiettile', col: '#ff9a4a' },
-    perforante: { id: 'perforante', name: 'Traforo', desc: '+1 nemico attraversato dai proiettili', col: '#ffd24a' },
-    mira: { id: 'mira', name: 'Mirino dorato', desc: 'Più precisione e proiettili veloci', col: '#8fd0e0' },
+    schivata: { id: 'schivata', name: 'Passo felpato', desc: '-40% attesa della capriola', col: '#9be08a' },
+    calibro: { id: 'calibro', name: 'Palle grosse', desc: '+1 danno a ogni colpo, -20% cadenza di fuoco', col: '#ff9a4a' },
+    perforante: { id: 'perforante', name: 'Traforo', desc: '+1 nemico colpito; ogni bersaglio in fila subisce +1 danno in più', col: '#ffd24a' },
+    mira: { id: 'mira', name: 'Mirino dorato', desc: 'Il primo colpo di ogni tamburo fa +2 danni; più precisione e velocità', col: '#8fd0e0' },
     sangue: { id: 'sangue', name: 'Sangue freddo', desc: '+45% invulnerabilità dopo un colpo', col: '#9be08a' },
     frenesia: { id: 'frenesia', name: 'Frenesia', desc: 'Uccisioni: più cadenza e velocità per 2s', col: '#e0433f' },
     riflesso: { id: 'riflesso', name: 'Riflessi', desc: 'Schivata perfetta: ondata e colpo extra', col: '#ffe36a' },
     fortuna: { id: 'fortuna', name: 'Fortuna', desc: 'Più crediti, cuori e cure dai forzieri', col: '#73d68a' },
     rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'Rimbalzano sui muri e puntano a un bandito: +1 danno per rimbalzo', col: '#8fd0e0' },
-    ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo del tamburo: +2 danni e trafora 3 banditi", col: '#ff9a4a' },
-    tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Puoi sparare durante la capriola', col: '#9be08a' },
+    ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo: +2 danni, colpisce 3 banditi; copie extra: +1 danno e +1 bandito", col: '#ff9a4a' },
+    tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Puoi sparare in capriola: i colpi in capriola fanno +1 danno per livello e non consumano munizioni', col: '#9be08a' },
   };
   const UPGRADE_IDS = ['cuore', 'grilletto', 'ricarica', 'stivali', 'schivata', 'calibro', 'perforante', 'mira', 'sangue', 'frenesia', 'riflesso', 'fortuna', 'rimbalzo', 'ultimo', 'tuffo'];
 
@@ -102,17 +102,17 @@ const DATA = (function () {
   // due potenziamenti diversi attivano un bonus speciale (una volta per corsa)
   const SYNERGIES = [
     { id: 'fuoco', need: ['grilletto', 'ricarica'], name: 'Fuoco rapido', desc: 'Sinergia: cadenza e ricarica extra' },
-    { id: 'piombo', need: ['calibro', 'perforante'], name: 'Piombo grosso', desc: 'Sinergia: +1 danno e +1 traforo' },
+    { id: 'piombo', need: ['calibro', 'perforante'], name: 'Piombo grosso', desc: 'Sinergia: +1 danno e +1 nemico colpito' },
     { id: 'passo', need: ['stivali', 'schivata'], name: 'Passo leggero', desc: 'Sinergia: più veloce e capriola pronta' },
     { id: 'sangue', need: ['sangue', 'riflesso'], name: 'Non mi prendi', desc: 'Sinergia: ondata più ampia e più invulnerabile' },
     { id: 'istinto', need: ['frenesia', 'fortuna'], name: 'Colpo di fortuna', desc: 'Sinergia: frenesia più lunga e forzieri ricchi' },
-    { id: 'occhio', need: ['mira', 'perforante'], name: 'Occhio di falco', desc: 'Sinergia: +1 traforo e colpi più lunghi' },
+    { id: 'occhio', need: ['mira', 'perforante'], name: 'Occhio di falco', desc: 'Sinergia: +1 nemico colpito e colpi più lunghi' },
     { id: 'macellaio', need: ['calibro', 'frenesia'], name: 'Macchina da guerra', desc: 'Sinergia: frenesia allungata a ogni uccisione' },
     { id: 'vendetta', need: ['sangue', 'frenesia'], name: 'Sangue bollente', desc: 'Sinergia: se ti colpiscono parte la frenesia' },
     { id: 'ossa', need: ['cuore', 'sangue'], name: 'Ossa dure', desc: 'Sinergia: +1 vita massima e curati di 1' },
     { id: 'matta', need: ['rimbalzo', 'perforante'], name: 'Palla matta', desc: 'Sinergia: i proiettili rimbalzano una volta in più' },
     { id: 'maestro', need: ['ultimo', 'calibro'], name: 'Colpo da maestro', desc: 'Sinergia: ultimo colpo +1 danno e più preciso' },
-    { id: 'caduta', need: ['tuffo', 'schivata'], name: 'Mira in caduta', desc: 'Sinergia: in capriola i colpi fanno +1 danno' },
+    { id: 'caduta', need: ['tuffo', 'schivata'], name: 'Mira in caduta', desc: 'Sinergia: in capriola +1 danno e colpisci un bandito in più' },
   ];
 
   // ---------------- PIANI (la corsa) ----------------
@@ -121,6 +121,7 @@ const DATA = (function () {
     { name: 'IL PAESE' },
     { name: 'LA GOLA' },
     { name: 'IL CONFINE' },
+    { name: 'LA FRONTIERA' },
   ];
   const FLOOR_COUNT = FLOORS.length;
 
@@ -171,6 +172,15 @@ const DATA = (function () {
       cyc: { 1: ['fan', 'blink', 'ring', 'move'], 2: ['ring', 'bombs', 'blink', 'spiral', 'fan'], 3: ['summon', 'spiral', 'charge', 'blink', 'ring', 'fan', 'bombs'] },
       fanCount: [3, 4, 5], ringCount: [10, 14, 16],
     },
+    verdugo: {
+      id: 'verdugo', floor: 4, name: 'EL VERDUGO', title: 'IL CARNEFICE DELLA FRONTIERA',
+      hp: 80, r: 14, speed: 46, speed2: 58, speed3: 70, ringSpeed: 142, fanSpeed: 180, spiralSpeed: 154, chargeSpeed: 405, bombT: 0.9,
+      sprite: 'gunslinger', pal: 'VERDUGO_PAL', arena: 'confine', hazard: null, credits: 180,
+      phase2: 'FASE 2: LA FALCE!', phase3: 'FASE 3: SENTENZA!',
+      summon: { ph: 3, type: 'lupo', n: 2, text: 'EVOCA I LUPI!' },
+      cyc: { 1: ['fan', 'ring', 'move', 'blink'], 2: ['ring', 'bombs', 'charge', 'fan', 'blink'], 3: ['summon', 'spiral', 'charge', 'fan', 'bombs', 'blink'] },
+      fanCount: [3, 4, 5], ringCount: [10, 14, 16],
+    },
     cuervo: {
       id: 'cuervo', floor: 0, secret: true, name: 'EL CUERVO', title: 'IL GUARDIANO DEL TESORO',
       hp: 48, r: 14, speed: 48, speed2: 58, speed3: 68, ringSpeed: 138, fanSpeed: 176, spiralSpeed: 150, chargeSpeed: 390, bombT: 0.9,
@@ -181,7 +191,7 @@ const DATA = (function () {
       fanCount: [3, 4, 5], ringCount: [10, 12, 14],
     },
   };
-  const BOSS_BY_FLOOR = { 1: 'jefe', 2: 'toro', 3: 'reverendo' };
+  const BOSS_BY_FLOOR = { 1: 'jefe', 2: 'toro', 3: 'reverendo', 4: 'verdugo' };
 
   // ---------------- FORME DELLE STANZE ----------------
   // A = area calpestabile {x0:16,y0:44,x1:624,y1:338}. Porta in alto al centro, uscita in basso al centro.

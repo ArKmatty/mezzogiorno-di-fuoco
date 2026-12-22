@@ -580,8 +580,8 @@ function enemyCountFor(floor, kind, pnode, preBoss) {
     if (preBoss) c = 2;
     return clamp(c, 2, 4);
   }
-  const bonusP = floor === 1 ? (preBoss ? 0.12 : 0.6) : floor === 2 ? (preBoss ? 0.12 : 0.82) : (preBoss ? 0.15 : 0.95);
-  let count = 3 + (floor - 1) + (Math.random() < bonusP ? 1 : 0);
+  const bonusP = floor === 1 ? (preBoss ? 0.12 : 0.45) : floor === 2 ? (preBoss ? 0.12 : 0.82) : (preBoss ? 0.15 : 0.95);
+  let count = (floor === 1 ? 2 : 3) + Math.min(3, floor - 1) + (Math.random() < bonusP ? 1 : 0);
   if (pnode && pnode.type === 'treasure') count += 1;
   if (preBoss) count -= 1; // respiro prima del boss
   if (floor === 1 && pnode && (pnode.layer || 1) === 1) count = 3;
@@ -753,7 +753,7 @@ function enterNode(floor, node, opts) {
       const bcfg = DATA.BOSSES[room.defs.bossId] || DATA.BOSSES.jefe;
       const b = makeEnemy('boss', 0, CFG.door.centerX, A.y0 + 84, Math.random);
       // il boss cresce con il piano, qualunque dei tre sia (l'ordine e casuale)
-      const hpMul = floor === 1 ? 0.8 : floor === 2 ? 1.0 : 1.1;
+      const hpMul = floor === 1 ? 0.75 : floor === 2 ? 0.95 : floor === 3 ? 1.1 : 1.2;
       b.bossId = bcfg.id; b.hp = b.maxHp = Math.round(bcfg.hp * hpMul); b.r = bcfg.r; b.stateT = bcfg.spawnTime || 1.1;
       G.enemies.push(b); G.boss = b;
     } else if (room.kind === 'combat') {
@@ -768,7 +768,7 @@ function enterNode(floor, node, opts) {
       const rdoors = room.doors.filter(function (d) { return d.target !== 'next' && d.target !== 'back'; });
       if (!room.defs.preBoss && pnode.type !== 'elite' && rdoors.length && !room.reinforceDone) {
         let rn = 0;
-        let rp = floor === 1 ? ((pnode.layer || 1) > 1 ? 0.4 : 0.2) : floor === 2 ? 0.75 : 0.9;
+        let rp = floor === 1 ? ((pnode.layer || 1) > 1 ? 0.32 : 0.15) : floor === 2 ? 0.7 : 0.88;
         if (G.runMod && G.runMod.id === 'taglia') rp = Math.min(0.98, rp + 0.12);
         if (Math.random() < rp) rn = 1;
         if (floor >= 2 && rn === 1 && rdoors.length > 1 && Math.random() < (floor === 2 ? 0.35 : 0.55)) rn = 2;
@@ -791,7 +791,7 @@ function enterNode(floor, node, opts) {
   G.mapOpen = false;
   if (opts.first) {
     G.state = 'playing'; G.fade = 0; G.runTime = 0; G.roomsVisited = 1;
-    G.title = { main: T('MEZZOGIORNO DI FUOCO'), sub: T('PIANO') + ' 1 - ' + T(floorAreaName(1)) + (G.runMod ? ' / ' + T(G.runMod.name) : ''), big: true, t: 0, life: 3.4 };
+    G.title = { main: T(G.daily ? 'SFIDA DEL GIORNO' : 'MEZZOGIORNO DI FUOCO'), sub: T('PIANO') + ' 1 - ' + T(floorAreaName(1)) + (G.runMod ? ' / ' + T(G.runMod.name) : '') + (G.daily ? ' / ' + G.daily.dateKey : ''), big: true, t: 0, life: 3.4 };
   } else {
     G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
     if (firstVisit) G.roomsVisited = (G.roomsVisited || 0) + 1;

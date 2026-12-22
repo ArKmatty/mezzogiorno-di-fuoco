@@ -31,7 +31,9 @@ function hitEnemy(e, b) {
       return 'blocked';
     }
   }
-  e.hp -= b.dmg; e.flash = 1;
+  // Traforo: ogni bandito dopo il primo in fila subisce +1 danno in più
+  const pierceExtra = b.pierceMax ? Math.max(0, Math.min(2, b.pierceMax - (b.pierce || 1))) : 0;
+  e.hp -= b.dmg + pierceExtra; e.flash = 1;
   const ang = Math.atan2(b.vy, b.vx);
   if (e.type !== 'boss' && e.type !== 'caricatore') {
     const kn = (b.knock || 55) * (e.ai === 'cane' ? 1.1 : 1) * (e.elite ? 0.5 : 1);
@@ -105,21 +107,21 @@ function killEnemy(e, ang) {
     }
     // crediti del boss + prima vittoria: sblocca un'arma nuova per sempre
     const fl = G.floor, rw = DATA.BOSS_REWARDS[bcfg.id];
-    addCredits([60, 90, 140][fl - 1] || 60, e.x, e.y - 48);
-    if (rw) {
+    addCredits([60, 90, 140, 180][fl - 1] || 60, e.x, e.y - 48);
+    {
       const key = bcfg.id;
       if (SAVE.bossKills.indexOf(key) < 0) {
         SAVE.bossKills.push(key);
-        if (SAVE.unlocked.indexOf(rw) < 0) {
+        if (rw && SAVE.unlocked.indexOf(rw) < 0) {
           SAVE.unlocked.push(rw);
           G.bossFirstReward = rw;
           G.runUnlocks = G.runUnlocks || []; G.runUnlocks.push(rw);
           addText(e.x, e.y - 58, T('ARMA SBLOCCATA') + ': ' + T(DATA.WEAPONS[rw].name), '#ffe36a', 1.6);
           Sfx.play('itemGet');
-        } else {
+        } else if (rw) {
           addText(e.x, e.y - 58, 'ARMA GIA TUA: +40 CREDITI', '#ffe36a', 1.4);
           addCredits(40, null, null, true);
-        }
+        } else addText(e.x, e.y - 58, 'BOTTINO DEL BOSS', '#ffe36a', 1.4);
         saveGame();
       } else addText(e.x, e.y - 58, 'BOSS GIA BATTUTO', '#c9b48a', 1.2);
     }
@@ -361,9 +363,10 @@ function updateTumble(dt) {
 }
 
 function update(dt) {
-  if (G.state === 'paused' || G.state === 'pausedHelp') { pauseMenu.t += dt; return; }
+  if (G.state === 'paused' || G.state === 'pausedHelp' || G.state === 'pausedKeys') { pauseMenu.t += dt; return; }
   if (G.mapOpen) G.mapT = (G.mapT || 0) + dt;
   if (G.state === 'loot') { if (G.loot) G.loot.t += dt; return; }
+  if (G.state === 'shop') { if (G.shop) G.shop.t += dt; return; }
   if (G.shakeT > 0) G.shakeT -= dt;
   if (G.creditFlash > 0) G.creditFlash -= dt;
   if (G.hurtFlash > 0) G.hurtFlash = Math.max(0, G.hurtFlash - dt * 1.9);

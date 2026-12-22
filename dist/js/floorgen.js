@@ -12,7 +12,7 @@
   if (root) root.FloorGen = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
   // intervallo del numero di stanze per piano
-  const FLOOR_ROOMS = { 1: [8, 10], 2: [10, 13], 3: [12, 15] };
+  const FLOOR_ROOMS = { 1: [8, 10], 2: [10, 13], 3: [12, 15], 4: [14, 17] };
   const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
   const DIR_LIST = ['N', 'E', 'S', 'W'];
   const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
@@ -47,7 +47,7 @@
   // genera il piano completo. rand: funzione 0..1 (default Math.random)
   function generate(floor, rand) {
     const rng = rand || Math.random;
-    const range = FLOOR_ROOMS[floor] || FLOOR_ROOMS[3];
+    const range = FLOOR_ROOMS[floor] || FLOOR_ROOMS[4];
     const target = range[0] + Math.floor(rng() * (range[1] - range[0] + 1));
     // 0-2 stanze ad anello: si parte da un albero piu piccolo e si chiudono i buchi
     const loopWant = rng() < 0.8 ? 1 + Math.floor(rng() * 2) : 0;
