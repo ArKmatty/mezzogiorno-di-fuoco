@@ -252,12 +252,20 @@ function addCredits(n, x, y, silent) {
 const keys = Object.create(null);
 const mouse = { x: 400, y: 215, down: false };
 let wantDash = false, wantInteract = false, wantReload = false, wantWeapon = 0;
-
-function setMouse(e) {
+let mouseClientX = null, mouseClientY = null;
+// ricalcola la posizione logica del mirino dalla posizione del puntatore e dal rettangolo attuale del canvas
+function applyMouseClient() {
+  if (mouseClientX === null) return;
   const r = canvas.getBoundingClientRect();
   if (r.width < 1 || r.height < 1) return;
-  mouse.x = (e.clientX - r.left) * W / r.width;
-  mouse.y = (e.clientY - r.top) * H / r.height;
+  const mx = (mouseClientX - r.left) * W / r.width;
+  const my = (mouseClientY - r.top) * H / r.height;
+  mouse.x = clamp(mx, 0, W);
+  mouse.y = clamp(my, 0, H);
+}
+function setMouse(e) {
+  mouseClientX = e.clientX; mouseClientY = e.clientY;
+  applyMouseClient();
 }
 function adjustVolume(delta) {
   const st = Sfx.changeVolume(delta);
@@ -349,6 +357,7 @@ window.addEventListener('keydown', function (e) {
 window.addEventListener('keyup', function (e) { keys[e.code] = false; });
 window.addEventListener('mousemove', function (e) {
   setMouse(e);
+  if (!G) return;
   if (G.state === 'menu' || G.state === 'help') menuHover();
   else if (G.state === 'paused') pauseHover();
   else if (G.state === 'loot') lootHover();
@@ -396,10 +405,20 @@ function fitCanvas() {
   const cssW = W * k, cssH = H * k;
   canvas.style.width = cssW + 'px';
   canvas.style.height = cssH + 'px';
+  // dopo un ridimensionamento o il passaggio a schermo intero il puntatore resta fermo: riallinea il mirino
+  applyMouseClient();
+}
+function refitAfterFullscreen() {
+  fitCanvas();
+  if (window.requestAnimationFrame) window.requestAnimationFrame(fitCanvas);
 }
 window.addEventListener('resize', fitCanvas);
 window.addEventListener('orientationchange', fitCanvas);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitCanvas);
+if (document.addEventListener) {
+  document.addEventListener('fullscreenchange', refitAfterFullscreen);
+  document.addEventListener('webkitfullscreenchange', refitAfterFullscreen);
+}
 
 // ============================================================
 //  STATO, MENU, CORSA
