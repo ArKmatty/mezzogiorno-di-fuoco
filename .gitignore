@@ -1,0 +1,6 @@
+# Tool and temporary folders (not part of the game)
+.tmp_visual/
+.playwright-mcp/
+.cloud-attachments/
+node_modules/
+*.log

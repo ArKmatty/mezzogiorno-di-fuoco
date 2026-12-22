@@ -1,0 +1,1053 @@
+'use strict';
+/* ============================================================
+   MEZZOGIORNO DI FUOCO - render.js
+   Disegno del mondo e della scena.
+   ============================================================ */
+// ============================================================
+//  RENDERING: MONDO
+// ============================================================
+// sprite disegnati su canvas offscreen alla risoluzione dello schermo, senza sfocatura
+const SPR = { S: 112, O: 56, pool: {} };
+const HERO_S = 1.4, FOE_S = 1.35;
+// versione bianca di una palette: serve per il lampo quando un nemico viene colpito
+const flashPalCache = new WeakMap();
+function flashPal(pal) {
+  let w = flashPalCache.get(pal);
+  if (!w) { w = {}; for (const k in pal) w[k] = '#ffffff'; flashPalCache.set(pal, w); }
+  return w;
+}
+function drawScaled(g, s, fn) {
+  const k = s * ART.RS; // pixel del canvas per unita d'arte
+  const size = Math.ceil(SPR.S * k / 2) * 2; // lato pari: il centro cade su un pixel intero
+  let slot = SPR.pool[size];
+  if (!slot) {
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    slot = SPR.pool[size] = { c: c, g: c.getContext('2d') };
+  }
+  const og = slot.g;
+  og.setTransform(1, 0, 0, 1, 0, 0);
+  og.imageSmoothingEnabled = false;
+  og.clearRect(0, 0, size, size);
+  og.save();
+  og.setTransform(k, 0, 0, k, size / 2, size / 2);
+  const prevSnap = ART.setSnap(k);
+  try { fn(og); } finally { ART.setSnap(prevSnap); }
+  og.restore();
+  // copia 1:1 sul canvas principale: un pixel dello sprite e un pixel dello schermo
+  const d = size / ART.RS, o = -size / (2 * ART.RS);
+  g.drawImage(slot.c, 0, 0, size, size, o, o, d, d);
+}
+function drawCoverProp(g, pr, t) {
+  const cx = Math.round(pr.x + pr.w / 2), cy = Math.round(pr.y + pr.h / 2);
+  const hor = pr.w >= pr.h;
+  ART.rect(g, pr.x + 2, pr.y + pr.h - 1, pr.w, 3, 'rgba(0,0,0,0.28)');
+  if (pr.orig === 'wagon') {
+    ART.rect(g, pr.x - 2, pr.y - 2, pr.w + 4, pr.h + 4, '#120a08');
+    ART.rect(g, pr.x, pr.y, pr.w, pr.h, '#a06a38');
+    ART.rect(g, pr.x, pr.y, pr.w, 4, '#d49a56');
+    ART.rect(g, pr.x, pr.y + pr.h - 4, pr.w, 4, '#6b4222');
+    if (hor) { for (let k = 6; k < pr.w - 4; k += 10) { ART.rect(g, pr.x + k, pr.y + 4, 1, pr.h - 8, '#7a4e28'); ART.rect(g, pr.x + k + 1, pr.y + 4, 1, pr.h - 8, 'rgba(255,220,160,0.16)'); } }
+    else { ART.rect(g, pr.x, pr.y, 3, pr.h, '#d49a56'); ART.rect(g, pr.x + pr.w - 4, pr.y, 4, pr.h, '#6b4222'); for (let k = 6; k < pr.h - 4; k += 10) ART.rect(g, pr.x + 3, pr.y + k, pr.w - 7, 1, '#7a4e28'); }
+    ART.rect(g, pr.x + 4, pr.y + 4, Math.max(4, pr.w - 8), 3, '#e8d8b0');
+    ART.ell(g, cx, cy, 8, 7, '#120a08'); ART.ell(g, cx, cy, 6.4, 5.4, '#4a2e1a');
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; ART.line(g, cx, cy, cx + Math.cos(a) * 6, cy + Math.sin(a) * 5, '#2a1a10', 1); }
+    ART.ell(g, cx, cy, 2.8, 2.4, '#c9913c'); ART.ell(g, cx - 0.6, cy - 0.6, 1.2, 1, '#ffe08a');
+  } else if (pr.orig === 'counter') {
+    ART.rect(g, pr.x - 2, pr.y - 2, pr.w + 4, pr.h + 4, '#120a08');
+    ART.rect(g, pr.x, pr.y, pr.w, pr.h, '#4a2c1a');
+    if (hor) {
+      ART.rect(g, pr.x, pr.y, pr.w, 6, '#b87a44'); ART.rect(g, pr.x, pr.y, pr.w, 2, '#e0a860'); ART.rect(g, pr.x, pr.y + 6, pr.w, 3, '#6b4526');
+      ART.rect(g, pr.x + 2, pr.y, pr.w - 4, 1, '#ffe0a0');
+      for (let k = 8; k < pr.w - 6; k += 14) ART.rect(g, pr.x + k, pr.y + 9, 1, pr.h - 11, '#24160d');
+      for (let k = 12; k < pr.w - 12; k += 22) {
+        ART.rect(g, pr.x + k, pr.y - 5, 3, 5, '#120a08'); ART.rect(g, pr.x + k + 1, pr.y - 3, 1, 3, '#4a9a5a'); ART.rect(g, pr.x + k, pr.y - 5, 3, 1, '#e8bc64');
+      }
+    } else {
+      ART.rect(g, pr.x, pr.y, 6, pr.h, '#b87a44'); ART.rect(g, pr.x, pr.y, 2, pr.h, '#e0a860'); ART.rect(g, pr.x + 6, pr.y, 3, pr.h, '#6b4526');
+      for (let k = 8; k < pr.h - 6; k += 14) ART.rect(g, pr.x + 9, pr.y + k, pr.w - 11, 1, '#24160d');
+    }
+    ART.rect(g, hor ? pr.x : pr.x + pr.w - 2, hor ? pr.y + pr.h - 3 : pr.y, hor ? pr.w : 2, hor ? 2 : pr.h, '#c9913c');
+  } else {
+    ART.rect(g, pr.x - 2, pr.y - 2, pr.w + 4, pr.h + 4, '#120a08');
+    ART.rect(g, pr.x, pr.y, pr.w, pr.h, '#b07a44');
+    ART.rect(g, pr.x, pr.y, pr.w, 4, '#dca864');
+    ART.rect(g, pr.x, pr.y + pr.h - 3, pr.w, 3, '#6b4222');
+    if (hor) { for (let k = 5; k < pr.w - 4; k += 11) { ART.rect(g, pr.x + k, pr.y + 4, 3, pr.h - 6, '#7a4e28'); ART.rect(g, pr.x + k, pr.y + 4, 1, pr.h - 6, 'rgba(255,220,160,0.18)'); } }
+    else { for (let k = 5; k < pr.h - 4; k += 11) { ART.rect(g, pr.x + 5, pr.y + k, pr.w - 6, 3, '#7a4e28'); ART.rect(g, pr.x + 5, pr.y + k, pr.w - 6, 1, 'rgba(255,220,160,0.18)'); } }
+    ART.rect(g, pr.x + 2, pr.y + 2, 2, 2, '#ffe08a'); ART.rect(g, pr.x + pr.w - 4, pr.y + 2, 2, 2, '#ffe08a');
+    ART.rect(g, pr.x + 2, pr.y + pr.h - 4, 2, 2, '#ffe08a'); ART.rect(g, pr.x + pr.w - 4, pr.y + pr.h - 4, 2, 2, '#ffe08a');
+    ART.star(g, cx, cy, Math.min(6, Math.max(3, Math.round(Math.min(pr.w, pr.h) / 4))), 'rgba(160,36,40,0.8)');
+  }
+  const dmg = 1 - pr.hp / pr.maxHp;
+  if (dmg > 0.15) {
+    const rr = ART.rng(pr.seed || 7);
+    const n = Math.ceil(dmg * 6);
+    for (let i = 0; i < n; i++) {
+      const x0 = pr.x + 3 + rr() * (pr.w - 6), y0 = pr.y + 3 + rr() * (pr.h - 6);
+      ART.line(g, x0, y0, x0 + (rr() - 0.5) * 10, y0 + (rr() - 0.5) * 10, '#2a150d', 1);
+      ART.line(g, x0 + 1, y0 + 1, x0 + 1 + (rr() - 0.5) * 8, y0 + 1 + (rr() - 0.5) * 8, 'rgba(255,200,140,0.22)', 1);
+    }
+    if (dmg > 0.6) { ART.rect(g, pr.x + pr.w * 0.3, pr.y + pr.h * 0.4, 4, 3, '#120a08'); ART.rect(g, pr.x + pr.w * 0.6, pr.y + pr.h * 0.5, 3, 4, '#120a08'); }
+  }
+  if (pr.hp < pr.maxHp) {
+    const bw = 20, bx = cx - bw / 2, by = Math.round(pr.y) - 6;
+    ART.rect(g, bx - 1, by - 1, bw + 2, 4, '#1d110b');
+    ART.rect(g, bx, by, Math.round(bw * clamp(pr.hp / pr.maxHp, 0, 1)), 2, '#ffd24a');
+  }
+}
+function drawDynProp(g, pr, t) {
+  if (pr.state === 'cover') { drawCoverProp(g, pr, t); return; }
+  const isRect = pr.rectMode;
+  const cx = isRect ? pr.x + pr.w / 2 : pr.x;
+  const cy = isRect ? pr.y + pr.h / 2 : pr.y;
+  const hw = pr.wob > 0 ? Math.sin(pr.t * 42) * pr.wob * 1.4 : 0;
+  const hv = pr.wob > 0 ? Math.cos(pr.t * 38) * pr.wob * 0.8 : 0;
+  let rot = 0;
+  if (pr.state === 'loose') rot = clamp(Math.hypot(pr.vx, pr.vy) / 260, 0, 1) * 0.6 * (pr.seed % 2 ? 1 : -1);
+  const p = { kind: pr.kind, seed: pr.seed, col: pr.col, hi: pr.hi, side: pr.side };
+  g.save();
+  g.translate(Math.round(cx + hw), Math.round(cy + hv));
+  if (rot) g.rotate(rot);
+  if (isRect) { p.x = -pr.w / 2; p.y = -pr.h / 2; p.w = pr.w; p.h = pr.h; }
+  else { p.x = 0; p.y = 0; p.r = pr.r; }
+  ART.paintProp(g, p);
+  g.restore();
+  if (pr.big && pr.hp < pr.maxHp) {
+    const bw = 16, bx = Math.round(cx - bw / 2), by = Math.round((isRect ? pr.y : pr.y - pr.r) - 6);
+    ART.rect(g, bx - 1, by - 1, bw + 2, 4, '#1d110b');
+    ART.rect(g, bx, by, Math.round(bw * clamp(pr.hp / pr.maxHp, 0, 1)), 2, '#ffd24a');
+  }
+}
+function drawRubble(g, pr) {
+  const rr = ART.rng((pr.seed || 3) + 17);
+  const cx = pr.rectMode ? pr.x + pr.w / 2 : pr.x, cy = pr.rectMode ? pr.y + pr.h / 2 : pr.y;
+  const big = pr.big;
+  if (pr.kind === 'bottle') {
+    for (let i = 0; i < 6; i++) { const a = rr() * TAU, r = 2 + rr() * 7; ART.rect(g, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.6), 2, 1, i % 2 ? (pr.hi || '#bfe0e8') : (pr.col || '#3f7a4a')); }
+    return;
+  }
+  const n = big ? 9 : 5;
+  ART.ell(g, cx, cy + 2, big ? 12 : 7, big ? 5 : 3, 'rgba(0,0,0,0.18)');
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(cx + (rr() - 0.5) * (big ? 20 : 10)), y = Math.round(cy + (rr() - 0.5) * (big ? 12 : 7));
+    const w = 4 + Math.floor(rr() * 6), h = 2 + Math.floor(rr() * 2);
+    ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#1d110b');
+    ART.rect(g, x, y, w, h, i % 2 ? '#8a5530' : '#b5793a');
+    if (h > 2) ART.rect(g, x, y, w, 1, '#d9a55c');
+  }
+}
+function drawCrack(g, ck, t) {
+  if (ck.broken) return;
+  const side = ck.side === 'L', dir = side ? 1 : -1;
+  const x0 = side ? A.x0 + 1 : A.x1 - 1, y = ck.y;
+  const pulse = 0.55 + 0.45 * Math.sin(t * 3 + y);
+  ART.rect(g, Math.min(x0, x0 + dir * 14), y - 14, 14, 28, '#120a08');
+  ART.rect(g, Math.min(x0, x0 + dir * 12), y - 12, 12, 24, '#2a1810');
+  const rr = ART.rng(y * 13 + (side ? 5 : 99));
+  for (let i = 0; i < 7; i++) {
+    const py = y - 12 + i * 4;
+    ART.line(g, x0 + dir * 2, py, x0 + dir * (7 + rr() * 5), py + (rr() - 0.5) * 4, '#ffd76a', 1);
+    ART.line(g, x0 + dir * 5, py + 1, x0 + dir * (9 + rr() * 3), py - 2, '#0d0705', 1);
+  }
+  g.save(); g.globalAlpha = 0.4 + 0.4 * pulse;
+  ART.rect(g, side ? A.x0 : A.x1 - 5, y - 11, 5, 22, '#ffe36a');
+  ART.rect(g, side ? A.x0 : A.x1 - 3, y - 8, 3, 16, '#fff8d8');
+  g.restore();
+  ART.star(g, x0 + dir * (5 + Math.round(Math.sin(t * 7) * 2)), y - 10 + ((t * 26 + y) % 20), 2, '#fff6d0');
+}
+function drawChest(g, c, t) {
+  const x = Math.round(c.x), y = Math.round(c.y);
+  const pal = c.kind === 'gold' ? { base: '#e8a82e', dark: '#8a5a18', hi: '#ffe36a', trim: '#fff3c4', glow: '255,214,96' }
+    : c.kind === 'boss' ? { base: '#a02428', dark: '#521216', hi: '#e04a3c', trim: '#ffd24a', glow: '255,120,80' }
+    : { base: '#b87a3c', dark: '#5e3a1e', hi: '#e0a860', trim: '#ffd24a', glow: '255,214,96' };
+  const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
+  const bob = c.spawnT > 0 ? Math.round(Math.sin(t * 22) * 1.5) : 0;
+  ART.ell(g, x + 1, y + 7, 15, 5, 'rgba(0,0,0,0.34)');
+  g.save();
+  g.globalAlpha = (0.26 + 0.12 * Math.sin(t * 4 + c.x)) * grow;
+  ART.ell(g, x, y - 4 + bob, 22, 17, 'rgb(' + pal.glow + ')');
+  g.restore();
+  g.save();
+  g.globalAlpha = (0.13 + 0.07 * Math.sin(t * 4 + c.x)) * grow;
+  ART.ell(g, x, y - 4 + bob, 30, 24, 'rgb(' + pal.glow + ')');
+  g.restore();
+  if (c.spawnT > 0) {
+    g.save(); g.globalAlpha = clamp(1 - c.spawnT / 0.7, 0, 1) * 0.6;
+    ART.ell(g, x, y, 20, 16, 'rgb(' + pal.glow + ')');
+    g.restore();
+  }
+  const by = y - 7 + bob;
+  // coperchio
+  if (c.open) {
+    ART.rect(g, x - 12, by - 10, 24, 8, '#120a08');
+    ART.rect(g, x - 11, by - 9, 22, 6, pal.dark);
+    ART.rect(g, x - 11, by - 9, 22, 2, pal.base);
+    ART.rect(g, x - 11, by - 5, 22, 1, pal.trim);
+  } else {
+    ART.rect(g, x - 12, by - 4, 24, 5, '#120a08');
+    ART.rect(g, x - 11, by - 3, 22, 3, pal.hi);
+    ART.rect(g, x - 11, by - 3, 22, 1, pal.trim);
+  }
+  // corpo
+  ART.rect(g, x - 13, by, 26, 16, '#120a08');
+  ART.rect(g, x - 12, by + 1, 24, 14, pal.base);
+  ART.rect(g, x - 12, by + 1, 24, 3, pal.hi);
+  ART.rect(g, x - 12, by + 11, 24, 4, pal.dark);
+  ART.rect(g, x - 12, by + 1, 2, 14, pal.dark);
+  ART.rect(g, x + 10, by + 1, 2, 14, pal.dark);
+  // fascia e serratura
+  ART.rect(g, x - 3, by, 6, 15, '#120a08');
+  ART.rect(g, x - 2, by, 4, 15, pal.trim);
+  ART.rect(g, x - 2, by, 1, 15, '#fff8dc');
+  ART.rect(g, x - 2, by + 6, 4, 4, '#120a08');
+  ART.rect(g, x - 1, by + 7, 2, 2, pal.trim);
+  // borchie
+  ART.rect(g, x - 10, by + 2, 2, 2, pal.trim); ART.rect(g, x + 8, by + 2, 2, 2, pal.trim);
+  ART.rect(g, x - 10, by + 11, 2, 2, pal.trim); ART.rect(g, x + 8, by + 11, 2, 2, pal.trim);
+  if (c.open) {
+    ART.ell(g, x, by + 3, 9, 6, '#fff6d0');
+    ART.ell(g, x, by + 3, 6, 4, pal.hi);
+    ART.ell(g, x, by + 3, 3, 2, '#ffffff');
+    for (let i = 0; i < 6; i++) { const sx = x - 9 + i * 4 + Math.round(Math.sin(t * 5 + i * 1.7) * 2); const sy = by - 14 - Math.round((Math.sin(t * 3 + i) + 1) * 6); ART.rect(g, sx, sy, i % 2 ? 2 : 1, i % 2 ? 2 : 1, i % 2 ? '#ffe36a' : '#fff6d0'); }
+  } else {
+    const sp = Math.floor(t * 3 + c.x) % 5;
+    if (sp === 0) { ART.star(g, x + 8, by - 3, 3, '#fff6d0'); }
+    if (sp === 2) { ART.rect(g, x - 9, by - 2, 2, 2, '#fff6d0'); }
+    ART.rect(g, x - 10, by + 2, 1, 3, 'rgba(255,255,255,0.4)');
+  }
+}
+function drawPickups(g, t) {
+  for (let i = 0; i < G.pickups.length; i++) {
+    const pk = G.pickups[i];
+    const bob = pk.state === 'rest' ? Math.sin(t * 4 + pk.t) * 1.5 : 0;
+    ART.ell(g, pk.x + 1, pk.y + 3, 7, 3, 'rgba(0,0,0,0.26)');
+    const y = Math.round(pk.y - 6 - pk.h + bob), x = Math.round(pk.x);
+    if (pk.kind === 'heart') {
+      const HEART = ['.oo...oo.', 'oXXo.oXXo', 'oXggXoXXo', 'oXgXXXXXo', '.oXXXXXo.', '..oXddo..', '...odo...', '....o....'];
+      const leg = { o: '#1a0c0a', X: '#e23a30', g: '#ffb09a', d: '#a8201f' };
+      g.save(); g.globalAlpha = 0.26 + 0.12 * Math.sin(t * 5 + pk.t);
+      ART.ell(g, x, y + 1, 13, 12, '#ff6a6a');
+      g.restore();
+      for (let ry = 0; ry < HEART.length; ry++) {
+        const row = HEART[ry];
+        for (let rx = 0; rx < row.length; rx++) {
+          const ch = row[rx];
+          if (leg[ch]) ART.rect(g, x - 4 + rx, y - 4 + ry, 1, 1, leg[ch]);
+        }
+      }
+      if (pk.state === 'rest') ART.rect(g, x + 7, y - 9 + Math.round(Math.sin(t * 5 + pk.t) * 1.5), 1, 1, '#ffd0d0');
+      continue;
+    }
+    g.save(); g.globalAlpha = 0.26 + 0.1 * Math.sin(t * 5 + pk.t);
+    ART.ell(g, x, y + 1, 11, 10, '#8fd0e0');
+    g.restore();
+    ART.rect(g, x - 6, y - 5, 12, 11, '#120a08');
+    ART.rect(g, x - 5, y - 4, 10, 9, '#2f6a8c');
+    ART.rect(g, x - 5, y - 4, 10, 2, '#5aa8c8');
+    ART.rect(g, x - 5, y + 3, 10, 2, '#1e4863');
+    ART.rect(g, x - 5, y - 1, 10, 2, '#ffd24a');
+    ART.rect(g, x - 3, y - 2, 2, 4, '#fff0a8'); ART.rect(g, x - 1, y - 3, 2, 5, '#fff0a8'); ART.rect(g, x + 1, y - 2, 2, 4, '#fff0a8');
+    if (pk.state === 'rest') ART.rect(g, x + 6, y - 9 + Math.round(Math.sin(t * 5 + pk.t) * 1.5), 1, 1, '#eaf8fc');
+  }
+}
+
+function drawTelegraphLine(g, x0, y0, ang, len, col, t, width) {
+  g.save();
+  g.globalAlpha = 0.5 + 0.15 * Math.sin(t * 18);
+  g.strokeStyle = col; g.lineWidth = width || 1;
+  g.setLineDash([5, 5]); g.lineDashOffset = -((t * 40) % 10);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len); g.stroke();
+  g.restore();
+}
+function drawTelegraphs(g, t) {
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.dead || e.state === 'spawn' || e.state === 'idle' || e.state === 'enter') continue;
+    if (!enemyVisible(e)) continue;
+    if (e.ai === 'cecchino' && (e.state === 'aim' || e.state === 'burst')) {
+      const cdef = CFG.enemy[e.type] || CFG.enemy.cecchino;
+      const mx = e.x + Math.cos(e.aim) * cdef.muzzleDist, my = e.y - 4 + Math.sin(e.aim) * cdef.muzzleDist;
+      const len = Math.max(0, (e.laserEnd || 520) - cdef.muzzleDist);
+      const k = e.state === 'burst' ? 0.95 : 1 - clamp(e.stateT / cdef.aimTime, 0, 1);
+      g.save();
+      g.globalAlpha = 0.25 + 0.5 * k;
+      g.strokeStyle = '#ff4a3a'; g.lineWidth = 1 + (k > 0.7 ? 1 : 0);
+      g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(e.aim) * len, my + Math.sin(e.aim) * len); g.stroke();
+      g.setLineDash([]);
+      g.restore();
+      ART.rect(g, Math.round(mx + Math.cos(e.aim) * len) - 2, Math.round(my + Math.sin(e.aim) * len) - 2, 4, 4, '#ff4a3a');
+    } else if (e.type === 'melee' && e.state === 'windup') {
+      const md = CFG.enemy.melee;
+      if (e.dash) {
+        drawTelegraphLine(g, e.x, e.y, e.aim, md.slashReach + md.dashSpeed * md.dashTime * 0.85, '#ff4a3a', t, 3);
+        g.save(); g.globalAlpha = 0.12 + 0.14 * Math.sin(t * 26); ART.ell(g, e.x, e.y, 19, 15, '#ff7a4a'); g.restore();
+      } else drawTelegraphLine(g, e.x, e.y, e.aim, md.slashReach, '#ff9a6a', t, 2);
+    } else if (e.type === 'caricatore' && (e.state === 'windup' || e.state === 'charge')) {
+      drawTelegraphLine(g, e.x, e.y, e.lockAng, e.state === 'windup' ? 130 : 80, '#ff7a4a', t, 3);
+      if (e.state === 'windup') { g.save(); g.globalAlpha = 0.12 + 0.12 * Math.sin(t * 26); ART.ell(g, e.x, e.y, 20, 16, '#ff7a4a'); g.restore(); }
+    } else if (e.type === 'cavaliere' && (e.state === 'windup' || e.state === 'charge')) {
+      drawTelegraphLine(g, e.x, e.y, e.lockAng, e.state === 'windup' ? 150 : 90, '#ff7a4a', t, 3);
+      if (e.state === 'windup') { g.save(); g.globalAlpha = 0.12 + 0.12 * Math.sin(t * 26); ART.ell(g, e.x, e.y, 24, 18, '#ff7a4a'); g.restore(); }
+    } else if (e.type === 'scudiero' && e.state === 'windup') {
+      drawTelegraphLine(g, e.x, e.y, e.aim, CFG.enemy.scudiero.bashReach, '#ffd24a', t, 2);
+    } else if (e.type === 'piromane' && e.state === 'throw') {
+      g.save(); g.globalAlpha = 0.18 + 0.12 * Math.sin(t * 24); ART.ell(g, e.x, e.y, 22, 18, '#ff9a4a'); g.restore();
+    } else if (e.ai === 'cane' && e.state === 'windup') {
+      drawTelegraphLine(g, e.x, e.y, e.lockAng, e.type === 'lupo' ? 62 : 56, '#ff9a6a', t, 2);
+    } else if (e.type === 'dinamitardo' && e.state === 'throw') {
+      g.save(); g.globalAlpha = 0.18 + 0.12 * Math.sin(t * 24); ART.ell(g, e.x, e.y, 22, 18, '#ffd24a'); g.restore();
+    } else if (e.type === 'boss') {
+      if (e.bp === 'fan') {
+        const n = bossFanCount(e);
+        for (let k = 0; k < n; k++) { const a = e.aim + (n > 1 ? (k / (n - 1) - 0.5) * 0.56 : 0); drawTelegraphLine(g, e.x, e.y - 4, a, 150, '#ff7a4a', t, 1.5); }
+      } else if (e.bp === 'ring') {
+        const k = clamp(1 - e.bpT / 0.55, 0, 1);
+        g.save(); g.globalAlpha = 0.4 + 0.3 * Math.sin(t * 20); g.strokeStyle = '#ff7a4a'; g.lineWidth = 2; g.setLineDash([6, 6]); g.lineDashOffset = -((t * 30) % 12);
+        g.beginPath(); g.arc(e.x, e.y, 26 + 16 * Math.sin(clamp(k, 0, 1) * Math.PI), 0, TAU); g.stroke(); g.setLineDash([]); g.restore();
+      } else if (e.bp === 'bombs') {
+        g.save(); g.globalAlpha = 0.16 + 0.14 * Math.sin(t * 22); ART.ell(g, e.x, e.y, 30, 22, '#ff7a4a'); g.restore();
+      } else if (e.bp === 'charge' || e.bp === 'bcharge') {
+        drawTelegraphLine(g, e.x, e.y, e.lockAng, 150, '#ff4a3a', t, 4);
+        if (e.bp === 'charge') { g.save(); g.globalAlpha = 0.14 + 0.12 * Math.sin(t * 26); ART.ell(g, e.x, e.y, 26, 20, '#ff7a4a'); g.restore(); }
+      } else if (e.bp === 'spiral') {
+        g.save(); g.globalAlpha = 0.1 + 0.06 * Math.sin(t * 16); ART.ell(g, e.x, e.y, 30, 24, '#ff4a3a'); g.restore();
+      } else if (e.bp === 'blink') {
+        const k = 1 - clamp(e.bpT / 0.62, 0, 1);
+        g.save(); g.globalAlpha = 0.3 + 0.3 * Math.sin(t * 26); g.strokeStyle = '#c9a0e0'; g.lineWidth = 2;
+        g.beginPath(); g.arc(e.x, e.y, 18 + k * 46, 0, TAU); g.stroke(); g.restore();
+      } else if (e.bp === 'summon') {
+        g.save(); g.globalAlpha = 0.16 + 0.14 * Math.sin(t * 22); ART.ell(g, e.x, e.y, 34, 24, '#ffd24a'); g.restore();
+      } else if (e.bp === 'trans') {
+        const k = 1 - clamp(e.transT / 1.35, 0, 1);
+        g.save(); g.globalAlpha = 0.35 + 0.3 * Math.sin(t * 24); g.strokeStyle = '#ffd24a'; g.lineWidth = 2;
+        g.beginPath(); g.arc(e.x, e.y, 20 + k * 70, 0, TAU); g.stroke(); g.restore();
+      }
+    }
+  }
+  for (let i = 0; i < G.bombs.length; i++) {
+    const b = G.bombs[i];
+    const k = clamp(b.t / b.T, 0, 1);
+    g.save();
+    const tcol = b.kind === 'molotov' ? '#ffb04a' : '#ff7a4a';
+    g.globalAlpha = 0.35 + 0.3 * Math.sin(t * 22);
+    g.strokeStyle = tcol; g.lineWidth = 2; g.setLineDash([4, 4]); g.lineDashOffset = -((t * 30) % 8);
+    g.beginPath(); g.arc(b.tx, b.ty, b.r * (0.55 + 0.45 * k), 0, TAU); g.stroke();
+    g.setLineDash([]);
+    g.globalAlpha = 0.1 + 0.18 * k;
+    ART.ell(g, b.tx, b.ty, b.r * (0.55 + 0.45 * k), b.r * (0.55 + 0.45 * k) * 0.8, tcol);
+    g.restore();
+  }
+}
+
+function drawAim(g, t) {
+  const p = G.player; if (!p || p.dead) return;
+  const ax = Math.cos(p.aim), ay = Math.sin(p.aim);
+  const sx = p.x + ax * 12, sy = p.y - 5 + ay * 12;
+  const targetLen = Math.max(0, (mouse.x + view.x - sx) * ax + (mouse.y + view.y - sy) * ay);
+  const len = rayEnd(sx, sy, p.aim, targetLen, 1.5);
+  const col = p.active === 'secondary' ? '#ffd24a' : '#fff2c8';
+  if (len < 14) return;
+  g.save();
+  g.globalAlpha = 0.5;
+  g.strokeStyle = col; g.lineWidth = 1;
+  g.setLineDash([4, 4]); g.lineDashOffset = -((t * 26) % 8);
+  g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(p.aim) * (len - 4), sy + Math.sin(p.aim) * (len - 4)); g.stroke();
+  g.setLineDash([]);
+  g.globalAlpha = 0.85;
+  ART.rect(g, sx + Math.cos(p.aim) * (len - 5) - 1, sy + Math.sin(p.aim) * (len - 5) - 1, 3, 3, col);
+  g.restore();
+}
+
+function drawGroundFx(g, t) {
+  for (let i = 0; i < G.casings.length; i++) {
+    const c = G.casings[i];
+    g.save();
+    g.globalAlpha = clamp(c.life, 0, 1);
+    const x = Math.round(c.x), y = Math.round(c.y - c.h);
+    if (c.landed) { ART.rect(g, x - 1, y, 4, 2, '#3a2408'); ART.rect(g, x, y, 2, 1, '#e8b43a'); }
+    else { g.translate(x, y); g.rotate(c.ang); ART.rect(g, -3, -2, 6, 4, '#3a2408'); ART.rect(g, -2, -1, 4, 2, '#d49a2a'); ART.rect(g, -1, -1, 2, 1, '#f8e690'); }
+    g.restore();
+  }
+  for (let i = 0; i < G.air.length; i++) {
+    const q = G.air[i];
+    const a = clamp(q.life / q.max, 0, 1);
+    if (q.kind === 'leaf') {
+      g.save(); g.globalAlpha = Math.min(0.85, a * 1.5);
+      ART.rect(g, Math.round(q.x), Math.round(q.y), Math.round(q.r), Math.round(q.r * 0.8), q.col);
+      g.restore();
+    } else {
+      g.save(); g.globalAlpha = 0.22 * Math.sin(a * Math.PI);
+      ART.rect(g, Math.round(q.x - q.len / 2), Math.round(q.y), Math.round(q.len), 1, 'rgb(' + q.col + ')');
+      g.restore();
+    }
+  }
+  for (let i = 0; i < G.ghosts.length; i++) {
+    const gh = G.ghosts[i];
+    g.save();
+    g.globalAlpha = clamp(gh.life / gh.max, 0, 1) * 0.5;
+    g.translate(Math.round(gh.x), Math.round(gh.y));
+    if (gh.roll) { g.translate(0, -9); g.rotate(gh.rot || 0); g.translate(0, 9); }
+    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: gh.roll ? gh.moveAng : gh.aim, moving: !gh.roll, moveAng: gh.moveAng, walk: gh.walk, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, ART.GHOST_PAL); });
+    g.restore();
+  }
+}
+function drawTumble(g, t) {
+  const tw = G.tumble; if (!tw) return;
+  ART.ell(g, tw.x, tw.y + 8, 9, 3.5, 'rgba(0,0,0,0.25)');
+  const f = ((Math.floor(tw.ph) % 4) + 4) % 4;
+  g.drawImage(ART.tumble[f], 0, 0, 22 * ART.RS, 22 * ART.RS, Math.round(tw.x) - 11, Math.round(tw.y - 4) - 11, 22, 22);
+}
+
+function drawPlayer(g, t) {
+  const p = G.player; if (!p) return;
+  const x = Math.round(p.x), y = Math.round(p.y);
+  if (p.dead) {
+    ART.ell(g, x + 1, y + 6, 13, 5, 'rgba(0,0,0,0.28)');
+    g.save(); g.globalAlpha = 0.85;
+    g.translate(x, y);
+    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: 0 }, heroSet().pal); });
+    g.restore();
+    return;
+  }
+  ART.ell(g, x + 1, y + 7, 11, 5.5, 'rgba(0,0,0,0.30)');
+  ART.ell(g, x, y, 17, 16, 'rgba(16,7,10,0.14)');
+  if (p.rollT > 0) {
+    // scia di polvere dietro la capriola
+    const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
+    g.save(); g.globalAlpha = 0.3 * (1 - k * 0.5);
+    ART.ell(g, x - p.rollDX * (10 + k * 14), y - p.rollDY * (8 + k * 9) + 3, 10, 6, '#ffe4a8');
+    g.restore();
+  }
+  const blink = p.iframe > 0 && Math.floor(p.iframe * 18) % 2 === 0;
+  g.save();
+  g.translate(x, y);
+  if (p.rollT > 0) {
+    // capriola: il personaggio ruota su stesso attorno al busto
+    const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
+    g.translate(0, -9);
+    g.rotate(p.rollSign * k * TAU);
+    g.translate(0, 9);
+    g.scale(1, 0.9);
+    if (p.rollIF > 0) g.globalAlpha = 0.86;
+    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
+    if (p.hitFlash > 0.02) {
+      g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
+      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, ART.WHITE_PAL); });
+    }
+  } else {
+    if (blink) g.globalAlpha = 0.45;
+    if (p.rollRecT > 0) g.scale(1, 0.9 + 0.1 * (1 - p.rollRecT / CFG.player.rollRecover));
+    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
+    if (p.hitFlash > 0.02) {
+      g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
+      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: null, bowler: false, flaps: false, hero: true, t: t }, ART.WHITE_PAL); });
+    }
+  }
+  g.restore();
+  // lampo alla bocca della pistola, breve e leggibile
+  if (p.muzzleT > 0) {
+    const k = clamp(p.muzzleT / 0.07, 0, 1), s = (1.3 + k * 1.1) * (p.muzzleS || 1);
+    const mx = p.x + Math.cos(p.muzzleA) * 21, my = p.y - 6 + Math.sin(p.muzzleA) * 21;
+    const ax = Math.cos(p.muzzleA), ay = Math.sin(p.muzzleA);
+    g.save(); g.globalAlpha = 0.9 * k;
+    ART.rect(g, mx - 1, my - 1, 3, 3, '#fff6d0');
+    for (let i = 0; i < 3; i++) {
+      const a2 = p.muzzleA + (i - 1) * 0.5, l = (i === 1 ? 9 : 6) * s;
+      ART.line(g, mx, my, mx + Math.cos(a2) * l, my + Math.sin(a2) * l, i === 1 ? '#fff6d0' : '#ffd24a', 1.5);
+    }
+    ART.line(g, mx, my, mx - ax * 6 * s, my - ay * 6 * s, '#ff9a3a', 1);
+    g.restore();
+  }
+  // anello "schivata pronta" dopo un colpo andato a segno
+  if (p.canDodge && p.rollCD <= 0) {
+    g.save(); g.globalAlpha = 0.35 + 0.2 * Math.sin(t * 8);
+    ART.rect(g, x - 12, y + 11, 3, 1, '#ffe36a'); ART.rect(g, x + 10, y + 11, 3, 1, '#ffe36a');
+    g.restore();
+  }
+}
+
+// pallini dei colpi rimasti nel tamburo, in arco sotto il personaggio
+function chamberPipState(p) {
+  const rdef = DATA.WEAPONS.revolver, pri = p.wep.primary;
+  const filled = clamp(pri.mag, 0, rdef.mag), reloading = !!pri.reloading;
+  let k = 0;
+  if (reloading) k = 1 - clamp(pri.reloadT / (rdef.reloadTime * modReload(p)), 0, 1);
+  return { filled: filled, reloading: reloading, k: k, max: rdef.mag };
+}
+function drawChamberPips(g, t) {
+  const p = G.player; if (!p || p.dead) return;
+  if (G.state !== 'playing' && G.state !== 'transitionIn') return;
+  const st = chamberPipState(p), n = st.max, rad = 30;
+  const active = p.active === 'primary';
+  const blink = G.emptyFlash > 0 && Math.floor(t * 22) % 2 === 0;
+  const prog = st.reloading ? st.k * (n - st.filled) : 0;
+  g.save();
+  g.globalAlpha = active ? 1 : 0.6;
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI / 2 + (i - (n - 1) / 2) * 0.24;
+    const x = Math.round(p.x + Math.cos(a) * rad), y = Math.round(p.y + 1 + Math.sin(a) * rad * 0.55);
+    let on = i < st.filled, glow = false;
+    if (st.reloading) {
+      if (i >= st.filled && i < st.filled + Math.floor(prog + 0.0001)) on = true;
+      glow = i >= st.filled && i < st.filled + Math.ceil(prog);
+    }
+    ART.rect(g, x - 2, y - 2, 4, 4, '#1d110b');
+    if (on) {
+      ART.rect(g, x - 1, y - 1, 2, 2, blink ? '#fff6d0' : (glow ? '#fff0a8' : (active ? '#ffd24a' : '#c9a25a')));
+    } else {
+      ART.rect(g, x - 1, y - 1, 2, 2, blink ? '#ffd24a' : '#5a4630');
+    }
+  }
+  g.restore();
+}
+
+function drawEntity(g, e, t) {
+  const x = Math.round(e.x), y = Math.round(e.y);
+  if (e.dead) {
+    const dt0 = e.deadT || 0;
+    const k = clamp(1 - (dt0 - 0.42) / 0.43, 0, 1);
+    const f = clamp(dt0 / 0.2, 0, 1);
+    g.save(); g.globalAlpha = k;
+    g.translate(x, y);
+    if (e.type !== 'boss') { g.rotate((e.fallDir || 1) * f * 1.35); g.translate(0, f * 3); }
+    const aim = e.aim;
+    if (e.ai === 'cane') drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: aim, moving: false, walk: 0, t: e.t, mad: false }, e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL); });
+    else if (e.type === 'caricatore') drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: aim, moving: false, walk: 0, windup: false }, ART.BRUTE_PAL); });
+    else if (e.type === 'boss') {
+      const bc = bossCfg(e);
+      if (bc.sprite === 'brute') drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: aim, moving: false, walk: 0, windup: false }, ART.TORO_PAL); });
+      else { const bs = ART.BOSS_SETS[bc.id] || ART.BOSS_SET; drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); }); }
+    }
+    else {
+      const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
+      const st = ART.BANDIT_DEFS[e.type].style;
+      drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: null, bowler: st.bowler, flaps: st.flaps, t: e.t }, set.pal); });
+    }
+    g.restore();
+    return;
+  }
+  ART.ell(g, x + 1, y + 7, e.r + 4, Math.max(5, e.r * 0.7), 'rgba(0,0,0,0.36)');
+  ART.ell(g, x, y + 1, e.r + 7, e.r + 6, 'rgba(16,7,10,0.14)');
+  // anello a terra: legge subito il nemico
+  {
+    const ringCol = e.type === 'boss' ? (e.phase === 1 ? '#ffd24a' : e.phase === 2 ? '#ff8a3c' : '#ff5a4a') : (e.elite ? '#ffd24a' : '#e0433f');
+    g.save(); g.globalAlpha = (e.state === 'spawn' ? 0.15 : 0.26);
+    g.strokeStyle = ringCol; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(x, y + 7, e.r + 4, (e.r + 4) * 0.42, 0, 0, TAU); g.stroke();
+    g.restore();
+  }
+  const sp = e.state === 'spawn' ? clamp(1 - e.stateT / ((CFG.enemy[e.type] && CFG.enemy[e.type].spawnTime) || 0.4), 0, 1) : 1;
+  g.save();
+  if (sp < 1) g.globalAlpha = 0.3 + 0.7 * sp;
+  if (e.elite) {
+    g.save(); g.globalAlpha = (sp < 1 ? sp : 1) * (0.16 + 0.07 * Math.sin(t * 6));
+    ART.ell(g, x, y + 1, e.r + 6, (e.r + 6) * 0.6, '#ffd24a');
+    g.restore();
+  }
+  g.translate(x, y);
+  if (e.ai === 'cane') {
+    const dp = e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL;
+    drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce' }, dp); });
+    if (e.flash > 0.05) {
+      g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
+      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: false }, flashPal(dp)); });
+      g.restore();
+    }
+  } else if (e.type === 'caricatore') {
+    drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge' }, ART.BRUTE_PAL); });
+    if (e.flash > 0.05) {
+      g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
+      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.BRUTE_PAL)); });
+      g.restore();
+    }
+    if (e.state === 'stunned') {
+      for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, x + Math.cos(a) * 9, y - 17 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
+    }
+  } else if (e.type === 'boss') {
+    // aura di fase
+    const auraCol = e.phase === 1 ? '255,210,74' : e.phase === 2 ? '255,140,60' : '255,80,70';
+    g.save(); g.globalAlpha = 0.2 + 0.1 * Math.sin(t * 5);
+    ART.ell(g, x, y + 3, e.r + 9 + Math.sin(t * 6) * 1.5, (e.r + 9) * 0.6, 'rgb(' + auraCol + ')');
+    g.restore();
+    const bcv = bossCfg(e);
+    if (bcv.sprite === 'brute') {
+      drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge' }, ART.TORO_PAL); });
+      if (e.flash > 0.05) {
+        g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
+        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.TORO_PAL)); });
+        g.restore();
+      }
+    } else {
+      const bs = ART.BOSS_SETS[bcv.id] || ART.BOSS_SET;
+      drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); });
+      if (e.flash > 0.05) {
+        g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
+        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, ART.WHITE_PAL); });
+        g.restore();
+      }
+      if (bcv.id === 'cuervo' && e.bp === 'blink') {
+        g.save(); g.globalAlpha = 0.35 + 0.25 * Math.sin(t * 24);
+        ART.ell(g, x, y - 2, e.r + 8, e.r + 6, '#b890e0');
+        g.restore();
+      }
+    }
+    if (e.phase === 3) {
+      for (let k = 0; k < 2; k++) { const a = t * 3 + k * Math.PI; ART.rect(g, x + Math.cos(a) * 12, y - 16 - (Math.floor(t * 10 + k * 5) % 5), 1, 2, '#ffb04a'); }
+    }
+    if (e.bp === 'bstun') {
+      for (let k = 0; k < 4; k++) { const a = t * 7 + k * TAU / 4; ART.rect(g, x + Math.cos(a) * 13, y - 20 + Math.sin(a) * 4, 2, 2, '#ffe36a'); }
+    }
+  } else {
+    const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
+    const st = ART.BANDIT_DEFS[e.type].style;
+    const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant };
+    if (e.type === 'cavaliere') {
+      const hpal = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
+      drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
+      if (e.state === 'recover') {
+        for (let k = 0; k < 3; k++) { const a = t * 7 + k * TAU / 3; ART.rect(g, x + Math.cos(a) * 12, y - 24 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
+      }
+    } else {
+      drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, s, set.pal); });
+    }
+    if (e.flash > 0.05) {
+      g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
+      if (e.type === 'cavaliere') {
+        const hp = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
+        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: false, charge: false }, flashPal(set.pal), flashPal(hp)); });
+      }
+      else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: e.t }, ART.WHITE_PAL); });
+      g.restore();
+    }
+    if (e.type === 'scudiero') {
+      // scudo alzato: riflesso metallico; colpo di scudo in arrivo: apertura
+      if (shieldUp(e)) {
+        g.save(); g.globalAlpha = 0.35 + 0.2 * Math.sin(t * 5 + e.variant);
+        const sx = x + Math.cos(e.aim) * 14, sy = y - 2 + Math.sin(e.aim) * 14;
+        ART.ell(g, sx, sy, 3, 3, '#dfe8f2');
+        g.restore();
+      }
+      if (e.state === 'windup' || e.state === 'strike') {
+        const k = e.state === 'strike' ? 1 : clamp(1 - e.stateT / CFG.enemy.scudiero.windup, 0, 1);
+        g.save(); g.globalAlpha = 0.35 + 0.35 * k; g.strokeStyle = '#ffd24a'; g.lineWidth = 2;
+        g.beginPath(); g.arc(e.x, e.y - 3, CFG.enemy.scudiero.bashReach - 6, e.aim - 0.5, e.aim + 0.5); g.stroke();
+        g.restore();
+      }
+    }
+    if (e.type === 'piromane' && e.state === 'throw') {
+      const fx2 = x + Math.cos(e.aim) * 16, fy2 = y - 5 + Math.sin(e.aim) * 16;
+      ART.rect(g, fx2 - 2, fy2 - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
+      g.save(); g.globalAlpha = 0.25 + 0.2 * e.aimT;
+      g.strokeStyle = '#ff9a4a'; g.lineWidth = 1; g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(e.x, e.y - 3); g.lineTo(e.x + Math.cos(e.aim) * 96, e.y - 3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
+      g.restore();
+    }
+    if (e.type === 'dinamitardo' && e.state === 'throw') {
+      const fx = x + Math.cos(e.aim) * 15, fy = y - 5 + Math.sin(e.aim) * 15;
+      ART.rect(g, fx - 2, fy - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
+      g.save(); g.globalAlpha = 0.25 + 0.2 * e.aimT;
+      g.strokeStyle = '#ff7a4a'; g.lineWidth = 1; g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(e.x, e.y - 3); g.lineTo(e.x + Math.cos(e.aim) * 96, e.y - 3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
+      g.restore();
+    }
+    if (e.type === 'melee' && e.state === 'strike') {
+      const k = clamp(e.stateT / CFG.enemy.melee.strikeTime, 0, 1);
+      g.save(); g.globalAlpha = 0.5 + 0.4 * k; g.strokeStyle = '#fff0c8'; g.lineWidth = 2;
+      g.beginPath(); g.arc(e.x, e.y - 3, CFG.enemy.melee.slashReach - 4, e.lockAng - 0.55, e.lockAng + 0.55); g.stroke();
+      g.restore();
+    }
+  }
+  // lampo alla bocca per i nemici che sparano
+  if (e.muzzleT > 0) {
+    const md = ((CFG.enemy[e.type] && CFG.enemy[e.type].muzzleDist) || 17) * 1.3;
+    const mxf = x + Math.cos(e.aim) * md, myf = y - 5 + Math.sin(e.aim) * md;
+    const kf = clamp(e.muzzleT / 0.06, 0, 1);
+    g.save(); g.globalAlpha = 0.85 * kf;
+    ART.rect(g, mxf - 1, myf - 1, 3, 3, '#fff6d0');
+    for (let i = 0; i < 3; i++) { const a2 = e.aim + (i - 1) * 0.5, l = i === 1 ? 7 : 5; ART.line(g, mxf, myf, mxf + Math.cos(a2) * l, myf + Math.sin(a2) * l, i === 1 ? '#fff6d0' : '#ffb04a', 1.5); }
+    g.restore();
+  }
+  g.restore();
+  if (e.elite) ART.diamond(g, x, Math.round(e.y - (e.type === 'caricatore' ? 24 : 22)), 4, '#ffd24a');
+  // barra vita per nemici feriti
+  if (e.maxHp > 1 && e.hp < e.maxHp && e.type !== 'boss') {
+    const bw = e.elite ? 18 : 16, bx = x - bw / 2, by = Math.round(e.y - (e.type === 'caricatore' ? 18 : 16));
+    ART.rect(g, bx - 1, by - 1, bw + 2, 4, '#1d110b');
+    ART.rect(g, bx, by, Math.round(bw * clamp(e.hp / e.maxHp, 0, 1)), 2, e.elite ? '#ffd24a' : (e.type === 'caricatore' ? '#ff8a4a' : '#e0433f'));
+  }
+}
+
+function drawBullets(g, t) {
+  for (let i = 0; i < G.pb.length; i++) {
+    const b = G.pb[i];
+    const tx = b.x - b.vx * 0.016, ty = b.y - b.vy * 0.016;
+    if (b.kind === 'heavy') {
+      ART.line(g, tx, ty, b.x, b.y, '#ffd24a', 4);
+      ART.line(g, tx, ty, b.x, b.y, '#fff6d0', 2);
+      ART.rect(g, b.x - 2, b.y - 2, 4, 4, '#ffffff');
+    } else if (b.kind === 'pellet') {
+      ART.line(g, tx, ty, b.x, b.y, '#ffe36a', 1.5);
+      ART.rect(g, b.x - 1, b.y - 1, 2, 2, '#fff6d0');
+    } else {
+      ART.line(g, b.x - b.vx * 0.02, b.y - b.vy * 0.02, b.x, b.y, '#ffd24a', 2.5);
+      ART.rect(g, b.x - 1.5, b.y - 1.5, 3, 3, '#fff6d0');
+    }
+  }
+  for (let i = 0; i < G.eb.length; i++) {
+    const b = G.eb[i];
+    const tail = b.kind === 'heavy' ? 0.05 : b.kind === 'boss' ? 0.035 : 0.026;
+    const tx = b.x - b.vx * tail, ty = b.y - b.vy * tail;
+    if (b.kind === 'heavy') {
+      ART.line(g, tx, ty, b.x, b.y, '#b3272c', b.r * 1.9);
+      ART.line(g, tx, ty, b.x, b.y, '#ff8a4a', b.r * 1.2);
+      ART.ell(g, b.x, b.y, b.r, b.r, '#1d110b');
+      ART.ell(g, b.x, b.y, b.r - 1.2, b.r - 1.2, '#ffd24a');
+      ART.ell(g, b.x - 0.8, b.y - 0.8, b.r - 2.6, b.r - 2.6, '#fff6d0');
+    } else if (b.kind === 'boss') {
+      ART.line(g, tx, ty, b.x, b.y, '#e0433f', b.r * 1.7);
+      ART.ell(g, b.x, b.y, b.r, b.r, '#3a0d10');
+      ART.ell(g, b.x, b.y, b.r - 1.1, b.r - 1.1, '#ff7a4a');
+      ART.ell(g, b.x - 0.6, b.y - 0.6, b.r - 2.3, b.r - 2.3, '#fff0c0');
+    } else {
+      ART.line(g, tx, ty, b.x, b.y, '#ffb04a', b.r * 1.4);
+      ART.ell(g, b.x, b.y, b.r, b.r, '#1d110b');
+      ART.ell(g, b.x, b.y, b.r - 1, b.r - 1, '#ffd24a');
+      ART.rect(g, Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 2, '#fff6d0');
+    }
+  }
+}
+function drawBombs(g, t) {
+  for (let i = 0; i < G.bombs.length; i++) {
+    const b = G.bombs[i];
+    ART.ell(g, b.x, b.y + 4, 5, 2.5, 'rgba(0,0,0,0.28)');
+    const y = Math.round(b.y - b.h), x = Math.round(b.x);
+    if (b.kind === 'molotov') {
+      ART.rect(g, x - 3, y - 4, 6, 9, '#1d110b');
+      ART.rect(g, x - 2, y - 3, 4, 7, '#7a9a4a');
+      ART.rect(g, x - 2, y - 3, 4, 2, '#b0d07a');
+      ART.rect(g, x - 1, y - 7, 2, 4, '#1d110b');
+      ART.rect(g, x - 1 + Math.round(Math.sin(b.t * 30) * 1.5), y - 10 + Math.round(Math.cos(b.t * 26) * 1.2), 2, 3, Math.floor(b.t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
+      continue;
+    }
+    ART.ell(g, x, y, 5.5, 5.5, '#1d110b');
+    ART.ell(g, x, y, 4.4, 4.4, '#3f3d46');
+    ART.ell(g, x - 1.2, y - 1.2, 1.8, 1.5, '#8a8894');
+    ART.rect(g, x - 1, y - 8, 2, 3, '#6b4a2a');
+    ART.rect(g, x + 1 + Math.round(Math.sin(b.t * 30) * 1.5), y - 10 + Math.round(Math.cos(b.t * 26) * 1.2), 2, 2, Math.floor(b.t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
+  }
+}
+function drawHats(g) {
+  for (let i = 0; i < G.hats.length; i++) {
+    const h = G.hats[i];
+    if (!h.pal || !h.pal.hatOut) continue;
+    g.save();
+    g.globalAlpha = clamp(h.life / 0.6, 0, 1);
+    if (h.landed) ART.ell(g, h.x + 1, h.y + 3, 9, 4, 'rgba(0,0,0,0.25)');
+    ART.drawLooseHat(g, Math.round(h.x), Math.round(h.y - 4 - h.h), h.spin, h.landed ? 0.7 : Math.sin(h.spin * 1.6) * 0.6, h.pal);
+    g.restore();
+  }
+}
+function drawParticles(g, t) {
+  for (let i = 0; i < G.parts.length; i++) {
+    const q = G.parts[i];
+    if (q.kind === 'spark') {
+      g.save(); g.globalAlpha = clamp(q.life / q.max, 0, 1);
+      const s = q.size || 1;
+      ART.rect(g, q.x, q.y, s + 1, s + 1, q.col);
+      g.restore();
+    } else if (q.kind === 'ring') {
+      const k = clamp(q.life / q.max, 0, 1);
+      g.save(); g.globalAlpha = Math.min(1, k * (q.alpha || 0.5) * 1.3);
+      g.strokeStyle = 'rgb(' + q.col + ')'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(q.x, q.y, Math.max(1, q.r), 0, TAU); g.stroke();
+      g.restore();
+    } else {
+      const k = clamp(q.life / q.max, 0, 1);
+      g.save(); g.globalAlpha = Math.min(1, k * (q.alpha || 0.4) * 1.6);
+      ART.ell(g, q.x, q.y, q.r, q.r * 0.85, 'rgb(' + q.col + ')');
+      g.restore();
+    }
+  }
+  for (let i = 0; i < G.booms.length; i++) {
+    const b = G.booms[i];
+    const k = clamp(b.life / b.max, 0, 1);
+    g.save();
+    g.globalAlpha = 0.55 * k;
+    ART.ell(g, b.x, b.y, b.r * (1.05 - 0.25 * k), b.r * 0.85 * (1.05 - 0.25 * k), '#ffd24a');
+    ART.ell(g, b.x, b.y, b.r * (0.9 - 0.25 * k), b.r * 0.72 * (0.9 - 0.25 * k), '#e8761e');
+    g.globalAlpha = 0.9 * k;
+    ART.ell(g, b.x, b.y, b.r * 0.6 * k + 5, b.r * 0.5 * k + 4, '#fff6d0');
+    g.globalAlpha = 0.45 * k;
+    g.strokeStyle = '#e8761e'; g.lineWidth = 2;
+    g.beginPath(); g.arc(b.x, b.y, b.r * (1.2 - 0.2 * k), 0, TAU); g.stroke();
+    g.restore();
+  }
+}
+function drawTexts(g) {
+  for (let i = 0; i < G.texts.length; i++) {
+    const q = G.texts[i];
+    g.save();
+    g.globalAlpha = clamp(q.life / 0.3, 0, 1);
+    ART.text(g, q.text, Math.round(q.x), Math.round(q.y), q.col, { align: 'center', scale: q.scale || 1, outline: '#1d110b' });
+    g.restore();
+  }
+}
+function drawInteractPrompt(g, t) {
+  const it = G.interact; if (!it) return;
+  const bob = Math.round(Math.sin(t * 5) * 1.5);
+  const label = sentence(it.label || 'Apri');
+  const w = keyPillWidth(label);
+  const x = Math.round(it.x), y = Math.round(it.y) - 20 + bob;
+  const bx = clamp(x - Math.round(w / 2), A.x0 + 8, A.x1 - 8 - w);
+  const by = clamp(y - 8, A.y0 - 4, A.y1 - 22);
+  drawKeyPill(g, label, bx, by);
+}
+
+// ------------------------------------------------------------
+//  VISIBILITÀ: nebbia di guerra e nemici nascosti
+// ------------------------------------------------------------
+const fogC = document.createElement('canvas'); fogC.width = W * ART.RS; fogC.height = H * ART.RS;
+const fogCtx = fogC.getContext('2d');
+// buio morbido: una vignettatura che sfuma dal giocatore verso l'esterno.
+// Nessun raggio, nessuna ombra netta: gli ostacoli non bloccano la vista.
+const CAVALLO_PAL = { out: '#100c0c', hide: '#4a3020', hideHi: '#6e4a30', hideDk: '#2e1c12', mane: '#1c1410', hoof: '#1a1410', ear: '#6e4a30', eye: '#ffd24a' };
+const CAVALLO_PAL2 = { out: '#100c0c', hide: '#c9c2b4', hideHi: '#ece6d8', hideDk: '#8e887c', mane: '#5a5248', hoof: '#2a2420', ear: '#c9c2b4', eye: '#7fd0e0' };
+const CAVALLO_PAL3 = { out: '#100c0c', hide: '#1c1a1e', hideHi: '#3a3640', hideDk: '#0e0c10', mane: '#6a2a22', hoof: '#1a1418', ear: '#2a262c', eye: '#ff5a3c' };
+function fogRadius() {
+  const r = G.room;
+  if (!r) return 385;
+  if (r.hazard === 'sabbia') return r.kind === 'boss' ? 310 : 265;
+  return r.kind === 'boss' ? 440 : 385;
+}
+function drawSandHaze(g, t) {
+  const room = G.room; if (!room || room.hazard !== 'sabbia') return;
+  g.save();
+  g.fillStyle = 'rgba(214,176,116,0.10)'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9; i++) {
+    const y = ((i * 43 + t * (70 + i * 9)) % (H + 40)) - 20;
+    const off = (t * (120 + i * 22) + i * 90) % (W + 160) - 80;
+    g.globalAlpha = 0.07 + (i % 3) * 0.025;
+    ART.rect(g, off, y, 130 + (i % 4) * 30, 3 + (i % 2), '#f0d8a8');
+    ART.rect(g, off - 220, y + 14, 90, 2, '#f0d8a8');
+  }
+  g.restore();
+}
+// fiamme a terra (molotov) e cariche di dinamite in arrivo
+function drawFires(g, t) {
+  for (let i = 0; i < G.fires.length; i++) {
+    const f = G.fires[i];
+    const k = f.life < 0.5 ? f.life / 0.5 : Math.min(1, f.t / 0.18);
+    const rr = f.r * (0.55 + 0.45 * k);
+    g.save();
+    g.globalAlpha = 0.6 + 0.25 * Math.sin(t * 22 + f.seed);
+    ART.ell(g, f.x, f.y, rr, rr * 0.72, '#7a1e0e');
+    g.globalAlpha = 0.75;
+    ART.ell(g, f.x, f.y, rr * 0.82, rr * 0.58, '#e8561e');
+    ART.ell(g, f.x - 1, f.y - 1, rr * 0.58, rr * 0.4, '#ff9a2a');
+    ART.ell(g, f.x - 2, f.y - 2, rr * 0.32, rr * 0.22, '#ffe36a');
+    g.globalAlpha = 1;
+    for (let j = 0; j < 5; j++) {
+      const ph = t * 9 + f.seed + j * 1.7;
+      const fx = f.x + Math.cos(ph) * rr * 0.55, fy = f.y + Math.sin(ph * 1.3) * rr * 0.36;
+      const hh = 6 + (Math.floor(ph * 2) % 4) * 2;
+      ART.rect(g, Math.round(fx), Math.round(fy - hh), 2, hh, j % 2 ? '#ff9a2a' : '#ffd24a');
+      ART.rect(g, Math.round(fx), Math.round(fy - hh), 1, 2, '#fff6d0');
+    }
+    g.restore();
+  }
+}
+function drawStrikes(g, t) {
+  for (let i = 0; i < G.strikes.length; i++) {
+    const s = G.strikes[i];
+    const u = clamp(s.t / s.T, 0, 1);
+    g.save();
+    g.globalAlpha = 0.25 + 0.35 * u + 0.1 * Math.sin(t * 26);
+    g.strokeStyle = '#ff5a3c'; g.lineWidth = 2; g.setLineDash([5, 4]);
+    g.beginPath(); g.arc(s.x, s.y, s.r * (0.35 + 0.65 * u), 0, TAU); g.stroke();
+    g.setLineDash([]);
+    g.globalAlpha = 0.35 + 0.25 * u;
+    ART.ell(g, s.x, s.y, s.r * 0.35, s.r * 0.25, '#ff5a3c');
+    g.globalAlpha = 1;
+    // carica in caduta dall'alto
+    const fallY = s.y - (1 - u) * 150;
+    ART.rect(g, Math.round(s.x) - 3, Math.round(fallY) - 6, 6, 12, '#1d110b');
+    ART.rect(g, Math.round(s.x) - 2, Math.round(fallY) - 5, 4, 10, '#c23a30');
+    ART.rect(g, Math.round(s.x) - 2, Math.round(fallY) - 3, 4, 1, '#ffe36a');
+    ART.rect(g, Math.round(s.x) - 1, Math.round(fallY) - 11, 2, 5, '#ffe36a');
+    g.restore();
+  }
+}
+// luci calde della stanza: lanterne, finestre, eroe, forzieri, fuochi
+const lightC = document.createElement('canvas'); lightC.width = W * ART.RS; lightC.height = H * ART.RS;
+const lightCtx = lightC.getContext('2d');
+function drawLighting(g, t) {
+  const room = G.room, p = G.player; if (!room || !p) return;
+  const cx = view.x, cy = view.y;
+  const rw = room.w || W;
+  const lights = [];
+  if (room.north !== false) {
+    const mx = Math.round(rw / 2);
+    lights.push({ x: mx - 48, y: 26, r: 132, a: 0.95 });
+    lights.push({ x: mx + 48, y: 26, r: 132, a: 0.95 });
+    lights.push({ x: mx - 102, y: 24, r: 86, a: 0.8 });
+    lights.push({ x: mx + 102, y: 24, r: 86, a: 0.8 });
+  }
+  lights.push({ x: p.x, y: p.y - 6, r: 152, a: 0.95 });
+  for (let i = 0; i < G.chests.length; i++) { const c = G.chests[i]; lights.push({ x: c.x, y: c.y - 4, r: c.open ? 34 : 52, a: c.open ? 0.4 : 0.62 }); }
+  for (let i = 0; i < G.fires.length; i++) { const f = G.fires[i]; lights.push({ x: f.x, y: f.y, r: f.r * 3.4, a: 0.75 }); }
+  if (G.boss && !G.boss.dead) lights.push({ x: G.boss.x, y: G.boss.y, r: 74, a: 0.5 });
+  lightCtx.setTransform(ART.RS, 0, 0, ART.RS, 0, 0);
+  lightCtx.globalCompositeOperation = 'source-over';
+  lightCtx.clearRect(0, 0, W, H);
+  lightCtx.fillStyle = 'rgba(12,7,20,0.28)';
+  lightCtx.fillRect(0, 0, W, H);
+  lightCtx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < lights.length; i++) {
+    const L = lights[i], lx = L.x - cx, ly = L.y - cy;
+    if (lx < -L.r || lx > W + L.r || ly < -L.r || ly > H + L.r) continue;
+    const gr = lightCtx.createRadialGradient(lx, ly, 0, lx, ly, L.r);
+    gr.addColorStop(0, 'rgba(0,0,0,' + L.a.toFixed(2) + ')');
+    gr.addColorStop(0.5, 'rgba(0,0,0,' + (L.a * 0.6).toFixed(2) + ')');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = gr;
+    lightCtx.beginPath(); lightCtx.arc(lx, ly, L.r, 0, TAU); lightCtx.fill();
+  }
+  g.drawImage(lightC, 0, 0, W, H);
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < lights.length; i++) {
+    const L = lights[i], lx = L.x - cx, ly = L.y - cy;
+    if (lx < -L.r || lx > W + L.r || ly < -L.r || ly > H + L.r) continue;
+    const gr = g.createRadialGradient(lx, ly, 0, lx, ly, L.r * 0.85);
+    gr.addColorStop(0, 'rgba(255,176,84,' + (0.17 * L.a).toFixed(3) + ')');
+    gr.addColorStop(0.5, 'rgba(255,140,60,' + (0.07 * L.a).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(lx, ly, L.r * 0.85, 0, TAU); g.fill();
+  }
+  g.restore();
+}
+function drawFog(g, t) {
+  const room = G.room, p = G.player; if (!room || !p) return;
+  const px = p.x - view.x, py = p.y - 4 - view.y;
+  const R = fogRadius();
+  fogCtx.setTransform(ART.RS, 0, 0, ART.RS, 0, 0);
+  fogCtx.globalCompositeOperation = 'source-over';
+  fogCtx.clearRect(0, 0, W, H);
+  const grd = fogCtx.createRadialGradient(px, py, 26, px, py, R);
+  grd.addColorStop(0, 'rgba(10,6,18,0)');
+  grd.addColorStop(0.38, 'rgba(10,6,18,0.07)');
+  grd.addColorStop(0.58, 'rgba(10,6,18,0.24)');
+  grd.addColorStop(0.76, 'rgba(10,6,18,0.48)');
+  grd.addColorStop(0.90, 'rgba(10,6,18,0.68)');
+  grd.addColorStop(1, 'rgba(10,6,18,0.78)');
+  fogCtx.fillStyle = grd;
+  fogCtx.fillRect(0, 0, W, H);
+  g.drawImage(fogC, 0, 0, W, H);
+}
+// i nemici si disegnano sempre (il buio li attenua); questo serve solo per i telegrafici
+function enemyVisible(e) {
+  const p = G.player; if (!p) return false;
+  if (e.type === 'boss') return true;
+  if (e.state === 'spawn') return false;
+  const dx = e.x - p.x, dy = e.y - p.y, R = fogRadius();
+  return dx * dx + dy * dy <= R * R * 0.95;
+}
+// porte della stanza: nord, sud, ovest, est. Riusa il disegno della porta a saloon ruotandolo.
+function drawDoors(g, t) {
+  const room = G.room; if (!room || !room.doors) return;
+  const open = G.door.state === 'open' ? clamp(G.door.openT, 0, 1) : 0;
+  for (let i = 0; i < room.doors.length; i++) {
+    const d = room.doors[i];
+    const shake = d.knockT > 0 ? Math.round(Math.sin(t * 52) * 1.8) : 0;
+    g.save();
+    if (d.dir === 'N') {
+      g.translate(d.x - 320 + shake, 0);
+    } else if (d.dir === 'S') {
+      g.translate(d.x + shake, d.y); g.rotate(Math.PI); g.translate(-320, -44);
+    } else if (d.dir === 'W') {
+      g.translate(d.x, d.y + shake); g.rotate(-Math.PI / 2); g.translate(-320, -44);
+    } else {
+      g.translate(d.x, d.y + shake); g.rotate(Math.PI / 2); g.translate(-320, -44);
+    }
+    ART.drawDoor(g, { openT: open }, t);
+    g.restore();
+  }
+}
+
+function drawDoorWarns(g, t) {
+  const room = G.room; if (!room || !room.doors) return;
+  const k = 0.5 + 0.5 * Math.sin(t * 24);
+  for (let i = 0; i < room.doors.length; i++) {
+    const d = room.doors[i]; if (d.warnT <= 0) continue;
+    g.save();
+    g.globalAlpha = 0.3 + 0.45 * k;
+    if (d.dir === 'N') ART.rect(g, d.x - 28, A.y0 - 25, 56, 25, '#ffd24a');
+    else if (d.dir === 'S') ART.rect(g, d.x - 28, A.y1, 56, 18, '#ffd24a');
+    else ART.rect(g, d.dir === 'W' ? A.x0 - 14 : A.x1 - 2, d.y - 22, 16, 44, '#ffd24a');
+    g.globalAlpha = 0.9;
+    ART.rect(g, d.dir === 'N' || d.dir === 'S' ? d.x - 2 : (d.dir === 'W' ? A.x0 - 6 : A.x1 - 6), d.dir === 'N' ? A.y0 - 22 : d.dir === 'S' ? A.y1 + 2 : d.y - 16, d.dir === 'N' || d.dir === 'S' ? 4 : 12, d.dir === 'N' || d.dir === 'S' ? 20 : 32, '#fff6d0');
+    g.restore();
+  }
+}
+function drawScene(g, t) {
+  const room = G.room; if (!room) return;
+  updateCamera();
+  const camX = view.x, camY = view.y;
+  g.save();
+  g.translate(-camX, -camY);
+  g.drawImage(room.bg, 0, 0, room.w || W, room.h || H);
+  drawDoors(g, t);
+  if (room.crack) drawCrack(g, room.crack, t);
+  drawGroundFx(g, t);
+  drawFires(g, t);
+  drawPickups(g, t);
+  const items = [];
+  if (G.tumble) items.push({ y: G.tumble.y + 6, k: 0 });
+  for (let i = 0; i < room.dyn.length; i++) {
+    const pr = room.dyn[i];
+    if (pr.state === 'broken') items.push({ y: (pr.rectMode ? pr.y + pr.h : pr.y) + 0.5, k: 1, ref: pr });
+    else items.push({ y: (pr.rectMode ? pr.y + pr.h : pr.y + pr.r * 0.7), k: 2, ref: pr });
+  }
+  for (let i = 0; i < G.chests.length; i++) items.push({ y: G.chests[i].y + 7, k: 3, ref: G.chests[i] });
+  if (G.player) items.push({ y: G.player.y + (G.player.dead ? -2 : 6), k: 4, ref: G.player });
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.state === 'spawn') continue;
+    items.push({ y: e.y + (e.dead ? -2 : (e.type === 'boss' ? 9 : 5)), k: 5, ref: e });
+  }
+  items.sort(function (a, b) { return a.y - b.y; });
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.k === 0) drawTumble(g, t);
+    else if (it.k === 1) drawRubble(g, it.ref);
+    else if (it.k === 2) drawDynProp(g, it.ref, t);
+    else if (it.k === 3) drawChest(g, it.ref, t);
+    else if (it.k === 4) drawPlayer(g, t);
+    else drawEntity(g, it.ref, t);
+  }
+  drawChamberPips(g, t);
+  drawAim(g, t);
+  drawTelegraphs(g, t);
+  drawStrikes(g, t);
+  drawBombs(g, t);
+  drawBullets(g, t);
+  drawHats(g);
+  drawParticles(g, t);
+  drawTexts(g);
+  if (G.state === 'playing' || G.state === 'transitionIn') drawInteractPrompt(g, t);
+  g.restore();
+  drawLighting(g, t);
+  // ombra fuori dalla visuale: la stanza si rivela avanzando (fissa sullo schermo, centrata sul giocatore)
+  drawFog(g, t);
+  drawSandHaze(g, t);
+  g.save(); g.translate(-camX, -camY);
+  drawDoorWarns(g, t);
+  g.restore();
+  const overlay = G.state === 'paused' || G.state === 'loot' || G.mapOpen;
+  if (G.state !== 'gameover' && G.state !== 'victory' && !overlay) drawHUD(g, t);
+  drawTitleCard(g, t);
+  drawBanner(g, t);
+  if (G.state !== 'loot') drawToast(g, t);
+}

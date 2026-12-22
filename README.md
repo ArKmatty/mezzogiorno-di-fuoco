@@ -1,0 +1,79 @@
+# Mezzogiorno di Fuoco
+
+**Mezzogiorno di Fuoco** is a single-player, top-down western roguelite shooter that runs in the browser. The game and its interface are in Italian. It renders on a 1920 × 1080 canvas (640 × 360 logical units), with original art drawn in canvas, keyboard and mouse controls, procedural room layouts, and fully procedural western music and sound effects synthesized with Web Audio.
+
+## The game
+
+Start at the refuge, prepare for a run, and take the road into a branching set of rooms. Fight through three floors of 8–15 rooms each, collect treasure, choose upgrades, and defeat each floor boss. Room routes and layouts vary between runs. A run modifier changes the hazards or rewards for that run.
+
+The refuge is the progression and preparation area. It includes an arsenal for unlocking weapons, a tailor for character skins, contracts with three objectives and a reward, and a trophy display. Credits and unlocked content persist between runs. Defeat ends the run and returns the player to the refuge; credits are retained.
+
+### Main systems
+
+- **Combat:** Aim with the mouse and fire with the left button. The revolver has infinite ammunition and reloads automatically. Secondary weapons have limited ammunition and can be found in chests.
+- **Movement:** Move, dodge, interact with room objects, and use cover while avoiding enemy attacks. Enemy types use different ranged, melee, charging, and explosive attacks.
+- **Rooms and floors:** Each floor has a generated room graph with combat, elite, treasure, and boss rooms. Use the map to plan a route. Some rooms have destructible props, environmental hazards, or secret passages.
+- **Loot and builds:** Chests offer a choice of one of three upgrades. Upgrade combinations can activate synergies for the current run.
+- **Long-term progression:** Earn credits, unlock weapons and skins, complete contracts and weapon challenges, and record boss victories.
+- **Bosses:** The three main floors have their own bosses. Hidden rooms on floors two and three can lead to the secret boss.
+- **Presentation and audio:** Pixel art and UI are drawn on canvas. Music, ambience, and all effects are synthesized at runtime with Web Audio. Each weapon has its own pre-rendered gunshot with 7/8-bit grit, canyon echoes and mechanical layers (bolt, lever); impacts, kills, explosions and reloads use layered Western-flavoured effects.
+
+## Controls
+
+| Action | Control |
+| --- | --- |
+| Move | `W` `A` `S` `D` or arrow keys |
+| Aim | Mouse |
+| Fire | Left mouse button (hold to keep firing) |
+| Dodge | `Space` or `Shift` |
+| Reload | `R` |
+| Change weapon | `1`, `2`, `Q`, or mouse wheel |
+| Interact | `E` |
+| Open or close floor map | `Tab` |
+| Pause or resume | `Esc` or `P` |
+| Mute audio | `M` |
+| Volume | `-` and `+` keys; `A` and `D` in the menu or pause screen |
+
+The floor map is an overlay; the game continues while it is open. In menus, use the arrow keys and `Enter`, or click an item.
+
+## Run locally
+
+No install or build step is needed. Open the root [`index.html`](index.html) in a modern desktop browser. The game also supports serving the files from a static web server. The published runtime copy is in [`dist/`](dist/).
+
+Browser audio starts after a user gesture. All audio is synthesized in the browser, so opening `index.html` directly from disk behaves the same as serving it from a static web server; no sound files need to load.
+
+## Project layout
+
+### Game source
+
+| Path | Purpose |
+| --- | --- |
+| [`index.html`](index.html) | Canvas element and ordered script loading. |
+| [`style.css`](style.css) | Page layout and responsive canvas sizing. |
+| [`js/art.js`](js/art.js) | Pixel-art drawing primitives, bitmap lettering, palettes, and generated art. |
+| [`js/audio.js`](js/audio.js) | Music, ambience, synthesized weapon shots and sound effects, volume, and adaptive moods. |
+| [`js/data.js`](js/data.js) | Weapon, upgrade, synergy, floor, hazard, boss, and room-shape data. |
+| [`js/floorgen.js`](js/floorgen.js) | Floor room-graph generation and map layout helpers. |
+| [`js/contracts.js`](js/contracts.js) | Contract goals, progress, and weapon unlock challenges. |
+| [`js/core.js`](js/core.js) | Game state, input, save data, run setup, transitions, and canvas sizing. |
+| [`js/world.js`](js/world.js) | Room construction, props, exits, navigation grids, and room entry. |
+| [`js/engine.js`](js/engine.js) | Player movement, collisions, weapons, pickups, chests, and hazards. |
+| [`js/enemies.js`](js/enemies.js) | Enemy projectiles, movement, and enemy behavior. |
+| [`js/bosses.js`](js/bosses.js) | Boss phases and attack patterns. |
+| [`js/combat.js`](js/combat.js) | Damage, enemy deaths, room completion, and simulation updates. |
+| [`js/render.js`](js/render.js) | World, characters, props, and scene rendering. |
+| [`js/ui.js`](js/ui.js) | HUD, main menu, refuge, help, pause, loot, and result screens. |
+| [`js/game.js`](js/game.js) | Floor map, final render dispatch, animation loop, and startup. |
+
+The browser source uses classic script files rather than a bundler. Keep the script order in `index.html` intact when changing the module layout.
+
+### Assets, tests, and deployment
+
+- `assets/audio/` is kept for provenance: it holds the former adapted revolver recording and its unedited download, with attribution and license notes in [`assets/audio/SOURCES.md`](assets/audio/SOURCES.md). The game no longer loads it; every shot is synthesized in `js/audio.js`.
+- `dist/` contains the static deployment copy of the game, including its own `index.html`, CSS, JavaScript, and the retired revolver clip with its attribution note in `assets/audio/`.
+- `tests/run-tests.js` covers data consistency, room generation, and contracts. Run it with `node tests/run-tests.js` when Node.js is available; it uses Node's built-in `assert` module.
+- `worker.js`, `sites.manifest.json`, and `site.json` configure static asset hosting. The worker serves the files from `dist/`.
+
+## Saved progress
+
+Progress is stored in browser `localStorage` under the key `mdf_save_v3`. It includes credits, unlocked weapons and skins, boss records, run totals, contract state, and challenge counters. Save data belongs to the browser storage context used to play the game.

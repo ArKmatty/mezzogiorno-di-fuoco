@@ -1,0 +1,10 @@
+{
+  "siteId": "349bf2d1-7af6-42e9-8d64-ab22b78d9270",
+  "name": "Mezzogiorno di Fuoco",
+  "previewUrl": "https://mezzogiorno-di-fuoco-x4p9g8-preview.freebuff.site",
+  "url": "https://mezzogiorno-di-fuoco-x4p9g8.freebuff.site",
+  "manifest": "sites.manifest.json",
+  "assetsDirectory": "dist",
+  "published": true,
+  "environment": "production"
+}

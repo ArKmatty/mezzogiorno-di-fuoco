@@ -1,0 +1,1338 @@
+'use strict';
+/* ============================================================
+   MEZZOGIORNO DI FUOCO - ui.js
+   HUD, schermate, bivio, rifugio, menu, pausa.
+   ============================================================ */
+// ============================================================
+//  HUD E INTERFACCIA DI GIOCO
+// ============================================================
+const UI_STYLE = {
+  ink: '#17100d',
+  panel: '#211812',
+  panelLift: '#302116',
+  paper: '#ead9b7',
+  paperBright: '#fff0d0',
+  brass: '#bd914c',
+  brassBright: '#e3bd70',
+  muted: '#a99578',
+  rule: '#57402b',
+  wine: '#63251f',
+  wineBright: '#8b3428',
+};
+
+function panel(g, x, y, w, h) {
+  ART.frame(g, x, y, w, h, { rivets: false });
+}
+function flatPanel(g, x, y, w, h, accent) {
+  const edge = accent || UI_STYLE.brass;
+  ART.rect(g, x + 2, y + 3, w, h, 'rgba(0,0,0,0.25)');
+  ART.rect(g, x, y, w, h, UI_STYLE.ink);
+  ART.rect(g, x + 1, y + 1, w - 2, h - 2, UI_STYLE.panel);
+  ART.rect(g, x + 1, y, w - 2, 1, edge);
+  ART.rect(g, x + 1, y + h - 1, w - 2, 1, '#100b09');
+  ART.rect(g, x, y + 1, 1, h - 2, '#6d5335');
+  ART.rect(g, x + w - 1, y + 1, 1, h - 2, '#100b09');
+  ART.rect(g, x, y, 3, h, edge);
+}
+function uiHeading(g, str, x, y, size, opt) {
+  opt = Object.assign({ col: UI_STYLE.paperBright, weight: 700, shadow: 'rgba(0,0,0,0.55)' }, opt || {});
+  return ART.displayText(g, sentence(str), x, y, Object.assign(opt, { size: size || 17 }));
+}
+// Nomi propri che restano maiuscoli anche nel testo in minuscolo.
+const PROPER = {
+  'EL JEFE': 'El Jefe', 'EL TORO': 'El Toro', 'IL REVERENDO': 'Il Reverendo', 'EL CUERVO': 'El Cuervo',
+  'IL FORESTIERO': 'Il Forestiero', 'IL DORATO': 'Il Dorato', 'IL SINDACO': 'Il Sindaco',
+  'DONNA ROSA': 'Donna Rosa', 'EL PIANISTA': 'El Pianista', 'LONG COLT': 'Long Colt',
+};
+// Trasforma i testi tutti maiuscoli dei dati in frasi leggibili (iniziale maiuscola, resto minuscolo).
+function sentence(str) {
+  str = String(str == null ? '' : str).trim();
+  if (!str) return '';
+  const up = str.toUpperCase();
+  if (PROPER[up]) return PROPER[up];
+  if (/[a-zàèéìòù]/.test(str)) return str;
+  let out = str.toLowerCase();
+  out = out.charAt(0).toUpperCase() + out.slice(1);
+  out = out.replace(/(\s[-/:·]\s)([a-zàèéìòù])/g, function (m, a, c) { return a + c.toUpperCase(); });
+  return out;
+}
+function uiMeasure(str, size, weight) {
+  str = String(str == null ? '' : str);
+  const scale = size >= 12 ? 2 : 1;
+  return ART.uiTextWidth(str, scale, (weight || 0) >= 650 && scale >= 2);
+}
+function uiWrap(text, maxW, size, weight) {
+  const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  for (let i = 0; i < words.length; i++) {
+    const test = cur ? cur + ' ' + words[i] : words[i];
+    if (!cur || uiMeasure(test, size, weight) <= maxW) cur = test;
+    else { lines.push(cur); cur = words[i]; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function uiTruncate(text, maxW, size, weight) {
+  let s = String(text == null ? '' : text);
+  if (uiMeasure(s, size, weight) <= maxW) return s;
+  while (s.length > 1 && uiMeasure(s.replace(/\s+$/, '') + '..', size, weight) > maxW) s = s.slice(0, -1);
+  return s.replace(/\s+$/, '') + '..';
+}
+// Pillola con tasto [e] e azione: usata nel rifugio e sopra gli oggetti interagibili.
+function keyPillWidth(label) { return 5 + 13 + 5 + uiMeasure(label, 11, 600) + 8; }
+function drawKeyPill(g, label, x, y, opt) {
+  opt = opt || {};
+  const w = keyPillWidth(label), h = 17;
+  ART.rect(g, x, y, w, h, 'rgba(20,15,12,0.95)');
+  ART.rect(g, x, y, w, 1, opt.border || '#6b5036');
+  ART.rect(g, x, y + h - 1, w, 1, '#2a1f17');
+  ART.rect(g, x, y, 2, h, opt.accent || '#e2b85f');
+  ART.rect(g, x + 5, y + 2, 13, 13, opt.key || '#e2b85f');
+  ART.rect(g, x + 5, y + 2, 13, 1, '#ffe9a0');
+  ART.rect(g, x + 5, y + 14, 13, 1, '#b07f3e');
+  ART.uiText(g, 'e', x + 12, y + 5, '#1d110b', { align: 'center', size: 10, weight: 700 });
+  ART.uiText(g, label, x + 23, y + 5, opt.col || '#ffe9c0', { size: 11, weight: 600 });
+  return w;
+}
+function drawBossBar(g, t) {
+  const b = G.boss; if (!b || b.dead) return;
+  const x = 215, y = 5, w = 210, h = 40;
+  const phaseCol = b.phase === 3 ? '#e0433f' : (b.phase === 2 ? '#f07a24' : '#c9913c');
+  flatPanel(g, x, y, w, h, phaseCol);
+  ART.uiText(g, sentence(bossCfg(b).name || 'Boss'), x + 10, y + 8, b.phase === 3 ? '#ff9a7a' : '#ffd76a', { size: 11, weight: 700 });
+  ART.uiText(g, 'Fase ' + b.phase + '/3', x + w - 10, y + 8, b.phase === 3 ? '#ff8a6a' : '#cdbb9a', { size: 10, weight: 600, align: 'right' });
+  const bx = x + 10, by = y + 25, bw = w - 20, bh = 8;
+  ART.rect(g, bx - 1, by - 1, bw + 2, bh + 2, '#0d0706');
+  ART.rect(g, bx, by, bw, bh, '#3a1418');
+  const frac = clamp(b.hp / b.maxHp, 0, 1);
+  const col = b.phase === 1 ? '#f2b134' : b.phase === 2 ? '#f07a24' : '#e0433f';
+  const colHi = b.phase === 1 ? '#ffe08a' : b.phase === 2 ? '#ffb45a' : '#ff8a6a';
+  const fw = Math.round(bw * frac);
+  ART.rect(g, bx, by, fw, bh, col);
+  ART.rect(g, bx, by, fw, 2, colHi);
+  ART.rect(g, bx, by + bh - 2, fw, 2, 'rgba(60,10,10,0.42)');
+  for (let i = 1; i < 12; i++) ART.rect(g, bx + i * 16, by, 1, bh, 'rgba(0,0,0,0.22)');
+  for (const fx of [1 / 3, 2 / 3]) {
+    const sx = bx + Math.round(bw * fx);
+    ART.rect(g, sx - 1, by - 2, 2, bh + 4, '#0d0706');
+    ART.rect(g, sx - 1, by - 1, 1, bh + 2, '#ffe6b4');
+  }
+  if (b.bp === 'trans') {
+    g.save(); g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 22);
+    ART.uiText(g, 'Cambio fase!', 320, by, '#fff6d0', { align: 'center', size: 10, weight: 700, outline: '#4a0e14' });
+    g.restore();
+  }
+}
+function hudStatusPill(g, x, y, label, col, textCol, frac) {
+  const lw = uiMeasure(label, 10, 600);
+  const barW = frac != null ? 30 : 0;
+  const w = 7 + lw + (barW ? 5 + barW : 0) + 6;
+  ART.rect(g, x, y, w, 13, 'rgba(18,13,10,0.92)');
+  ART.rect(g, x, y, w, 1, '#5a4330'); ART.rect(g, x, y + 12, w, 1, '#2a1f17');
+  ART.rect(g, x, y, 2, 13, col);
+  ART.uiText(g, label, x + 7, y + 3, textCol || '#ffe9c0', { size: 10, weight: 600 });
+  if (barW) {
+    const bx = x + 7 + lw + 5;
+    ART.rect(g, bx, y + 4, barW, 5, '#0d0706');
+    ART.rect(g, bx + 1, y + 5, barW - 2, 3, '#3a1a18');
+    ART.rect(g, bx + 1, y + 5, Math.max(1, Math.round((barW - 2) * frac)), 3, col);
+  }
+  return w + 5;
+}
+function drawHUD(g, t) {
+  const p = G.player; if (!p) return;
+
+  // ---- card sinistra: vita, capriola, armi ----
+  const L = { x: 6, y: 5, w: 204, h: 40 };
+  flatPanel(g, L.x, L.y, L.w, L.h, '#b58645');
+  const nHearts = Math.min(p.maxHp, 12), hstep = nHearts > 10 ? 9 : 10;
+  for (let i = 0; i < nHearts; i++) ART.icons.heart(g, L.x + 7 + i * hstep, L.y + 4, i < p.hp);
+  {
+    const rtot = CFG.player.rollTime + CFG.player.rollRecover + CFG.player.rollCooldown;
+    const rk = clamp(1 - p.rollCD / rtot, 0, 1);
+    const ready = p.rollCD <= 0 && p.rollT <= 0 && p.rollRecT <= 0;
+    const lw = uiMeasure('capriola', 9), barW = 30, bx = L.x + L.w - 7 - lw - 6 - barW, by = L.y + 6;
+    ART.uiText(g, 'capriola', L.x + L.w - 7, L.y + 4, ready ? '#9fe08a' : '#917f66', { size: 9, align: 'right' });
+    ART.rect(g, bx - 1, by - 1, barW + 2, 7, '#0d0706');
+    ART.rect(g, bx, by, barW, 5, '#33241a');
+    ART.rect(g, bx, by, Math.round(barW * rk), 5, ready ? '#7fd06a' : (p.rollT > 0 ? '#ffd24a' : '#8a6a3a'));
+    ART.rect(g, bx, by, Math.round(barW * rk), 1, ready ? '#c8f0a8' : '#ffe6a0');
+  }
+  const pri = p.wep.primary, rdef = DATA.WEAPONS.revolver, priActive = p.active === 'primary';
+  const row1 = L.y + 13, row2 = L.y + 25;
+  ART.rect(g, L.x + 3, row1, 2, 8, priActive ? '#ffd24a' : '#4a3826');
+  ART.icons.weapon(g, 'revolver', L.x + 8, row1 + 1, priActive);
+  for (let i = 0; i < rdef.mag; i++) ART.icons.chamber(g, L.x + 23 + i * 6, row1, i < pri.mag);
+  ART.icons.infinity(g, L.x + 23 + rdef.mag * 6 + 2, row1 + 2, priActive ? '#ffe6b4' : '#9a8a70');
+  const priLabel = pri.reloading ? 'ricarica' : (pri.mag === 0 ? 'vuoto' : 'revolver');
+  const priLabCol = pri.reloading ? '#ffd76a' : (pri.mag === 0 ? '#ff8a6a' : (priActive ? '#ffd76a' : '#a89878'));
+  ART.uiText(g, priLabel, L.x + L.w - 7, row1, priLabCol, { align: 'right', size: 10, weight: 600 });
+  if (pri.reloading) {
+    const total = rdef.reloadTime * modReload(p);
+    const k = clamp(1 - pri.reloadT / total, 0, 1);
+    const lw = uiMeasure(priLabel, 10, 600), barW = 30, bx = L.x + L.w - 7 - lw - 5 - barW, by = row1 + 1;
+    ART.rect(g, bx - 1, by - 1, barW + 2, 7, '#0d0706'); ART.rect(g, bx, by, barW, 5, '#33241a');
+    ART.rect(g, bx, by, Math.round(barW * k), 5, '#ffd24a'); ART.rect(g, bx, by, Math.round(barW * k), 1, '#fff3c4');
+  }
+  const sec = p.wep.secondary;
+  if (sec) {
+    const sdef = DATA.WEAPONS[sec.id], secActive = p.active === 'secondary';
+    ART.rect(g, L.x + 3, row2 - 1, 2, 9, secActive ? '#ffd24a' : '#4a3826');
+    ART.icons.weapon(g, sec.id, L.x + 8, row2 + 2, secActive);
+    const pipW = sdef.mag > 8 ? 3 : 4;
+    for (let i = 0; i < sdef.mag; i++) ART.rect(g, L.x + 23 + i * (pipW + 1), row2 + 1, pipW, 6, i < sec.mag ? (secActive ? '#ffd24a' : '#c9a25a') : '#3a2c20');
+    const px2 = L.x + 23 + sdef.mag * (pipW + 1) + 3;
+    ART.icons.reserve(g, px2, row2 + 1);
+    ART.uiText(g, sec.reserve + '/' + sdef.reserveMax, px2 + 7, row2, sec.reserve > 0 ? '#ffe6b4' : '#ff8a6a', { size: 10, weight: 600 });
+    ART.uiText(g, sentence(sdef.name), L.x + L.w - 7, row2, secActive ? '#ffd76a' : '#a89878', { align: 'right', size: 10, weight: 600 });
+    if (sec.reloading) {
+      const total = sdef.reloadTime * modReload(p);
+      const k = clamp(1 - sec.reloadT / total, 0, 1);
+      ART.rect(g, L.x + 22, row2 + 8, 50, 4, '#0d0706'); ART.rect(g, L.x + 23, row2 + 9, 48, 2, '#33241a');
+      ART.rect(g, L.x + 23, row2 + 9, Math.round(48 * k), 2, '#8fd0e0');
+    }
+  } else {
+    ART.uiText(g, 'secondaria vuota [2]', L.x + 9, row2 + 1, '#9a8a70', { size: 10 });
+  }
+  // stato temporaneo: frenesia e combo, in pillole sotto la card
+  let pillX = L.x + 1;
+  const pillY = L.y + L.h + 4;
+  if ((p.frenzyT || 0) > 0) pillX += hudStatusPill(g, pillX, pillY, 'frenesia', '#ff7a4a', '#ffb08a', clamp(p.frenzyT / 2.4, 0, 1));
+  if ((p.combo || 0) >= 2) pillX += hudStatusPill(g, pillX, pillY, 'combo x' + p.combo, '#ffd24a', '#ffe9a0', null);
+
+  // ---- card destra: piano, luogo, credito, stato ----
+  const R = { x: 430, y: 5, w: 204, h: 40 };
+  flatPanel(g, R.x, R.y, R.w, R.h, '#b58645');
+  const rx = R.x + 8, rr = R.x + R.w - 8;
+  ART.uiText(g, 'Piano ' + G.floor + '/' + DATA.FLOOR_COUNT + ' · ' + sentence(floorAreaName(G.floor)), rx, R.y + 5, '#ffd76a', { size: 10, weight: 600 });
+  ART.uiText(g, 'Stanze ' + G.roomsCleared, rr, R.y + 5, '#b8a888', { size: 10, align: 'right' });
+  const cflash = G.creditFlash > 0;
+  const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
+  const coinX = rr - cw - 8, coinY = R.y + 18;
+  ART.ell(g, coinX, coinY, 4.4, 4.4, '#0d0706'); ART.ell(g, coinX, coinY, 3.4, 3.4, cflash ? '#fff3c4' : '#ffd24a');
+  ART.ell(g, coinX - 1, coinY - 1, 1.3, 1.3, '#fff8dc'); ART.rect(g, coinX - 1, coinY - 1, 2, 3, '#b07a20');
+  ART.uiText(g, credText, rr, R.y + 15, cflash ? '#fff3c4' : '#ffd76a', { align: 'right', size: 11, weight: 600 });
+  const roomName = G.inSecret ? 'Stanza segreta' : (G.room ? sentence(themeLabel(G.room.theme) + ' / ' + G.room.shapeName) : '');
+  ART.uiText(g, uiTruncate(roomName, coinX - 12 - rx, 11, 600), rx, R.y + 15, '#f0dfbe', { size: 11, weight: 600 });
+  let alive = 0;
+  for (let i = 0; i < G.enemies.length; i++) if (!G.enemies[i].dead) alive++;
+  let pending = false;
+  if (G.room && G.room.reinforce) for (let i = 0; i < G.room.reinforce.length; i++) if (!G.room.reinforce[i].done) pending = true;
+  let status, scol;
+  if (G.boss && !G.boss.dead) { status = sentence(bossCfg(G.boss).name); scol = '#ff9a7a'; }
+  else if (alive > 0) { status = 'Banditi: ' + alive + (pending ? '+' : ''); scol = '#f2d8a0'; }
+  else if (pending) { status = 'In arrivo...'; scol = '#f2d8a0'; }
+  else { status = 'Via libera!'; scol = '#ffe36a'; }
+  let hz = (G.room && G.room.hazard && DATA.HAZARDS[G.room.hazard]) || null;
+  const hzTxt = hz ? 'Pericolo: ' + sentence(hz.short) : '';
+  const hzW = hz ? uiMeasure(hzTxt, 10, 600) : 0;
+  if (hz) ART.uiText(g, hzTxt, rr, R.y + 26, hz.color, { size: 10, weight: 600, align: 'right' });
+  ART.uiText(g, uiTruncate(status, rr - rx - (hz ? hzW + 8 : 0), 10, 600), rx, R.y + 26, scol, { size: 10, weight: 600 });
+
+  // contratto attivo: pillola sotto la card destra
+  if (SAVE.contract && !G.contractDone) {
+    const cdef = Contracts.contractById(SAVE.contract.id);
+    if (cdef) {
+      const pr = G.contractProg || Contracts.progress(cdef, G.runStats);
+      let done = 0; for (let i = 0; i < pr.goals.length; i++) if (pr.goals[i].done) done++;
+      const label = 'contratto: ' + sentence(cdef.name) + ' ' + done + '/' + pr.goals.length;
+      const lw = uiMeasure(label, 10, 600), w = lw + 16, x = R.x + R.w - w, y = R.y + R.h + 4;
+      ART.rect(g, x, y, w, 13, 'rgba(18,13,10,0.92)');
+      ART.rect(g, x, y, w, 1, '#5a4330'); ART.rect(g, x, y + 12, w, 1, '#2a1f17');
+      ART.rect(g, x, y, 2, 13, '#8fc47c');
+      ART.uiText(g, label, x + 8, y + 3, '#a8d898', { size: 10, weight: 600 });
+    }
+  }
+
+  // suggerimento nella stanza iniziale: una sola riga in basso
+  const inStart = G.room && G.room.kind === 'start';
+  if (inStart && !G.mapOpen) {
+    const hint = 'wasd muovi · mouse mira · clic spara · spazio capriola · e interagisci · tab mappa';
+    const tw = uiMeasure(hint, 10, 600), hx = Math.round(320 - tw / 2), hy = 339;
+    ART.rect(g, hx - 9, hy - 4, tw + 18, 15, 'rgba(14,10,8,0.82)');
+    ART.rect(g, hx - 9, hy - 4, tw + 18, 1, 'rgba(138,94,46,0.55)');
+    ART.uiText(g, hint, 320, hy, '#e2d0b0', { align: 'center', size: 10, weight: 600 });
+  }
+  drawBossBar(g, t);
+}
+
+function drawTitleCard(g, t) {
+  const ti = G.title; if (!ti) return;
+  const k = clamp(Math.min(ti.t / 0.3, (ti.life - ti.t) / 0.4), 0, 1);
+  if (k <= 0) return;
+  g.save();
+  g.globalAlpha = k;
+  if (ti.big) {
+    const w = Math.min(600, ART.textWidth(ti.main, 3) + 56);
+    ART.ribbon(g, 320, 92, w, 30, { col: '#7c1c22', hi: '#c23a2e', dk: '#4a0e14', edge: '#f2b134' });
+    ART.title(g, ti.main, 320, 97, 3, { align: 'center' });
+    ART.uiText(g, sentence(ti.sub), 320, 129, '#ffe9c0', { align: 'center', size: 11, weight: 600, outline: '#1d110b' });
+  } else {
+    const w = Math.min(600, ART.textWidth(ti.main, 2) + 44);
+    ART.ribbon(g, 320, 70, w, 22, { col: '#7c1c22', hi: '#c23a2e', dk: '#4a0e14', edge: '#f2b134' });
+    ART.title(g, ti.main, 320, 74, 2, { align: 'center' });
+    ART.uiText(g, sentence(ti.sub), 320, 98, '#ffe9c0', { align: 'center', size: 11, weight: 600, outline: '#1d110b' });
+  }
+  g.restore();
+}
+function drawBanner(g, t) {
+  if (G.bannerT <= 0) return;
+  const k = clamp(Math.min(G.bannerT / 0.4, (2.8 - G.bannerT) / 0.25), 0, 1);
+  if (k <= 0) return;
+  g.save();
+  g.globalAlpha = k;
+  const y = 104;
+  ART.ribbon(g, 320, y, 236, 30, { col: '#7c1c22', hi: '#c23a2e', dk: '#4a0e14', edge: '#f2b134' });
+  ART.title(g, 'VIA LIBERA!', 320, y + 4, 2, { align: 'center' });
+  ART.star(g, 214, y + 15, 6, '#ffd76a'); ART.star(g, 426, y + 15, 6, '#ffd76a');
+  ART.uiText(g, 'La porta è aperta', 320, y + 36, '#ffe9c0', { align: 'center', size: 11, weight: 600, outline: '#1d110b' });
+  g.restore();
+}
+function drawToast(g, t) {
+  const ts = G.toast; if (!ts) return;
+  const k = clamp(Math.min(ts.t / 0.2, (ts.life - ts.t) / 0.3), 0, 1);
+  if (k <= 0) return;
+  const w = 312, x = 320 - w / 2, tx = x + 46, maxW = w - 46 - 12;
+  const dlines = uiWrap(sentence(ts.desc || ''), maxW, 10, 500);
+  const lines = dlines.slice(0, 2);
+  const h = Math.max(50, 36 + lines.length * 10 + 4);
+  const y = 268 - h - (1 - Math.min(1, ts.t / 0.2)) * 14;
+  g.save(); g.globalAlpha = k;
+  flatPanel(g, x, y, w, h, ts.col || '#b58645');
+  ART.rect(g, x, y + 2, w - 2, 1, 'rgba(255,255,255,0.05)');
+  const ix = x + 24, iy = Math.round(y + h / 2);
+  if (ts.kind === 'weapon' && ts.icon) {
+    g.save(); g.translate(ix - 13, iy - 5); g.scale(2, 2);
+    ART.icons.weapon(g, ts.icon, 0, 0, true);
+    g.restore();
+  } else {
+    ART.diamond(g, ix, iy, 10, '#0d0706');
+    ART.diamond(g, ix, iy, 8, ts.col || '#ffd24a');
+    ART.diamond(g, ix, iy - 1, 4, '#fff3c4');
+  }
+  ART.uiText(g, sentence(ts.title), tx, y + 7, ts.col || '#ffd76a', { size: 10, weight: 600 });
+  ART.uiText(g, sentence(ts.name), tx, y + 17, '#fff3d0', { size: 13, weight: 700 });
+  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], tx, y + 36 + i * 10, '#e0cfae', { size: 10 });
+  g.restore();
+}
+function drawSoundMsg(g, t) {
+  let msg = null;
+  if (G.muteMsg > 0) msg = G.muted ? 'Audio disattivato · m per riattivare' : 'Audio attivo · m per disattivare';
+  else if (G.volMsg > 0) msg = 'Volume ' + Math.round(G.volVal * 100) + '%' + (G.muted ? ' · muto' : '');
+  if (!msg) return;
+  const tw = uiMeasure(msg, 10, 600), w = tw + 22;
+  const x = Math.round(320 - w / 2), y = 50, h = 17;
+  ART.rect(g, x + 2, y + 2, w, h, 'rgba(0,0,0,0.3)');
+  ART.rect(g, x, y, w, h, 'rgba(20,15,12,0.94)');
+  ART.rect(g, x, y, w, 1, '#654b31'); ART.rect(g, x, y + h - 1, w, 1, '#30231a');
+  ART.rect(g, x, y, 2, h, '#e2b85f');
+  ART.uiText(g, msg, 320, y + 5, '#ffe9c0', { align: 'center', size: 10, weight: 600 });
+}
+function drawReticle(g) {
+  const x = Math.round(mouse.x), y = Math.round(mouse.y);
+  const col = '#fff0b8';
+  ART.rect(g, x - 6, y, 4, 1, '#1d110b'); ART.rect(g, x + 3, y, 4, 1, '#1d110b');
+  ART.rect(g, x, y - 6, 1, 4, '#1d110b'); ART.rect(g, x, y + 3, 1, 4, '#1d110b');
+  ART.rect(g, x - 5, y, 3, 1, col); ART.rect(g, x + 3, y, 3, 1, col);
+  ART.rect(g, x, y - 5, 1, 3, col); ART.rect(g, x, y + 3, 1, 3, col);
+  const p = G.player;
+  if (p && p.active === 'secondary') ART.rect(g, x, y, 1, 1, '#ffd24a');
+}
+function drawHurt(g, t) {
+  const p = G.player;
+  let k = G.hurtFlash * 0.9;
+  if (p && !p.dead && p.hp <= 1) k = Math.max(k, 0.24 + 0.14 * Math.sin(t * 5));
+  if (k <= 0.01) return;
+  g.save();
+  const col = '#b3272c';
+  for (let i = 0; i < 10; i++) {
+    g.globalAlpha = clamp(k, 0, 1) * (0.11 - i * 0.009);
+    ART.rect(g, i * 6, i * 4, W - i * 12, 5, col);
+    ART.rect(g, i * 6, H - i * 4 - 5, W - i * 12, 5, col);
+    ART.rect(g, i * 6, i * 4, 6, H - i * 8, col);
+    ART.rect(g, W - i * 6 - 6, i * 4, 6, H - i * 8, col);
+  }
+  g.restore();
+}
+
+// ============================================================
+//  SCHERMATE: FINE CORSA, VITTORIA, BIVIO, MENU, AIUTO
+// ============================================================
+function drawStats(g, y0, x, w, rowH) {
+  const p = G.player;
+  let ups = 0; for (const k in p.ups) ups += p.ups[k];
+  const sec = p.wep.secondary ? sentence(DATA.WEAPONS[p.wep.secondary.id].name) : 'Nessuna';
+  const unlocks = G.runUnlocks && G.runUnlocks.length
+    ? G.runUnlocks.map(function (id) { return sentence(DATA.WEAPONS[id].name); }).join(', ')
+    : 'Nessuna';
+  const rows = [
+    ['Piano raggiunto', G.floor + ' / ' + DATA.FLOOR_COUNT],
+    ['Stanze superate', String(G.roomsCleared)],
+    ['Banditi uccisi', String(G.kills)],
+    ['Tempo di gioco', pad2(Math.floor(G.runTime / 60)) + ':' + pad2(Math.floor(G.runTime % 60))],
+    ['Arma secondaria', sec],
+    ['Potenziamenti', String(ups)],
+    ['Crediti guadagnati', '+' + (G.runCredits || 0) + '  (totale ' + SAVE.credits + ')'],
+    ['Nuove armi', unlocks],
+  ];
+  const tw = w - 20;
+  for (let i = 0; i < rows.length; i++) {
+    const y = y0 + i * rowH;
+    if (i % 2 === 0) ART.rect(g, x + 4, y, w - 8, rowH - 2, 'rgba(255,220,150,0.045)');
+    ART.rect(g, x + 8, y + rowH - 2, w - 16, 1, 'rgba(120,86,52,0.45)');
+    ART.uiText(g, uiTruncate(rows[i][0], tw * 0.48, 10), x + 12, y + 6, '#cdbb9a', { size: 10 });
+    ART.uiText(g, uiTruncate(rows[i][1], tw * 0.55, 11, 600), x + w - 12, y + 6, '#fff3d0', { size: 11, weight: 600, align: 'right' });
+  }
+  return y0 + rows.length * rowH;
+}
+function drawGameOver(g, t) {
+  g.fillStyle = 'rgba(10,5,6,0.86)'; g.fillRect(0, 0, W, H);
+  ART.vignette(g, '#000000', 1.4);
+  const x = 84, y = 28, w = 472, h = 304;
+  flatPanel(g, x, y, w, h, '#8a2226');
+  uiHeading(g, 'Sei caduto', 320, 42, 22, { align: 'center', col: '#ffb0a0', gradient: true, hi: '#fff0d0', lo: '#b3242a', outline: '#2a0808', outlineWidth: 2, shadow: '#120708' });
+  ART.uiText(g, 'I banditi hanno vinto questa volta', 320, 80, '#e0cfa8', { align: 'center', size: 11, weight: 600 });
+  ART.rect(g, x + 18, 94, w - 36, 1, '#3a2a1e');
+  drawStats(g, 102, 100, 440, 21);
+  if (G.overlayT > 0.6) {
+    const bl = 0.55 + 0.45 * Math.sin(t * 5);
+    g.save(); g.globalAlpha = bl;
+    ART.uiText(g, 'Invio, R o clic: torna al rifugio', 320, 300, '#ffe9c0', { align: 'center', size: 11, weight: 600 });
+    g.restore();
+  }
+}
+function drawVictory(g, t) {
+  g.fillStyle = 'rgba(14,8,6,0.82)'; g.fillRect(0, 0, W, H);
+  ART.vignette(g, '#000000', 1.2);
+  const x = 76, y = 22, w = 488, h = 316;
+  flatPanel(g, x, y, w, h, '#d9a23a');
+  uiHeading(g, 'Hai vinto!', 320, 36, 24, { align: 'center', gradient: true, hi: '#fff2c9', lo: '#a66a2c', outline: '#24110e', outlineWidth: 2 });
+  ART.star(g, 164, 54, 8, '#ffd76a'); ART.star(g, 476, 54, 8, '#ffd76a');
+  const bossName = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || 'Il boss');
+  ART.uiText(g, uiTruncate('Il confine è libero · ' + bossName + ' è caduto', w - 44, 11, 600), 320, 80, '#f2e2b8', { align: 'center', size: 11, weight: 600 });
+  ART.rect(g, x + 18, 94, w - 36, 1, '#4d3a28');
+  drawStats(g, 104, 96, 448, 21);
+  if (G.overlayT > 0.8) {
+    const bl = 0.55 + 0.45 * Math.sin(t * 5);
+    g.save(); g.globalAlpha = bl;
+    ART.uiText(g, 'Invio, R o clic: torna al rifugio', 320, 300, '#ffe9c0', { align: 'center', size: 11, weight: 600 });
+    g.restore();
+  }
+}
+
+// ============================================================
+//  RIFUGIO: il saloon tra una corsa e l'altra
+// ============================================================
+// postazioni del rifugio: il eroe ci cammina vicino e preme E (niente opzioni cliccabili)
+const HUB_POSTS = [
+  { id: 'road', label: 'La strada', desc: 'Parti per la spedizione', x: 320, y: 46, w: 92, h: 50, npc: null, ax: 320, ay: 68, reach: 36, pmx: 320, pmy: 78 },
+  { id: 'bullets', label: 'Viejo', desc: 'Il bancone: storie e consigli', x: 56, y: 214, w: 66, h: 84, npc: 'Viejo', ax: 54, ay: 214, reach: 32, pmx: 54, pmy: 182 },
+  { id: 'arsenal', label: 'Arsenale', desc: 'Armi da sbloccare per il pool', x: 270, y: 268, w: 62, h: 64, npc: 'Roco', ax: 270, ay: 266, reach: 30, pmx: 270, pmy: 232 },
+  { id: 'tailor', label: 'Sarto', desc: 'Skin per il Forestiero', x: 556, y: 240, w: 76, h: 80, npc: 'Donna Rosa', ax: 556, ay: 238, reach: 30, pmx: 556, pmy: 204 },
+  { id: 'piano', label: 'El pianista', desc: 'Due parole e un motivetto', x: 493, y: 132, w: 66, h: 50, npc: 'El Pianista', ax: 506, ay: 134, reach: 32, pmx: 556, pmy: 160 },
+  { id: 'contracts', label: 'Contratti', desc: 'Firma un contratto: tre obiettivi, una ricompensa', x: 390, y: 88, w: 52, h: 36, npc: null, ax: 390, ay: 108, reach: 36, pmx: 390, pmy: 124 },
+  { id: 'trophies', label: 'Trofei', desc: 'La bacheca dei boss sconfitti', x: 606, y: 165, w: 56, h: 28, npc: null, ax: 574, ay: 178, reach: 34, pmx: 560, pmy: 192 },
+];
+// arredi solidi del saloon del rifugio (stessi del fondale)
+const HUB_COLLIDERS = [
+  { type: 'rect', x: 70, y: 150, w: 32, h: 124 },
+  { type: 'circle', x: 250, y: 140, r: 17 },
+  { type: 'circle', x: 230, y: 262, r: 17 },
+  { type: 'rect', x: 470, y: 122, w: 46, h: 26 },
+  { type: 'circle', x: 560, y: 300, r: 10 },
+  { type: 'circle', x: 590, y: 120, r: 10 },
+  { type: 'rect', x: 420, y: 270, w: 24, h: 24 },
+  { type: 'circle', x: 150, y: 260, r: 11 },
+  { type: 'circle', x: 54, y: 214, r: 7 },
+  { type: 'circle', x: 270, y: 266, r: 7 },
+  { type: 'circle', x: 556, y: 238, r: 7 },
+  { type: 'rect', x: 364, y: 70, w: 52, h: 34 },
+  { type: 'rect', x: 580, y: 152, w: 52, h: 26 },
+];
+function hubPostRect(p) { return { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }; }
+function hubPal(over) {
+  const p = {};
+  for (const k in ART.HERO_PAL) p[k] = ART.HERO_PAL[k];
+  for (const k in over) p[k] = over[k];
+  return p;
+}
+const HUB_NPC_PALS = {
+  viejo: hubPal({ cloth: '#6a5a3a', clothHi: '#8f7c54', clothDk: '#4a3d26', hat: '#7a6a4a', hatHi: '#a1906a', hatDk: '#4f4430', band: '#3a2a1a', bandHi: '#5a4428', base: '#8a7a5a', baseHi: '#b0a07c', baseDk: '#5c5038', gold: '#c9b48a' }),
+  roco: hubPal({ cloth: '#7a3a24', clothHi: '#a85a38', clothDk: '#522416', hat: '#5a3a22', hatHi: '#84582f', hatDk: '#3a2414', band: '#2c1c12', bandHi: '#4a3220', base: '#4a5a3a', baseHi: '#6e8058', baseDk: '#2f3a24', gold: '#d9b04a' }),
+  rosa: hubPal({ cloth: '#7a2f5a', clothHi: '#a85080', clothDk: '#521c3a', hat: '#d9c9a2', hatHi: '#f2e6c8', hatDk: '#a89670', band: '#7a2f5a', bandHi: '#a85080', base: '#7a2f5a', baseHi: '#a85080', baseDk: '#521c3a', gold: '#ffd24a', hatGold: '#ffd24a' }),
+  piano: hubPal({ cloth: '#2c2c3a', clothHi: '#4a4a60', clothDk: '#1a1a24', hat: '#1e1e28', hatHi: '#34344a', hatDk: '#101018', band: '#8a2a2a', bandHi: '#b8403a' }),
+};
+function hubMsg(text) { hub.msg = text; hub.msgT = 2.6; }
+function hubShopRows() {
+  const out = [];
+  if (hub.mode === 'arsenal') { for (let i = 0; i < DATA.LOCKED_WEAPONS.length; i++) out.push({ x: 116, y: 80 + i * 52, w: 408, h: 48, i: i }); }
+  else if (hub.mode === 'tailor') { for (let i = 0; i < DATA.SKINS.length; i++) out.push({ x: 104, y: 78 + i * 33, w: 432, h: 29, i: i }); }
+  else if (hub.mode === 'contracts') { const offs = hub.offers || []; for (let i = 0; i < offs.length; i++) out.push({ x: 92, y: 76 + i * 70, w: 456, h: 64, i: i }); }
+  return out;
+}
+function hubPushOut(c, r) {
+  if (c.type === 'rect') {
+    const nx = clamp(hub.px, c.x, c.x + c.w), ny = clamp(hub.py, c.y, c.y + c.h);
+    const dx = hub.px - nx, dy = hub.py - ny, d2 = dx * dx + dy * dy;
+    if (d2 >= r * r) return;
+    if (d2 > 1e-6) { const d = Math.sqrt(d2); hub.px += dx / d * (r - d); hub.py += dy / d * (r - d); }
+    else {
+      const l = hub.px - c.x, rr = c.x + c.w - hub.px, t = hub.py - c.y, b = c.y + c.h - hub.py;
+      const mn = Math.min(l, rr, t, b);
+      if (mn === l) hub.px = c.x - r; else if (mn === rr) hub.px = c.x + c.w + r; else if (mn === t) hub.py = c.y - r; else hub.py = c.y + c.h + r;
+    }
+  } else {
+    const dx = hub.px - c.x, dy = hub.py - c.y, rr = r + c.r, d2 = dx * dx + dy * dy;
+    if (d2 >= rr * rr) return;
+    const d = Math.sqrt(d2) || 1;
+    hub.px = c.x + dx / d * rr; hub.py = c.y + dy / d * rr;
+  }
+}
+// camminata libera nel rifugio: WASD/frecce, collisioni con arredi e abitanti, E per interagire
+function updateHubWalk(dt) {
+  if (hub.mode !== 'main') { hub.moving = false; hub.vx = 0; hub.vy = 0; return; }
+  let ix = 0, iy = 0;
+  if (keys.KeyA || keys.ArrowLeft) ix -= 1;
+  if (keys.KeyD || keys.ArrowRight) ix += 1;
+  if (keys.KeyW || keys.ArrowUp) iy -= 1;
+  if (keys.KeyS || keys.ArrowDown) iy += 1;
+  const il = Math.hypot(ix, iy);
+  if (il > 0) { ix /= il; iy /= il; }
+  const sp = 112;
+  hub.vx += (ix * sp - hub.vx) * Math.min(1, dt * 14);
+  hub.vy += (iy * sp - hub.vy) * Math.min(1, dt * 14);
+  hub.px += hub.vx * dt; hub.py += hub.vy * dt;
+  for (let k = 0; k < HUB_COLLIDERS.length; k++) hubPushOut(HUB_COLLIDERS[k], 7);
+  hub.px = clamp(hub.px, 33, 607); hub.py = clamp(hub.py, 72, 323);
+  const spd = Math.hypot(hub.vx, hub.vy);
+  if (spd > 12) { hub.moving = true; hub.aim = Math.atan2(hub.vy, hub.vx); hub.walk += dt * (9 + spd * 0.045); }
+  else { hub.moving = false; hub.walk = 0; }
+  let best = -1, bestD = 1e9;
+  for (let i = 0; i < HUB_POSTS.length; i++) {
+    const p = HUB_POSTS[i];
+    const d = Math.hypot(hub.px - p.ax, hub.py - p.ay);
+    if (d <= p.reach && d < bestD) { bestD = d; best = i; }
+  }
+  hub.near = best; hub.sel = best >= 0 ? best : 0;
+}
+function hubKey(code, key) {
+  if (hub.mode === 'main') {
+    if (code === 'KeyE' || code === 'Enter' || code === 'NumpadEnter') { if (hub.near >= 0) hubActivate(hub.near); }
+    else if (code === 'Escape' || code === 'Backspace') toMenu();
+  } else if (hub.mode === 'dialog') {
+    if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'Escape') hubDialogNext();
+  } else if (hub.mode === 'arsenal' || hub.mode === 'tailor' || hub.mode === 'contracts') {
+    const n = hub.mode === 'arsenal' ? DATA.LOCKED_WEAPONS.length : hub.mode === 'tailor' ? DATA.SKINS.length : (hub.offers ? hub.offers.length : 1);
+    if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowUp' || code === 'KeyW') { hub.sel2 = (hub.sel2 + n - 1) % n; Sfx.play('switchW'); }
+    else if (code === 'ArrowRight' || code === 'KeyD' || code === 'ArrowDown' || code === 'KeyS') { hub.sel2 = (hub.sel2 + 1) % n; Sfx.play('switchW'); }
+    else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') hubBuy();
+    else if (code === 'Escape' || code === 'Backspace') { hub.mode = 'main'; Sfx.play('switchW'); }
+  }
+}
+function hubHover() {
+  if (hub.mode === 'arsenal' || hub.mode === 'tailor' || hub.mode === 'contracts') {
+    const rows = hubShopRows();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) { hub.sel2 = r.i; return; }
+    }
+  }
+}
+function hubClick() {
+  if (hub.mode === 'main') return;
+  if (hub.mode === 'dialog') { hubDialogNext(); return; }
+  if (hub.mode === 'arsenal' || hub.mode === 'tailor' || hub.mode === 'contracts') {
+    const rows = hubShopRows();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) { hub.sel2 = r.i; hubBuy(); return; }
+    }
+    hub.mode = 'main'; Sfx.play('switchW');
+  }
+}
+function hubActivate(i) {
+  const p = HUB_POSTS[i]; if (!p) return; hub.sel = i;
+  if (p.id === 'road') { Sfx.play('doorOpen'); startRun(); return; }
+  if (p.id === 'arsenal') { hub.mode = 'arsenal'; hub.sel2 = 0; Sfx.play('switchW'); return; }
+  if (p.id === 'tailor') { hub.mode = 'tailor'; hub.sel2 = 0; Sfx.play('switchW'); return; }
+  if (p.id === 'contracts') {
+    hub.mode = 'contracts';
+    const seed = (hub.tick || 1) * 131 + (SAVE.contractsDone || 0) * 17 + (SAVE.runs || 0) * 7;
+    hub.offers = Contracts.offers(seed, 3);
+    hub.sel2 = 0;
+    if (SAVE.contract) { for (let i = 0; i < hub.offers.length; i++) if (hub.offers[i].id === SAVE.contract.id) hub.sel2 = i; }
+    Sfx.play('switchW'); return;
+  }
+  if (p.id === 'trophies') { hub.mode = 'dialog'; hub.npc = 'Bacheca dei trofei'; hub.line = 0; hub.lines = trophyLines(); Sfx.play('switchW'); return; }
+  hub.mode = 'dialog'; hub.npc = p.npc; hub.line = 0;
+  hub.lines = p.id === 'bullets' ? viejoLines() : pianistaLines();
+  Sfx.play(p.id === 'piano' ? 'itemGet' : 'switchW');
+}
+function hubDialogNext() {
+  hub.line++;
+  if (!hub.lines || hub.line >= hub.lines.length) { hub.mode = 'main'; hub.lines = null; Sfx.play('switchW'); return; }
+  Sfx.play('switchW');
+}
+function hubBuy() {
+  if (hub.mode === 'contracts') {
+    const off = hub.offers && hub.offers[hub.sel2]; if (!off) return;
+    if (SAVE.contract && SAVE.contract.id === off.id) { hubMsg('Contratto già firmato: ' + sentence(off.name)); return; }
+    if (SAVE.contract && SAVE.contract.id !== off.id) { hubMsg('Hai già un contratto attivo'); Sfx.play('empty'); return; }
+    SAVE.contract = { id: off.id }; saveGame();
+    hub.mode = 'main'; Sfx.play('itemGet');
+    hubMsg('Contratto firmato: ' + sentence(off.name) + ' · ' + off.reward + ' crediti');
+    return;
+  }
+  if (hub.mode === 'arsenal') {
+    const it = DATA.LOCKED_WEAPONS[hub.sel2]; if (!it) return;
+    const def = DATA.WEAPONS[it.id], wname = sentence(def.name);
+    if (SAVE.unlocked.indexOf(it.id) >= 0) { hubMsg(wname + ' è già nel tuo pool'); return; }
+    const ch = Contracts.challenge(it.challenge, SAVE.counters);
+    if (ch && ch.done) {
+      SAVE.unlocked.push(it.id); saveGame(); Sfx.play('itemGet');
+      hubMsg(wname + ' sbloccata con la sfida!');
+      return;
+    }
+    if (SAVE.credits < it.cost) { hubMsg('Crediti insufficienti: servono ' + it.cost); Sfx.play('empty'); return; }
+    SAVE.credits -= it.cost; SAVE.unlocked.push(it.id); saveGame();
+    Sfx.play('itemGet'); hubMsg(wname + ' sbloccata: ora si trova nelle casse');
+    return;
+  }
+  if (hub.mode === 'tailor') {
+    const sk = DATA.SKINS[hub.sel2]; if (!sk) return;
+    const owned = SAVE.skins.indexOf(sk.id) >= 0, sname = sentence(sk.name);
+    if (!owned) {
+      if (SAVE.credits < sk.cost) { hubMsg('Crediti insufficienti: servono ' + sk.cost); Sfx.play('empty'); return; }
+      SAVE.credits -= sk.cost; SAVE.skins.push(sk.id); saveGame(); Sfx.play('itemGet');
+    }
+    if (SAVE.skin !== sk.id) { SAVE.skin = sk.id; saveGame(); hubMsg(sname + ' in dosso'); Sfx.play('switchW'); }
+    else hubMsg(sname + ' è già in dosso');
+  }
+}
+function viejoLines() {
+  const out = [];
+  if (SAVE.runs === 0) out.push('Benvenuto al rifugio, forestiero. Qui si torna dopo ogni sparatoria.');
+  else if (SAVE.wins > 0) out.push('Il confine è libero grazie a te. Ma i banditi tornano sempre.');
+  else out.push('Sei tornato con le ossa rotte? Capita. Almeno i crediti restano.');
+  out.push('Le casse danno solo le armi del tuo pool. Le altre le compri da Roco.');
+  if (SAVE.bossKills.length === 0) out.push("Il primo boss ti lascia un'arma nuova. Sempre. Prova a batterlo.");
+  else if (SAVE.bossKills.length < 3) out.push('Hai messo a terra ' + SAVE.bossKills.length + ' boss. Gli altri ti aspettano con un\'arma in più.');
+  else out.push('Tre boss, tre armi. Ora il confine è tuo.');
+  out.push('Se sei messo male, i cuori dei banditi e i forzieri ti rimettono in piedi.');
+  return out;
+}
+function trophyLines() {
+  const out = [];
+  const names = [['jefe', 'El Jefe'], ['toro', 'El Toro'], ['reverendo', 'Il Reverendo']];
+  for (let i = 0; i < names.length; i++) out.push(names[i][1] + ': ' + (SAVE.bossKills.indexOf(names[i][0]) >= 0 ? 'battuto, trofeo in bacheca.' : 'ancora in piedi, nessun trofeo.'));
+  out.push('El Cuervo (segreto): ' + (SAVE.secretBoss ? 'battuto, il tesoro è tuo.' : 'vive nelle stanze segrete dei piani 2 e 3.'));
+  out.push("Sconfiggi un boss per ogni coppa. La coppa dorata vale un'arma nuova.");
+  return out;
+}
+function pianistaLines() {
+  const all = [
+    'Questa è una ballata in mi minore. La suono sempre prima di uno scontro.',
+    SAVE.wins > 0 ? 'Si dice che il confine sia libero. Stasera suono allegro.' : 'Si dice che El Jefe non dorma mai. Io invece sì.',
+    SAVE.bossKills.length >= 3 ? 'Tre boss a terra: stasera offrono tutti. Quasi.' : 'Batti un boss e ti sentirai un eroe. E suonerai meglio.',
+    'Il twang viene dalla chitarra. Il fischio dalla gola. Le pallottole dalla capriola.',
+  ];
+  const k = (SAVE.runs + (hub.tick || 0)) % all.length;
+  return [all[k], 'Il rumore di questa valle è cambiato. Ascolta bene la prossima sparatoria.'];
+}
+function drawHubPerson(g, x, y, pal, aim, t, arm, moving, walk, moveAng, hero) {
+  ART.ell(g, x + 1, y + 6, 8.5, 4.5, 'rgba(0,0,0,0.28)');
+  g.save(); g.translate(Math.round(x), Math.round(y));
+  ART.drawGunslinger(g, { aim: aim, moving: !!moving, moveAng: moveAng || 0, walk: walk || 0, recoil: 0, arm: arm || null, bowler: false, flaps: false, hero: !!hero, t: t }, pal);
+  g.restore();
+}
+function drawHub(g, t) {
+  if (!hub.bg) hub.bg = ART.buildMenuBackground(false);
+  g.drawImage(hub.bg, 0, 0, W, H);
+  g.fillStyle = 'rgba(14,8,5,0.14)'; g.fillRect(0, 0, W, H);
+  // bacheca dei contratti (in alto al centro) e rastrelliera dei trofei (a destra)
+  ART.rect(g, 364, 70, 52, 34, '#1d110b');
+  ART.rect(g, 366, 72, 48, 30, '#8a5a30');
+  ART.rect(g, 366, 72, 48, 3, '#c98f4e');
+  ART.rect(g, 370, 77, 14, 20, '#f2e2c0'); ART.rect(g, 388, 78, 22, 10, '#f2e2c0'); ART.rect(g, 388, 91, 22, 8, '#e8d2a8');
+  ART.rect(g, 372, 80, 10, 1, '#8a6a4a'); ART.rect(g, 372, 83, 10, 1, '#8a6a4a'); ART.rect(g, 372, 86, 8, 1, '#8a6a4a');
+  ART.rect(g, 390, 80, 18, 1, '#8a6a4a'); ART.rect(g, 390, 83, 15, 1, '#8a6a4a'); ART.rect(g, 390, 93, 18, 1, '#8a6a4a');
+  ART.rect(g, 377, 74, 2, 2, '#c23a30'); ART.rect(g, 398, 76, 2, 2, '#c23a30');
+  if (SAVE.contract) { ART.rect(g, 374, 91, 6, 5, '#9be08a'); ART.rect(g, 375, 93, 4, 1, '#1d110b'); }
+  ART.rect(g, 578, 152, 56, 26, '#1d110b');
+  ART.rect(g, 580, 154, 52, 22, '#3a2416');
+  ART.rect(g, 580, 154, 52, 3, '#8a5a30');
+  ART.rect(g, 580, 172, 52, 4, '#6b4222');
+  {
+    const tro = [['jefe', '#ffd24a'], ['toro', '#e0a040'], ['reverendo', '#d9d0e8'], ['cuervo', '#8fd0e0']];
+    for (let i = 0; i < 4; i++) {
+      const tx = 587 + i * 13, ty = 168;
+      const got = tro[i][0] === 'cuervo' ? SAVE.secretBoss : SAVE.bossKills.indexOf(tro[i][0]) >= 0;
+      if (got) {
+        ART.rect(g, tx - 3, ty - 6, 6, 2, '#1d110b'); ART.rect(g, tx - 2, ty - 5, 4, 2, tro[i][1]);
+        ART.rect(g, tx - 4, ty - 3, 8, 6, '#1d110b'); ART.rect(g, tx - 3, ty - 2, 6, 4, tro[i][1]);
+        ART.rect(g, tx - 1, ty + 3, 2, 2, tro[i][1]); ART.rect(g, tx - 3, ty + 5, 6, 1, '#1d110b');
+        ART.rect(g, tx - 2, ty - 2, 1, 2, '#fff6d0');
+      } else {
+        ART.rect(g, tx - 3, ty - 2, 6, 7, '#241a14'); ART.rect(g, tx - 1, ty - 5, 2, 3, '#241a14');
+      }
+    }
+  }
+  // abitanti del rifugio + eroe con la skin scelta, ordinati per profondita
+  const people = [];
+  people.push({ x: 54, y: 214, pal: HUB_NPC_PALS.viejo, aim: 0.15 + Math.sin(t * 0.8) * 0.05, npc: 0 });
+  people.push({ x: 270, y: 266, pal: HUB_NPC_PALS.roco, aim: -1.25, npc: 1 });
+  people.push({ x: 556, y: 238, pal: HUB_NPC_PALS.rosa, aim: Math.PI - 0.2, npc: 2 });
+  people.push({ x: 506, y: 134, pal: HUB_NPC_PALS.piano, aim: Math.PI / 2 + 0.2, npc: 3 });
+  let heroAim = hub.aim;
+  if (!hub.moving && hub.near >= 0) { const hp = HUB_POSTS[hub.near]; heroAim = Math.atan2(hp.ay - hub.py, hp.ax - hub.px); }
+  people.push({ x: hub.px, y: hub.py, pal: heroSet().pal, arm: heroSet().arm, aim: heroAim, moving: hub.moving, walk: hub.walk, moveAng: hub.aim, hero: true });
+  people.sort(function (a, b) { return a.y - b.y; });
+  for (let i = 0; i < people.length; i++) {
+    const q = people[i];
+    drawHubPerson(g, q.x, q.y, q.pal, q.aim, t + (q.npc || 0) * 0.8, q.arm, q.moving, q.walk, q.moveAng, q.hero);
+  }
+  // targhetta con tasto [e] sulla postazione piu vicina
+  if (hub.mode === 'main' && hub.near >= 0) {
+    const p = HUB_POSTS[hub.near];
+    const bob = Math.round(Math.sin(t * 5) * 1.6);
+    const label = sentence(p.label), w = keyPillWidth(label);
+    const bx = clamp(Math.round(p.pmx - w / 2), 8, W - 8 - w), by = p.pmy + bob;
+    drawKeyPill(g, label, bx, by);
+  }
+  // card in alto: nome del rifugio, crediti e progressi
+  flatPanel(g, 8, 6, 204, 24, '#b58645');
+  uiHeading(g, 'Il rifugio', 18, 10, 12, { col: UI_STYLE.brassBright, shadow: null });
+  {
+    const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600), cx = 204 - 9 - cw;
+    ART.ell(g, cx, 18.5, 4.2, 4.2, '#0d0706'); ART.ell(g, cx, 18.5, 3.2, 3.2, '#ffd24a'); ART.ell(g, cx - 1, 17.5, 1.2, 1.2, '#fff8dc'); ART.rect(g, cx - 1, 17, 2, 3, '#b07a20');
+    ART.uiText(g, credText, 203, 14, '#ffd76a', { align: 'right', size: 11, weight: 600 });
+  }
+  flatPanel(g, 428, 6, 204, 24, '#b58645');
+  ART.uiText(g, 'Armi ' + weaponPool().length + '/' + DATA.SECONDARY_IDS.length, 438, 14, '#e0cfa8', { size: 10, weight: 600 });
+  ART.uiText(g, 'Skin ' + SAVE.skins.length + '/' + DATA.SKINS.length, 510, 14, '#e0cfa8', { size: 10, weight: 600 });
+  ART.uiText(g, 'Boss ' + SAVE.bossKills.length + '/' + DATA.FLOOR_COUNT, 622, 14, '#e0cfa8', { size: 10, weight: 600, align: 'right' });
+  // barra in basso
+  if (hub.mode === 'main') {
+    flatPanel(g, 8, 330, 624, 24, '#b58645');
+    const rightHint = hub.near >= 0 ? 'e: conferma · esc: menu' : 'e: interagisci · esc: menu';
+    const rhw = uiMeasure(rightHint, 10, 600);
+    ART.uiText(g, rightHint, 622, 338, '#b8a888', { align: 'right', size: 10, weight: 600 });
+    if (hub.near >= 0) {
+      const p = HUB_POSTS[hub.near];
+      const label = sentence(p.label), desc = sentence(p.desc), lw = uiMeasure(label, 11, 700);
+      ART.uiText(g, label, 18, 338, '#ffd76a', { size: 11, weight: 700 });
+      const descMax = 622 - rhw - 14 - (18 + lw + 12);
+      ART.uiText(g, uiTruncate(desc, descMax, 10), 18 + lw + 12, 339, '#e9d8b8', { size: 10 });
+    } else {
+      const leftHint = SAVE.runs ? 'wasd o frecce: cammina' : 'wasd o frecce: cammina · la strada in alto per partire';
+      ART.uiText(g, leftHint, 18, 339, '#e9d8b8', { size: 10 });
+    }
+  }
+  if (hub.mode === 'arsenal') drawHubArsenal(g, t);
+  else if (hub.mode === 'contracts') drawHubContracts(g, t);
+  else if (hub.mode === 'tailor') drawHubTailor(g, t);
+  else if (hub.mode === 'dialog') drawHubDialog(g, t);
+  if (hub.msgT > 0 && hub.msg) {
+    const k = clamp(Math.min(hub.msgT / 0.3, 1), 0, 1);
+    const label = sentence(hub.msg), tw = uiMeasure(label, 10, 600), w = tw + 20, x = Math.round(320 - w / 2), y = 304;
+    g.save(); g.globalAlpha = k;
+    ART.rect(g, x + 2, y + 2, w, 17, 'rgba(0,0,0,0.35)');
+    ART.rect(g, x, y, w, 17, 'rgba(20,15,12,0.96)');
+    ART.rect(g, x, y, w, 1, '#6b5036'); ART.rect(g, x, y + 16, w, 1, '#30231a');
+    ART.rect(g, x, y, 2, 17, '#ffd24a');
+    ART.uiText(g, label, 320, y + 5, '#ffe9c0', { align: 'center', size: 10, weight: 600 });
+    g.restore();
+  }
+}
+function drawHubArsenal(g, t) {
+  g.fillStyle = 'rgba(12,6,4,0.78)'; g.fillRect(0, 0, W, H);
+  flatPanel(g, 96, 40, 448, 280, '#b58645');
+  uiHeading(g, 'Arsenale di Roco', 320, 43, 19, { align: 'center', col: UI_STYLE.brassBright });
+  ART.uiText(g, 'Le armi sbloccate entrano nel pool delle casse', 320, 67, '#c9b696', { align: 'center', size: 10 });
+  {
+    const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
+    const cx = 532 - cw - 7, cy = 53.5;
+    ART.ell(g, cx, cy, 4.2, 4.2, '#0d0706'); ART.ell(g, cx, cy, 3.2, 3.2, '#ffd24a'); ART.ell(g, cx - 1, cy - 1, 1.2, 1.2, '#fff8dc'); ART.rect(g, cx - 1, cy - 1, 2, 3, '#b07a20');
+    ART.uiText(g, credText, 532, 50, '#ffd76a', { align: 'right', size: 11, weight: 600 });
+  }
+  const rows = hubShopRows();
+  for (let i = 0; i < rows.length; i++) {
+    const it = DATA.LOCKED_WEAPONS[i], def = DATA.WEAPONS[it.id], r = rows[i], sel = hub.sel2 === i;
+    const owned = SAVE.unlocked.indexOf(it.id) >= 0;
+    const ch = Contracts.challenge(it.challenge, SAVE.counters);
+    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : 'rgba(0,0,0,0.55)');
+    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#2c1d14' : '#1c1410');
+    ART.rect(g, r.x, r.y, 2, r.h, sel ? '#ffe08a' : '#5a4028');
+    ART.rect(g, r.x, r.y, r.w, 1, 'rgba(255,255,255,0.05)');
+    ART.icons.weapon(g, it.id, r.x + 12, r.y + 22, sel || owned);
+    ART.uiText(g, sentence(def.name), r.x + 36, r.y + 6, owned ? '#9be08a' : '#fff0c8', { size: 13, weight: 700 });
+    ART.uiText(g, sentence(it.note), r.x + 36, r.y + 23, '#d2c0a0', { size: 10 });
+    if (ch) ART.uiText(g, 'Sfida: ' + sentence(ch.label) + ' (' + ch.cur + '/' + ch.n + ')', r.x + 36, r.y + 35, ch.done ? '#9be08a' : '#8fd0e0', { size: 9 });
+    const rx = r.x + r.w - 10;
+    if (owned) {
+      ART.uiText(g, 'Sbloccata', rx, r.y + 11, '#9be08a', { align: 'right', size: 11, weight: 600 });
+      ART.uiText(g, 'nel tuo pool', rx, r.y + 25, '#9a8a70', { align: 'right', size: 9 });
+    } else if (ch && ch.done) {
+      ART.uiText(g, 'Sfida completata', rx, r.y + 11, '#9be08a', { align: 'right', size: 11, weight: 600 });
+      ART.uiText(g, 'Invio: sblocca gratis', rx, r.y + 25, '#8fd0e0', { align: 'right', size: 9 });
+    } else {
+      ART.uiText(g, it.cost + ' crediti', rx, r.y + 11, SAVE.credits >= it.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 11, weight: 600 });
+      ART.uiText(g, 'o completa la sfida', rx, r.y + 25, '#9a8a70', { align: 'right', size: 9 });
+    }
+  }
+  ART.rect(g, 116, 238, 408, 1, '#3a2a1e');
+  ART.uiText(g, 'Nel tuo pool', 116, 244, '#ffd76a', { size: 10, weight: 600 });
+  const poolText = weaponPool().map(function (id) { return sentence(DATA.WEAPONS[id].name); }).join(' · ');
+  const plines = uiWrap(poolText, 408, 10);
+  for (let i = 0; i < plines.length && i < 2; i++) {
+    let line = plines[i];
+    if (i === 1 && plines.length > 2) line = uiTruncate(plines.slice(1).join(' '), 408, 10);
+    ART.uiText(g, line, 116, 256 + i * 10, '#d2c0a0', { size: 10 });
+  }
+  ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: sblocca · Esc: indietro', 320, 300, '#b8a888', { align: 'center', size: 10 });
+}
+function drawHubContracts(g, t) {
+  g.fillStyle = 'rgba(12,6,4,0.78)'; g.fillRect(0, 0, W, H);
+  flatPanel(g, 88, 36, 464, 288, '#b58645');
+  uiHeading(g, 'Bacheca dei contratti', 320, 41, 19, { align: 'center', col: UI_STYLE.brassBright });
+  ART.uiText(g, 'Scegli un contratto: completa i 3 obiettivi in una sola corsa', 320, 65, '#c9b696', { align: 'center', size: 10 });
+  const rows = hubShopRows();
+  for (let i = 0; i < rows.length; i++) {
+    const off = hub.offers && hub.offers[i], r = rows[i], sel = hub.sel2 === i;
+    if (!off) continue;
+    const signed = SAVE.contract && SAVE.contract.id === off.id;
+    const other = SAVE.contract && SAVE.contract.id !== off.id;
+    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : 'rgba(0,0,0,0.55)');
+    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#2c1d14' : '#1c1410');
+    ART.rect(g, r.x, r.y, 2, r.h, sel ? '#ffe08a' : '#5a4028');
+    ART.rect(g, r.x, r.y, r.w, 1, 'rgba(255,255,255,0.05)');
+    // foglio del contratto con sigillo
+    ART.rect(g, r.x + 10, r.y + 12, 30, 40, '#0d0706');
+    ART.rect(g, r.x + 11, r.y + 13, 28, 38, signed ? '#cfe3b8' : '#efe0c0');
+    ART.rect(g, r.x + 15, r.y + 19, 20, 2, '#8a6e4c'); ART.rect(g, r.x + 15, r.y + 24, 16, 1, '#8a6e4c');
+    ART.rect(g, r.x + 15, r.y + 28, 18, 1, '#8a6e4c'); ART.rect(g, r.x + 15, r.y + 32, 14, 1, '#8a6e4c');
+    ART.rect(g, r.x + 15, r.y + 37, 18, 1, '#8a6e4c');
+    ART.rect(g, r.x + 31, r.y + 9, 8, 8, '#0d0706'); ART.rect(g, r.x + 32, r.y + 10, 6, 6, '#a82a24');
+    ART.uiText(g, sentence(off.name), r.x + 50, r.y + 6, signed ? '#9be08a' : '#fff0c8', { size: 13, weight: 700 });
+    for (let k = 0; k < off.goals.length; k++) {
+      ART.uiText(g, '· ' + sentence(off.goals[k].label), r.x + 50 + (k % 2) * 200, r.y + 28 + Math.floor(k / 2) * 12, '#c9b79a', { size: 10 });
+    }
+    const rx = r.x + r.w - 10;
+    if (signed) ART.uiText(g, 'Firmato', rx, r.y + 9, '#9be08a', { align: 'right', size: 11, weight: 600 });
+    else if (other) ART.uiText(g, 'Hai già un contratto', rx, r.y + 9, '#9a8a70', { align: 'right', size: 10 });
+    else ART.uiText(g, '+ ' + off.reward + ' crediti', rx, r.y + 9, '#ffd24a', { align: 'right', size: 11, weight: 600 });
+  }
+  ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: firma · Esc: indietro', 320, 300, '#b8a888', { align: 'center', size: 10 });
+}
+function drawHubTailor(g, t) {
+  g.fillStyle = 'rgba(12,6,4,0.78)'; g.fillRect(0, 0, W, H);
+  flatPanel(g, 88, 36, 464, 288, '#b58645');
+  uiHeading(g, 'Sarto di Donna Rosa', 320, 41, 19, { align: 'center', col: UI_STYLE.brassBright });
+  ART.uiText(g, 'Cambia la pelle al Forestiero', 320, 65, '#c9b696', { align: 'center', size: 10 });
+  {
+    const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
+    const cx = 540 - cw - 7, cy = 52;
+    ART.ell(g, cx, cy, 4.2, 4.2, '#0d0706'); ART.ell(g, cx, cy, 3.2, 3.2, '#ffd24a'); ART.ell(g, cx - 1, cy - 1, 1.2, 1.2, '#fff8dc'); ART.rect(g, cx - 1, cy - 1, 2, 3, '#b07a20');
+    ART.uiText(g, credText, 540, 48.5, '#ffd76a', { align: 'right', size: 11, weight: 600 });
+  }
+  const rows = hubShopRows();
+  for (let i = 0; i < rows.length; i++) {
+    const sk = DATA.SKINS[i], r = rows[i], sel = hub.sel2 === i;
+    const owned = SAVE.skins.indexOf(sk.id) >= 0, equipped = SAVE.skin === sk.id;
+    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : 'rgba(0,0,0,0.55)');
+    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#2c1d14' : '#1c1410');
+    ART.rect(g, r.x, r.y, 2, r.h, sel ? '#ffe08a' : '#5a4028');
+    ART.rect(g, r.x, r.y, r.w, 1, 'rgba(255,255,255,0.05)');
+    const pal = hubPal(sk.over);
+    ART.rect(g, r.x + 7, r.y + 9, 11, 11, '#0d0706'); ART.rect(g, r.x + 8, r.y + 10, 9, 9, pal.base);
+    ART.rect(g, r.x + 18, r.y + 9, 11, 11, '#0d0706'); ART.rect(g, r.x + 19, r.y + 10, 9, 9, pal.cloth);
+    ART.rect(g, r.x + 29, r.y + 9, 11, 11, '#0d0706'); ART.rect(g, r.x + 30, r.y + 10, 9, 9, pal.hat);
+    ART.uiText(g, sentence(sk.name), r.x + 48, r.y + 4, equipped ? '#9be08a' : '#fff0c8', { size: 11, weight: 700 });
+    ART.uiText(g, sentence(sk.desc), r.x + 48, r.y + 16, '#ad9a7e', { size: 10 });
+    const rx = r.x + r.w - 10;
+    if (equipped) ART.uiText(g, 'In dosso', rx, r.y + 11, '#9be08a', { align: 'right', size: 10, weight: 600 });
+    else if (owned) ART.uiText(g, 'Tua · Invio per indossarla', rx, r.y + 11, '#8fd0e0', { align: 'right', size: 10, weight: 600 });
+    else ART.uiText(g, sk.cost + ' crediti', rx, r.y + 11, SAVE.credits >= sk.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 10, weight: 600 });
+  }
+  ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: compra o indossa · Esc: indietro', 320, 296, '#b8a888', { align: 'center', size: 10 });
+}
+function drawHubDialog(g, t) {
+  g.fillStyle = 'rgba(12,6,4,0.30)'; g.fillRect(0, 0, W, H);
+  const x = 44, y = 236, w = 552, h = 92;
+  flatPanel(g, x, y, w, h, '#b58645');
+  const name = sentence(hub.npc || 'Npc');
+  const nw = uiMeasure(name, 11, 700) + 24;
+  flatPanel(g, x + 12, y - 22, nw, 22, '#e2b85f');
+  ART.uiText(g, name, x + 24, y - 15, '#ffd76a', { size: 11, weight: 700 });
+  const line = sentence((hub.lines && hub.lines[hub.line]) || '');
+  const lines = uiWrap(line, w - 32, 11, 500).slice(0, 3);
+  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], x + 16, y + 16 + i * 11, '#f2e2b8', { size: 11 });
+  ART.uiText(g, (hub.line + 1) + '/' + (hub.lines ? hub.lines.length : 1), x + w - 14, y + 12, '#9a8a70', { align: 'right', size: 9 });
+  const bl = 0.55 + 0.45 * Math.sin(t * 5);
+  g.save(); g.globalAlpha = bl;
+  ART.uiText(g, 'Invio o clic: continua', x + w - 14, y + h - 16, '#ffe9a0', { align: 'right', size: 10, weight: 600 });
+  g.restore();
+}
+
+// ---------------- menu principale ----------------
+function menuItems() {
+  return ['Entra nel rifugio', 'Comandi e regole', 'Audio'];
+}
+function menuBoxes() { return [{ x: 176, y: 126, w: 288, h: 34 }, { x: 176, y: 166, w: 288, h: 34 }, { x: 176, y: 206, w: 288, h: 34 }]; }
+function menuRects() {
+  const b = menuBoxes(), vol = b[2];
+  return [
+    { x: b[0].x, y: b[0].y, w: b[0].w, h: b[0].h, id: 'start' },
+    { x: b[1].x, y: b[1].y, w: b[1].w, h: b[1].h, id: 'help' },
+    // stessi riquadri dei pulsanti disegnati in drawMenu (vol.x + 210 e vol.x + 254, 28x24), con 2px di margine
+    { x: vol.x + 208, y: vol.y + 3, w: 32, h: 28, id: 'voldown' },
+    { x: vol.x + 252, y: vol.y + 3, w: 32, h: 28, id: 'volup' },
+    { x: vol.x, y: vol.y, w: vol.w, h: vol.h, id: 'vol' },
+  ];
+}
+function menuHover() {
+  const rects = menuRects();
+  menu.hover = null;
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
+      if (r.id === 'voldown' || r.id === 'volup') { menu.sel = 2; menu.hover = r.id; }
+      else menu.sel = r.id === 'start' ? 0 : r.id === 'help' ? 1 : 2;
+      return;
+    }
+  }
+}
+function menuKey(code, key) {
+  if (code === 'ArrowUp' || code === 'KeyW') { menu.sel = (menu.sel + 2) % 3; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { menu.sel = (menu.sel + 1) % 3; Sfx.play('switchW'); }
+  else if (code === 'ArrowLeft' || code === 'KeyA') { if (menu.sel === 2) adjustVolume(-0.1); }
+  else if (code === 'ArrowRight' || code === 'KeyD') { if (menu.sel === 2) adjustVolume(0.1); }
+  else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') menuActivate(menu.sel);
+}
+function menuActivate(i) {
+  if (i === 0) { Sfx.play('doorOpen'); toHub(); }
+  else if (i === 1) { G.state = 'help'; Sfx.play('switchW'); }
+  else toggleMute();
+}
+function menuClick() {
+  menuHover();
+  const rects = menuRects();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (!(mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h)) continue;
+    if (r.id === 'voldown') { adjustVolume(-0.1); return; }
+    if (r.id === 'volup') { adjustVolume(0.1); return; }
+    menuActivate(r.id === 'start' ? 0 : r.id === 'help' ? 1 : 2);
+    return;
+  }
+}
+// eroe del menu: sprite pre-renderizzato, scalato senza sfocatura
+function heroPortrait() {
+  const key = SAVE.skin || 'classico';
+  if (menu.heroC && menu.heroKey === key) return menu.heroC;
+  const c = document.createElement('canvas'); c.width = 56 * ART.RS; c.height = 56 * ART.RS;
+  const g2 = c.getContext('2d'); g2.imageSmoothingEnabled = false;
+  g2.setTransform(ART.RS, 0, 0, ART.RS, 28 * ART.RS, 28 * ART.RS);
+  const hs = heroSet();
+  ART.drawGunslinger(g2, { aim: -0.62, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: hs.arm, bowler: false, flaps: false, hero: true, t: 0 }, hs.pal);
+  menu.heroC = c; menu.heroKey = key;
+  return c;
+}
+function drawMenu(g, t) {
+  if (!menu.bg) menu.bg = ART.buildMenuBackground();
+  g.drawImage(menu.bg, 0, 0, W, H);
+  // Mantieni leggibile la testata senza coprire il fondale.
+  g.fillStyle = 'rgba(20,10,14,0.22)'; g.fillRect(0, 0, W, 118);
+  // Pulviscolo discreto nella luce del tramonto.
+  g.save();
+  for (let i = 0; i < 8; i++) {
+    const px = (i * 97 + t * (7 + (i % 3) * 2)) % (W + 20) - 10;
+    const py = 126 + ((i * 53) % 130) + Math.sin(t * 0.8 + i) * 5;
+    g.globalAlpha = 0.13 + 0.08 * Math.sin(t * 1.3 + i * 2);
+    ART.rect(g, px, py, 2, 1, '#ffd9a0');
+  }
+  g.restore();
+  // Avvoltoi in silhouette.
+  for (let i = 0; i < 2; i++) {
+    const bx = 250 + i * 96 + Math.sin(t * 0.25 + i * 2) * 30, by = 64 + i * 14 + Math.sin(t * 0.6 + i) * 5;
+    const fl = Math.sin(t * 5 + i * 1.7) > 0 ? 2 : 0;
+    ART.rect(g, bx - 6, by - fl, 5, 1, '#140b12'); ART.rect(g, bx + 1, by - fl, 5, 1, '#140b12'); ART.rect(g, bx - 1, by, 3, 1, '#140b12');
+  }
+  // Eroe in controluce davanti al sole.
+  ART.ell(g, 122, 340, 44, 7, 'rgba(8,4,6,0.5)');
+  ART.heroSil(g, 122, 338, 1.28);
+  // Targhetta del personaggio, trattata come una piccola insegna smaltata.
+  {
+    const skinId = SAVE.skin || 'classico';
+    let skin = DATA.SKINS[0];
+    for (let i = 0; i < DATA.SKINS.length; i++) if (DATA.SKINS[i].id === skinId) skin = DATA.SKINS[i];
+    const nm = skin.id === 'classico' ? 'Il Forestiero' : sentence(skin.name);
+    flatPanel(g, 34, 157, 138, 32, UI_STYLE.brassBright);
+    ART.displayText(g, nm, 45, 161, { size: 12, weight: 700, col: UI_STYLE.brassBright, shadow: '#0d0807' });
+    ART.uiText(g, 'CACCIATORE DI TAGLIE', 45, 176, UI_STYLE.paper, { size: 8, weight: 600 });
+  }
+  // Wordmark in slab serif: una forma distintiva riservata al titolo.
+  ART.displayText(g, 'MEZZOGIORNO', 320, 15, {
+    align: 'center', size: 31, weight: 900, col: '#f1d49a', hi: '#fff0cc', lo: '#b86835', gradient: true,
+    outline: '#24110e', outlineWidth: 2, shadow: '#17090d', shadowY: 3,
+  });
+  ART.displayText(g, 'DI FUOCO', 320, 47, {
+    align: 'center', size: 30, weight: 900, col: '#f1d49a', hi: '#fff0cc', lo: '#b86835', gradient: true,
+    outline: '#24110e', outlineWidth: 2, shadow: '#17090d', shadowY: 3,
+  });
+  ART.rect(g, 224, 82, 192, 1, 'rgba(241,212,154,0.70)');
+  ART.diamond(g, 320, 82, 3, UI_STYLE.brassBright);
+  ART.displayText(g, 'Un western di frontiera, una corsa alla volta', 320, 88, {
+    align: 'center', size: 12, weight: 500, italic: true, family: 'Georgia, "Times New Roman", serif',
+    col: '#f4dfbc', shadow: '#24110e', shadowY: 1,
+  });
+  const items = menuItems(), boxes = menuBoxes();
+  for (let i = 0; i < items.length; i++) {
+    const b = boxes[i], sel = menu.sel === i;
+    const isPrimary = i === 0;
+    const fill = sel ? (isPrimary ? UI_STYLE.wineBright : UI_STYLE.panelLift) : UI_STYLE.panel;
+    const edge = sel ? UI_STYLE.brassBright : '#675039';
+    ART.rect(g, b.x + 2, b.y + 3, b.w, b.h, 'rgba(0,0,0,0.30)');
+    ART.rect(g, b.x, b.y, b.w, b.h, UI_STYLE.ink);
+    ART.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, fill);
+    ART.rect(g, b.x + 1, b.y, b.w - 2, 1, edge);
+    ART.rect(g, b.x + 1, b.y + b.h - 1, b.w - 2, 1, '#110c09');
+    ART.rect(g, b.x, b.y + 1, sel ? 4 : 2, b.h - 2, sel ? UI_STYLE.brassBright : '#6b5034');
+    if (sel) ART.diamond(g, b.x + 13, b.y + Math.floor(b.h / 2), 3, UI_STYLE.brassBright);
+    if (i < 2) {
+      ART.displayText(g, items[i], b.x + 25, b.y + 8, {
+        size: i === 0 ? 15 : 14, weight: sel ? 700 : 500,
+        col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
+      });
+      if (sel) ART.displayText(g, '›', b.x + b.w - 15, b.y + 7, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
+    } else {
+      ART.displayText(g, items[i], b.x + 25, b.y + 8, {
+        size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
+      });
+      ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 123, b.y + 12,
+        G.muted ? UI_STYLE.muted : UI_STYLE.brassBright, { size: 9, weight: 600, align: 'right' });
+      const meterX = b.x + 136, meterY = b.y + 22, meterW = 66;
+      ART.rect(g, meterX, meterY, meterW, 3, '#4b3828');
+      if (!G.muted) ART.rect(g, meterX, meterY, Math.round(meterW * G.volVal), 3, UI_STYLE.brassBright);
+      for (let j = 1; j < 10; j++) ART.rect(g, meterX + Math.round(meterW * j / 10), meterY - 2, 1, 7, UI_STYLE.ink);
+      const minusSelected = menu.hover === 'voldown';
+      const plusSelected = menu.hover === 'volup';
+      const minusX = b.x + 210, plusX = b.x + 254;
+      for (const ctl of [{ x: minusX, symbol: '−', hot: minusSelected }, { x: plusX, symbol: '+', hot: plusSelected }]) {
+        ART.rect(g, ctl.x, b.y + 5, 28, 24, ctl.hot ? '#76542e' : '#1a120e');
+        ART.rect(g, ctl.x, b.y + 5, 28, 1, ctl.hot ? UI_STYLE.brassBright : '#53402b');
+        ART.rect(g, ctl.x, b.y + 28, 28, 1, '#100b09');
+        ART.displayText(g, ctl.symbol, ctl.x + 14, b.y + 7, { size: 16, weight: 700, col: UI_STYLE.paperBright, align: 'center' });
+      }
+    }
+  }
+  ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 320, 250, UI_STYLE.paper, { align: 'center', size: 9, weight: 600 });
+  ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO', 320, 265, UI_STYLE.muted, { align: 'center', size: 8, weight: 600 });
+  flatPanel(g, 12, 10, 42, 18, '#786044');
+  ART.uiText(g, 'V3.7', 20, 15, UI_STYLE.paper, { size: 8, weight: 600 });
+}
+function drawHelp(g, t) {
+  if (!menu.bg) menu.bg = ART.buildMenuBackground();
+  g.drawImage(menu.bg, 0, 0, W, H);
+  g.fillStyle = 'rgba(10,6,8,0.78)'; g.fillRect(0, 0, W, H);
+  flatPanel(g, 18, 24, 604, 312, '#b58645');
+  uiHeading(g, 'Comandi e regole', 320, 31, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
+  ART.rect(g, 36, 62, 568, 1, '#4d3a28');
+  ART.rect(g, 320, 76, 1, 216, '#3a2a1e');
+  uiHeading(g, 'Comandi', 38, 73, 15, { col: UI_STYLE.brassBright, shadow: null });
+  uiHeading(g, 'Durante la corsa', 336, 73, 15, { col: UI_STYLE.brassBright, shadow: null });
+
+  const controls = [
+    ['Muovi', 'W A S D / FRECCE'],
+    ['Mira', 'MOUSE'],
+    ['Spara', 'CLIC SINISTRO'],
+    ['Capriola', 'SPAZIO / SHIFT'],
+    ['Ricarica', 'R'],
+    ['Arma', '1 / 2 / Q / ROTELLA'],
+    ['Interagisci', 'E'],
+    ['Mappa / pausa', 'TAB / ESC / P'],
+    ['Audio', 'M / − / +'],
+  ];
+  for (let i = 0; i < controls.length; i++) {
+    const y = 98 + i * 22;
+    if (i % 2 === 0) ART.rect(g, 36, y, 276, 20, 'rgba(255,239,210,0.035)');
+    ART.uiText(g, controls[i][0], 42, y + 3, '#eadbc0', { size: 11, weight: 600 });
+    ART.rect(g, 176, y + 2, 130, 16, '#241a13');
+    ART.uiText(g, controls[i][1], 300, y + 4, '#c9b18a', { size: 9, weight: 700, align: 'right' });
+  }
+
+  const rules = [
+    ['Revolver', 'Munizioni infinite; ricarica da solo.'],
+    ['Armi secondarie', 'Munizioni limitate; cercane altre nei forzieri.'],
+    ['Tesori', 'Scegli un potenziamento tra tre carte.'],
+    ['Copertura', 'Usa E sui tavoli; spingi casse e botti.'],
+    ['Schivata perfetta', 'Sfiora un colpo per guadagnare un proiettile.'],
+    ['Percorso', 'Le porte collegano le stanze: scegli la strada.'],
+    ['Sconfitta', 'Tieni i crediti e riparti dal rifugio.'],
+  ];
+  for (let i = 0; i < rules.length; i++) {
+    const y = 96 + i * 28;
+    ART.diamond(g, 339, y + 3, 2, '#c9913c');
+    ART.uiText(g, rules[i][0], 346, y, '#f5e4c3', { size: 11, weight: 700 });
+    ART.uiText(g, rules[i][1], 346, y + 13, '#b9a78b', { size: 10 });
+  }
+  ART.rect(g, 36, 298, 568, 1, '#3a2a1e');
+  ART.uiText(g, G.state === 'pausedHelp' ? 'Invio, Esc o clic: torna alla pausa' : 'Invio, Esc o clic: torna al menu', 320, 308, '#d7c5a5', { align: 'center', size: 11 });
+}
+
+// ---------------- bottino a scelta: tre carte ----------------
+function wrapLines(text, maxW, scale) {
+  const words = String(text).split(' '), lines = [];
+  let cur = '';
+  for (let i = 0; i < words.length; i++) {
+    const test = cur ? cur + ' ' + words[i] : words[i];
+    if (!cur || ART.textWidth(test, scale) <= maxW) cur = test;
+    else { lines.push(cur); cur = words[i]; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function lootCardRects() {
+  const w = 168, h = 200, gap = 14, x0 = Math.round((W - (w * 3 + gap * 2)) / 2), y = 72;
+  const out = [];
+  for (let i = 0; i < 3; i++) out.push({ x: x0 + i * (w + gap), y: y, w: w, h: h, id: i });
+  return out;
+}
+function lootHover() {
+  const L = G.loot; if (!L) return;
+  const rects = lootCardRects();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
+      if (L.sel !== i) { L.sel = i; Sfx.play('switchW'); }
+      return;
+    }
+  }
+}
+function lootKey(code, key) {
+  const L = G.loot; if (!L) return;
+  if (code === 'ArrowLeft' || code === 'KeyA') { L.sel = (L.sel + 2) % 3; Sfx.play('switchW'); }
+  else if (code === 'ArrowRight' || code === 'KeyD') { L.sel = (L.sel + 1) % 3; Sfx.play('switchW'); }
+  else if (code === 'Digit1' || code === 'Numpad1') pickLootCard(0);
+  else if (code === 'Digit2' || code === 'Numpad2') pickLootCard(1);
+  else if (code === 'Digit3' || code === 'Numpad3') pickLootCard(2);
+  else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') pickLootCard(L.sel);
+}
+function lootClick() {
+  lootHover();
+  if (G.loot) pickLootCard(G.loot.sel);
+}
+function drawLoot(g, t) {
+  const L = G.loot; if (!L) return;
+  g.fillStyle = 'rgba(8,5,8,0.82)'; g.fillRect(0, 0, W, H);
+  ART.vignette(g, '#000000', 1.5);
+  // testata
+  flatPanel(g, 190, 10, 260, 27, '#b58645');
+  uiHeading(g, L.bonusTitle ? 'Tesoro!' : 'Scegli il bottino', 320, 12, 19, { align: 'center', col: UI_STYLE.brassBright });
+  ART.star(g, 206, 23, 4, '#d5a954'); ART.star(g, 434, 23, 4, '#d5a954');
+  const sub = L.bonusTitle
+    ? "L'imboscata paga un potenziamento in più: scegli la seconda carta"
+    : 'Una carta sola: scegli quella giusta per la tua corsa';
+  ART.uiText(g, sub, 320, 47, '#f2dcae', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
+  const rects = lootCardRects();
+  for (let i = 0; i < L.cards.length && i < 3; i++) {
+    const c = L.cards[i], r = rects[i], sel = L.sel === i;
+    const x = r.x, y = r.y + (sel ? Math.round(Math.sin(Math.PI * 2 * (L.t || 0) * 1.6) * 2) - 3 : 0);
+    const w = r.w, h = r.h, ix = x + w / 2;
+    ART.rect(g, x + 3, y + 5, w, h, 'rgba(0,0,0,0.45)');
+    if (sel) {
+      ART.rect(g, x - 3, y - 3, w + 6, h + 6, '#0d0706');
+      ART.rect(g, x - 2, y - 2, w + 4, h + 4, '#ffd24a');
+      ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#fff0b8');
+    } else {
+      ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#0d0706');
+    }
+    // carta chiara, piatta
+    ART.rect(g, x, y, w, h, '#f2e3c2');
+    ART.rect(g, x, y, w, 2, '#fff3d4');
+    ART.rect(g, x, y + h - 3, w, 3, '#d2b888');
+    ART.rect(g, x, y + h - 1, w, 1, '#b89a68');
+    // fascia di intestazione
+    ART.rect(g, x, y, w, 20, '#7a1c20');
+    ART.rect(g, x, y, w, 2, '#9e2b2c');
+    ART.rect(g, x, y + 19, w, 1, '#4d0f12');
+    ART.rect(g, x, y + 20, w, 1, '#c9913c');
+    // numero e tipo
+    ART.ell(g, x + 14, y + 10, 7.8, 7.8, '#0d0706');
+    ART.ell(g, x + 14, y + 10, 6.4, 6.4, sel ? '#ffd24a' : '#f2dcae');
+    ART.uiText(g, String(i + 1), x + 14, y + 7, '#2a120c', { align: 'center', size: 10, weight: 700 });
+    const kind = sentence(c.title || (c.type === 'weapon' ? 'Arma secondaria' : 'Potenziamento'));
+    ART.uiText(g, kind, x + 26, y + 7, '#ffe9c0', { size: 10, weight: 600 });
+    // medaglione con l'icona
+    const iy = y + 46;
+    ART.ell(g, ix, iy, 20, 20, '#0d0706');
+    ART.ell(g, ix, iy, 18.5, 18.5, '#c9913c');
+    ART.ell(g, ix, iy, 16.5, 16.5, '#2a1712');
+    ART.ell(g, ix, iy - 1, 13.5, 12.5, '#3a2218');
+    if (c.type === 'weapon') {
+      g.save(); g.translate(ix - 16, iy - 6); g.scale(2.5, 2.5);
+      ART.icons.weapon(g, c.id, 0, 0, true);
+      g.restore();
+    } else {
+      ART.diamond(g, ix, iy, 11, '#0d0706');
+      ART.diamond(g, ix, iy, 9, c.col || '#ffd24a');
+      ART.diamond(g, ix, iy - 1, 5, '#fff3c4');
+      ART.rect(g, ix - 2, iy - 2, 4, 4, '#2a1712');
+    }
+    // nome (fino a due righe)
+    const nlines = uiWrap(sentence(c.name), w - 16, 13, 700);
+    const shownNames = nlines.slice(0, 2);
+    if (nlines.length > 2) shownNames[1] = uiTruncate(shownNames[1] + ' ' + nlines.slice(2).join(' '), w - 16, 13, 700);
+    const nameY = y + 69;
+    for (let k = 0; k < shownNames.length; k++) {
+      ART.uiText(g, shownNames[k], ix, nameY + k * 16, '#6d1a1c', { align: 'center', size: 13, weight: 700 });
+    }
+    const divY = nameY + (shownNames.length - 1) * 16 + 18;
+    ART.rect(g, x + 14, divY, w - 28, 1, '#b89a68');
+    ART.diamond(g, ix, divY, 2, '#8e1f22');
+    // descrizione
+    const hasSyn = !!(c.syn && c.syn.length);
+    const maxDl = hasSyn ? 3 : 5;
+    let dl = uiWrap(sentence(c.desc), w - 22, 10, 500);
+    if (dl.length > maxDl) {
+      const rest = dl.slice(maxDl - 1).join(' ');
+      dl = dl.slice(0, maxDl - 1);
+      dl.push(uiTruncate(rest, w - 22, 10, 500));
+    }
+    const descY = divY + 7;
+    for (let k = 0; k < dl.length; k++) ART.uiText(g, dl[k], ix, descY + k * 10, '#3a2214', { align: 'center', size: 10 });
+    let curY = descY + dl.length * 10;
+    // sinergie
+    if (hasSyn) {
+      let sy = curY + 4;
+      ART.rect(g, x + 14, sy - 3, w - 28, 1, '#c9b58e');
+      sy += 2;
+      for (let k = 0; k < c.syn.length && k < 2; k++) {
+        const hint = c.syn[k];
+        const hName = sentence(hint.name), other = sentence(hint.otherName);
+        const txt = hint.ready ? 'Sinergia pronta: ' + hName : 'Con ' + other + ': ' + hName;
+        const hlines = uiWrap(txt, w - (hint.ready ? 28 : 20), 10, 500).slice(0, 2);
+        for (let j = 0; j < hlines.length; j++) {
+          if (sy + 9 > y + h - 7) break;
+          if (hint.ready && j === 0) ART.star(g, x + 14, sy + 3, 3, '#b07a20');
+          ART.uiText(g, hlines[j], ix + (hint.ready ? 4 : 0), sy, hint.ready ? '#2f6a2e' : '#6a4a2a', { align: 'center', size: 10 });
+          sy += 9;
+        }
+        sy += 2;
+      }
+    }
+    if (!sel) { g.save(); g.globalAlpha = 0.13; ART.rect(g, x, y, w, h, '#140b08'); g.restore(); }
+  }
+  ART.uiText(g, '1 / 2 / 3 o clic: scegli · A/D: seleziona · Invio: conferma', 320, 285, '#ffe9c0', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
+  ART.uiText(g, 'Il gioco è in pausa finché scegli', 320, 301, '#c9b48a', { align: 'center', size: 10, shadow: '#140c09' });
+}
+function pauseRects() {
+  return [
+    { x: 72, y: 86, w: 200, h: 28, id: 'resume' },
+    { x: 72, y: 116, w: 200, h: 28, id: 'help' },
+    { x: 72, y: 150, w: 28, h: 28, id: 'voldown' },
+    { x: 100, y: 150, w: 144, h: 28, id: 'volume' },
+    { x: 244, y: 150, w: 28, h: 28, id: 'volup' },
+  ];
+}
+function pauseHover() {
+  const rects = pauseRects();
+  pauseMenu.hover = null;
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
+      pauseMenu.sel = r.id === 'resume' ? 0 : r.id === 'help' ? 1 : 2;
+      pauseMenu.hover = r.id;
+      return;
+    }
+  }
+}
+function pauseActivate(i) {
+  if (i === 0) resumeGame();
+  else if (i === 1) { G.state = 'pausedHelp'; Sfx.play('switchW'); }
+  else if (i === 2) toggleMute();
+}
+function pauseKey(code) {
+  if (code === 'Escape' || code === 'KeyP') { resumeGame(); return; }
+  if (code === 'ArrowUp' || code === 'KeyW') { pauseMenu.sel = (pauseMenu.sel + 2) % 3; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { pauseMenu.sel = (pauseMenu.sel + 1) % 3; Sfx.play('switchW'); }
+  else if ((code === 'ArrowLeft' || code === 'KeyA') && pauseMenu.sel === 2) adjustVolume(-0.1);
+  else if ((code === 'ArrowRight' || code === 'KeyD') && pauseMenu.sel === 2) adjustVolume(0.1);
+  else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') pauseActivate(pauseMenu.sel);
+}
+function pauseClick() {
+  pauseHover();
+  const rects = pauseRects();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (mouse.x < r.x || mouse.x > r.x + r.w || mouse.y < r.y || mouse.y > r.y + r.h) continue;
+    if (r.id === 'voldown') adjustVolume(-0.1);
+    else if (r.id === 'volup') adjustVolume(0.1);
+    else if (r.id === 'volume') toggleMute();
+    else pauseActivate(r.id === 'resume' ? 0 : 1);
+    return;
+  }
+}
+function drawPause(g) {
+  g.fillStyle = 'rgba(8,5,8,0.72)'; g.fillRect(0, 0, W, H);
+  const x = 56, y = 18, w = 528, h = 324;
+  flatPanel(g, x, y, w, h, '#b58645');
+  ART.rect(g, 292, y + 18, 1, h - 36, '#3a2a1e');
+  const cx = 172;
+  uiHeading(g, 'Pausa', cx, 29, 22, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
+  ART.uiText(g, 'Il tempo si ferma qui', cx, 68, '#bca887', { align: 'center', size: 11 });
+  const rows = [
+    { y: 86, id: 'resume', label: 'Riprendi' },
+    { y: 116, id: 'help', label: 'Comandi e regole' },
+  ];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i], selected = pauseMenu.sel === i || pauseMenu.hover === row.id;
+    ART.rect(g, 72, row.y, 200, 28, selected ? '#3d3021' : '#211914');
+    ART.rect(g, 72, row.y, selected ? 3 : 1, 28, selected ? '#e2b85f' : '#56412c');
+    ART.rect(g, 72, row.y + 27, 200, 1, '#30231a');
+    ART.uiText(g, row.label, 86, row.y + 7, selected ? '#fff0cd' : '#d3c0a0', { size: 13, weight: selected ? 700 : 500 });
+    if (selected) ART.uiText(g, '›', 257, row.y + 3, '#e2b85f', { size: 19, weight: 600, align: 'center' });
+  }
+  const volSelected = pauseMenu.sel === 2 || pauseMenu.hover === 'voldown' || pauseMenu.hover === 'volume' || pauseMenu.hover === 'volup';
+  const edge = volSelected ? '#9a7441' : '#473522';
+  ART.rect(g, 72, 150, 28, 28, pauseMenu.hover === 'voldown' ? '#55402a' : '#211914');
+  ART.rect(g, 72, 150, 28, 1, edge);
+  ART.uiText(g, '−', 86, 154, '#ead8b8', { align: 'center', size: 16, weight: 600 });
+  ART.rect(g, 100, 150, 144, 28, '#211914');
+  ART.rect(g, 100, 150, 144, 1, edge);
+  ART.uiText(g, G.muted ? 'Audio disattivato' : 'Audio  ' + Math.round(G.volVal * 100) + '%', cx, 153, '#e7d4b1', { align: 'center', size: 11, weight: 600 });
+  ART.rect(g, 110, 169, 124, 3, '#493522');
+  if (!G.muted) ART.rect(g, 110, 169, Math.round(124 * G.volVal), 3, '#d2a74e');
+  ART.rect(g, 244, 150, 28, 28, pauseMenu.hover === 'volup' ? '#55402a' : '#211914');
+  ART.rect(g, 244, 150, 28, 1, edge);
+  ART.uiText(g, '+', 258, 154, '#ead8b8', { align: 'center', size: 15, weight: 600 });
+  ART.rect(g, 72, 280, 200, 1, '#3a2a1e');
+  ART.uiText(g, 'Esc / P: riprendi', cx, 293, '#c6b28f', { align: 'center', size: 11 });
+  ART.uiText(g, 'Su / giù: scegli   ·   A / D: volume', cx, 309, '#948166', { align: 'center', size: 10 });
+
+  uiHeading(g, 'La tua corsa', 316, 34, 17, { col: UI_STYLE.brassBright, shadow: null });
+  ART.rect(g, 316, 58, 252, 1, '#3a2a1e');
+  const p = G.player;
+  let upgrades = 0, activeSynergies = 0;
+  for (let i = 0; i < DATA.UPGRADE_IDS.length; i++) upgrades += p.ups[DATA.UPGRADE_IDS[i]] || 0;
+  for (let i = 0; i < DATA.SYNERGIES.length; i++) {
+    const sy = DATA.SYNERGIES[i];
+    if ((p.ups[sy.need[0]] || 0) > 0 && (p.ups[sy.need[1]] || 0) > 0) activeSynergies++;
+  }
+  const primary = DATA.WEAPONS[p.wep.primary.id];
+  const secondary = p.wep.secondary ? DATA.WEAPONS[p.wep.secondary.id] : null;
+  const rowsSummary = [
+    ['Piano', G.floor + ' / ' + DATA.FLOOR_COUNT],
+    ['Arma primaria', primary ? sentence(primary.name) : 'Revolver'],
+    ['Secondaria', secondary ? sentence(secondary.name) : 'Nessuna'],
+    ['Potenziamenti', String(upgrades)],
+    ['Sinergie attive', activeSynergies + ' / ' + DATA.SYNERGIES.length],
+  ];
+  for (let i = 0; i < rowsSummary.length; i++) {
+    const ry = 72 + i * 41;
+    ART.uiText(g, rowsSummary[i][0], 316, ry, '#a99578', { size: 10 });
+    ART.uiText(g, rowsSummary[i][1], 316, ry + 13, '#efe0c4', { size: 12, weight: 600 });
+    if (i < rowsSummary.length - 1) ART.rect(g, 316, ry + 34, 252, 1, 'rgba(88,65,41,0.55)');
+  }
+}
