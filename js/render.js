@@ -424,10 +424,10 @@ function drawGroundFx(g, t) {
     g.globalAlpha = clamp(gh.life / gh.max, 0, 1) * 0.26;
     g.translate(Math.round(gh.x), Math.round(gh.y));
     if (gh.roll) {
-      g.translate(0, -2);
-      g.rotate(gh.moveAng);
-      g.scale(0.74, 1.06);
-      g.rotate(-gh.moveAng);
+      g.translate(0, -3.5 * gh.tuck);
+      g.rotate(gh.spin);
+      const sc = 1 - 0.14 * gh.tuck;
+      if (sc !== 1) g.scale(sc, sc);
     }
     const gs = ghostSprite(gh.roll ? gh.moveAng : gh.aim);
     g.drawImage(gs.c, -gs.d / 2, -gs.d / 2, gs.d, gs.d);
@@ -469,12 +469,11 @@ function drawPlayer(g, t) {
   g.save();
   g.translate(x, y);
   if (rolling) {
-    // capriola: il corpo si accuccia lungo la direzione del tuffo, salta appena e si inclina
+    // capriola: il corpo si stringe in una palla, salta appena e compie un giro completo nella direzione del tuffo
+    const ball = 1 - 0.14 * tuck;
     g.translate(0, -3.5 * tuck);
-    g.rotate(p.rollAng);
-    g.scale(1 - 0.32 * tuck, 1 + 0.12 * tuck);
-    g.rotate(-p.rollAng);
-    g.rotate(p.rollSign * 0.30 * tuck);
+    g.rotate(rollSpin(p));
+    g.scale(ball, ball);
     if (p.rollIF > 0) g.globalAlpha = 0.88;
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {

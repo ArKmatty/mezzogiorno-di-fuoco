@@ -1194,8 +1194,12 @@ function startRoll(p, ix, iy) {
   p.canDodge = true;
   return true;
 }
+// angolo del giro della capriola: da 0 a un giro completo nella direzione del tuffo
+function rollSpin(p) { return p.rollSign * TAU * (1 - clamp(p.rollT / CFG.player.rollTime, 0, 1)); }
 function addGhost(p) {
-  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true });
+  // la scia conserva il giro: ogni ombra resta inclinata come il corpo in quel punto del tuffo
+  const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
+  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true, spin: rollSpin(p), tuck: Math.sin(k * Math.PI) });
 }
 function collectDodge(p) {
   if (p.dead || !p.canDodge) return;
