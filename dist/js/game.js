@@ -15,6 +15,15 @@ function mapNodeLook(type, visited, isCurrent) {
   if (isCurrent) { body = '#ffd24a'; rim = '#ffe08a'; txt = '#2a120c'; ch = '+'; chCol = '#2a120c'; }
   return { body: body, rim: rim, txt: txt, ch: ch, chCol: chCol };
 }
+// piccolo forziere della mappa e della legenda (sc = scala)
+function drawMapChest(g, x, y, sc) {
+  const w = Math.round(10 * sc), h = Math.round(8 * sc);
+  ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#0d0706');
+  ART.rect(g, x, y, w, h, '#8a5a2a');
+  ART.rect(g, x, y, w, Math.max(2, Math.round(2 * sc)), '#d9a04a');
+  ART.rect(g, x + Math.round(w / 2) - 1, y + Math.round(h * 0.42), 2, Math.max(2, Math.round(h * 0.34)), '#ffe08a');
+  ART.rect(g, x, y + h - 1, w, 1, '#4a2c14');
+}
 function drawFloorMap(g, t) {
   const plan = G.floorPlan; if (!plan) return;
   const k = clamp((G.mapT || 0) / 0.12, 0, 1);
@@ -25,12 +34,12 @@ function drawFloorMap(g, t) {
   g.save();
   g.globalAlpha = k;
   flatPanel(g, 92, 26, 456, 312, '#b58645');
-  ART.title(g, 'MAPPA - PIANO ' + G.floor + ' - ' + floorAreaName(G.floor), 320, 34, 2, { align: 'center' });
+  ART.title(g, T('MAPPA') + ' - ' + T('PIANO') + ' ' + G.floor + ' - ' + T(floorAreaName(G.floor)), 320, 34, 2, { align: 'center' });
   const mod = G.runMod;
-  const sub = mod ? 'Variante: ' + sentence(mod.name) + ' - ' + sentence(mod.desc) : 'Le stanze sono collegate da porte: scegli tu dove andare';
+  const sub = mod ? T('Variante:') + ' ' + sentence(mod.name) + ' - ' + sentence(mod.desc) : 'Le stanze sono collegate da porte: scegli tu dove andare';
   ART.uiText(g, uiTruncate(sub, 432, 10, 600), 320, 57, '#f2dcae', { align: 'center', size: 10, weight: 600 });
   ART.rect(g, 112, 70, 416, 1, 'rgba(201,145,60,0.4)');
-  const pos = FloorGen.layout(plan, 140, 74, 360, 160);
+  const pos = FloorGen.layout(plan, 140, 78, 360, 134);
   const cur = planNode(); const curId = cur ? cur.id : -1;
   // stanze note: visitate oppure adiacenti a una visitata
   const known = {};
@@ -87,50 +96,74 @@ function drawFloorMap(g, t) {
     if (isCur) { g.save(); g.globalAlpha = 0.3 + 0.2 * Math.sin(t * 5); ART.rect(g, rx - 4, ry - 4, w + 8, h + 8, '#ffd24a'); g.restore(); }
     ART.text(g, look.ch, Math.round(p.x), Math.round(p.y) - 3, look.chCol, { align: 'center', outline: isCur ? '#ffe08a' : '#0d0706' });
     if (nd.secret && vis) { ART.rect(g, rx + w + 1, ry - 1, 4, 4, '#0d0706'); ART.rect(g, rx + w + 2, ry, 2, 2, '#9fd0e8'); }
+    // forziere non ancora aperto in una stanza gia visitata
+    const rm = G.rooms && G.rooms[nd.id];
+    if (vis && nd.type !== 'boss' && !nd.secret && rm && rm.chestSpec && !rm.chestSpec.taken) {
+      const cx = rx + w - 8, cy = ry - 7;
+      drawMapChest(g, cx, cy, 1);
+      if (Math.sin(t * 4 + i * 1.7) > 0.4) { ART.rect(g, cx + 10, cy - 3, 2, 2, '#fff3c4'); ART.rect(g, cx + 9, cy - 2, 4, 1, '#fff3c4'); }
+    }
     g.restore();
   }
-  // legenda: piccoli nodi con gli stessi colori e simboli della mappa
-  const leg = [
+  // legenda su due righe: simboli e colori uguali a quelli della mappa
+  function legendRow(items, sy) {
+    const lws = [];
+    let totalW = 0;
+    for (let i = 0; i < items.length; i++) {
+      lws[i] = uiMeasure(items[i].label, 10, 500);
+      totalW += 17 + lws[i] + (i ? 9 : 0);
+    }
+    let lx = Math.round(320 - totalW / 2);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.look) {
+        const look = it.look;
+        ART.rect(g, lx, sy, 14, 12, '#0d0706');
+        ART.rect(g, lx + 1, sy + 1, 12, 10, look.rim);
+        ART.rect(g, lx + 2, sy + 2, 10, 8, look.body);
+        ART.text(g, look.ch, lx + 7, sy + 2, look.chCol, { align: 'center' });
+      } else if (it.icon === 'secret') {
+        ART.rect(g, lx, sy, 14, 12, '#0d0706');
+        ART.rect(g, lx + 1, sy + 1, 12, 10, '#7a6a52');
+        ART.rect(g, lx + 2, sy + 2, 10, 8, '#2a2018');
+        ART.rect(g, lx + 9, sy + 4, 3, 4, '#0d0706');
+        ART.rect(g, lx + 9, sy + 5, 2, 2, '#9fd0e8');
+      } else {
+        drawMapChest(g, lx + 1, sy + 2, 1.2);
+      }
+      ART.uiText(g, it.label, lx + 17, sy + 3, '#f2e2c4', { size: 10 });
+      lx += 17 + lws[i] + 9;
+    }
+  }
+  legendRow([
     { label: 'Tu sei qui', look: mapNodeLook('combat', true, true) },
     { label: 'Banditi', look: mapNodeLook('combat', true, false) },
     { label: 'Tesoro', look: mapNodeLook('treasure', true, false) },
     { label: 'Elite', look: mapNodeLook('elite', true, false) },
     { label: 'Boss', look: mapNodeLook('boss', true, false) },
+  ], 234);
+  legendRow([
     { label: 'Da esplorare', look: mapNodeLook('combat', false, false) },
-  ];
-  const lws = [];
-  let totalW = 0;
-  for (let i = 0; i < leg.length; i++) {
-    lws[i] = uiMeasure(leg[i].label, 10, 500);
-    totalW += 17 + lws[i] + (i ? 9 : 0);
-  }
-  let lx = Math.round(320 - totalW / 2);
-  for (let i = 0; i < leg.length; i++) {
-    const look = leg[i].look, sy = 246;
-    ART.rect(g, lx, sy, 14, 12, '#0d0706');
-    ART.rect(g, lx + 1, sy + 1, 12, 10, look.rim);
-    ART.rect(g, lx + 2, sy + 2, 10, 8, look.body);
-    ART.text(g, look.ch, lx + 7, sy + 2, look.chCol, { align: 'center' });
-    ART.uiText(g, leg[i].label, lx + 17, 249, '#f2e2c4', { size: 10 });
-    lx += 17 + lws[i] + 9;
-  }
-  ART.uiText(g, 'S = ingresso · sagoma = stanza ignota · azzurro = crepa segreta', 320, 267, '#b8a888', { align: 'center', size: 10 });
+    { label: 'Segreto', icon: 'secret' },
+    { label: 'Forziere', icon: 'chest' },
+  ], 250);
+  ART.uiText(g, 'S = ingresso · sagoma = ignota · azzurro = segreto · forziere = bottino', 320, 270, '#b8a888', { align: 'center', size: 10 });
   let doneN = 0; for (let i = 0; i < plan.nodes.length; i++) if (plan.nodes[i].visited) doneN++;
   const mapBoss = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || '?');
-  ART.uiText(g, 'Stanze visitate: ' + doneN + '/' + plan.nodes.length + ' · Boss del piano: ' + mapBoss, 320, 283, '#ffd76a', { align: 'center', size: 11, weight: 600 });
+  ART.uiText(g, T('Stanze visitate') + ': ' + doneN + '/' + plan.nodes.length + ' · ' + T('Boss del piano') + ': ' + mapBoss, 320, 285, '#ffd76a', { align: 'center', size: 11, weight: 600 });
   if (SAVE.contract && !G.contractDone) {
     const cdef = Contracts.contractById(SAVE.contract.id);
     if (cdef) {
       const pr = Contracts.progress(cdef, G.runStats);
       let dn = 0, next = null;
       for (let i = 0; i < pr.goals.length; i++) { if (pr.goals[i].done) dn++; else if (!next) next = pr.goals[i]; }
-      const s = 'Contratto: ' + sentence(cdef.name) + ' ' + dn + '/' + pr.goals.length + (next ? ' · Prossimo: ' + sentence(next.label) + ' (' + next.cur + '/' + next.n + ')' : ' · Completato');
-      ART.uiText(g, uiTruncate(s, 428, 10, 500), 320, 297, '#9be08a', { align: 'center', size: 10 });
+      const s = T('Contratto') + ': ' + sentence(cdef.name) + ' ' + dn + '/' + pr.goals.length + (next ? ' · ' + T('Prossimo') + ': ' + sentence(next.label) + ' (' + next.cur + '/' + next.n + ')' : ' · ' + T('Completato'));
+      ART.uiText(g, uiTruncate(s, 428, 10, 500), 320, 299, '#9be08a', { align: 'center', size: 10 });
     }
   }
   const bl = 0.6 + 0.4 * Math.sin(t * 5);
   g.save(); g.globalAlpha = bl;
-  ART.uiText(g, 'Tab / Esc / clic: chiudi · il gioco continua', 320, 319, '#ffe9c0', { align: 'center', size: 10, weight: 600 });
+  ART.uiText(g, 'Tab / Esc / clic: chiudi · il gioco continua', 320, 321, '#ffe9c0', { align: 'center', size: 10, weight: 600 });
   g.restore();
   g.restore();
 }
@@ -186,7 +219,7 @@ function boot() {
     CFG: CFG, DATA: DATA, ART: ART, Sfx: Sfx, menu: menu, mouse: mouse, keys: keys, view: view,
     get save() { return SAVE; }, hub: hub, toHub: toHub, hubActivate: hubActivate, hubBuy: hubBuy, hubKey: hubKey, hubDialogNext: hubDialogNext,
     addCredits: addCredits, addCreditsTest: function (n) { SAVE.credits += n; saveGame(); }, weaponPool: weaponPool, heroSet: heroSet, tryFire: tryFire,
-    resetSave: function () { SAVE = freshSave(); saveGame(); },
+    resetSave: function () { SAVE = freshSave(); saveGame(); }, I18N: I18N, toggleLanguage: toggleLanguage,
     FloorGen: FloorGen, Contracts: Contracts, updateContract: updateContract, HUB_POSTS: HUB_POSTS,
     openFloorMap: openFloorMap, closeFloorMap: closeFloorMap, drawFloorMap: drawFloorMap,
     pickHazard: pickHazard, igniteKeg: igniteKeg, explodeKeg: explodeKeg, igniteMolotov: igniteMolotov, boomStrike: boomStrike, updateHazards: updateHazards, shieldUp: shieldUp, trophyLines: trophyLines, spawnBomb: spawnBomb, spawnReinforcement: spawnReinforcement,

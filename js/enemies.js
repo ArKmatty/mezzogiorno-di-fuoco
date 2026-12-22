@@ -22,6 +22,42 @@ function rayEnd(x0, y0, ang, maxDist, r) {
   return maxDist;
 }
 
+// rimbalzo dei proiettili del giocatore (potenziamento Rimbalzo): normali e riflessione
+function rectNormal(b, c) {
+  const cx = clamp(b.x, c.x, c.x + c.w), cy = clamp(b.y, c.y, c.y + c.h);
+  const dx = b.x - cx, dy = b.y - cy;
+  if (dx === 0 && dy === 0) {
+    const l = b.x - c.x, r = c.x + c.w - b.x, t = b.y - c.y, bt = c.y + c.h - b.y;
+    const mn = Math.min(l, r, t, bt);
+    if (mn === l) return [-1, 0];
+    if (mn === r) return [1, 0];
+    if (mn === t) return [0, -1];
+    return [0, 1];
+  }
+  if (dx === 0) return [0, dy > 0 ? 1 : -1];
+  if (dy === 0) return [dx > 0 ? 1 : -1, 0];
+  return Math.abs(dx) >= Math.abs(dy) ? [dx > 0 ? 1 : -1, 0] : [0, dy > 0 ? 1 : -1];
+}
+function reflectBullet(b, nx, ny) {
+  const dot = b.vx * nx + b.vy * ny;
+  if (dot < 0) { b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
+  b.x += nx * 2.4; b.y += ny * 2.4;
+  b.ang = Math.atan2(b.vy, b.vx);
+  b.px = b.x; b.py = b.y;
+  b.bounce -= 1; b.life = Math.max(b.life, 0.25);
+  spawnSpark(b.x - nx * 2, b.y - ny * 2, -b.vx * 0.12 + (Math.random() - 0.5) * 45, -b.vy * 0.12 - 18 + (Math.random() - 0.5) * 45, '#8fd0e0', 0.22, 2);
+  spawnRing(b.x, b.y, 2, 20, 0.12, '143,208,224', 0.5);
+}
+function bounceWall(b) {
+  const outL = b.x < A.x0 + 2, outR = b.x > A.x1 - 2, outT = b.y < A.y0 + 2, outB = b.y > A.y1 - 2;
+  if (!(outL || outR || outT || outB) || !(b.bounce > 0)) return false;
+  if (outL) b.x = A.x0 + 2; else if (outR) b.x = A.x1 - 2;
+  if (outT) b.y = A.y0 + 2; else if (outB) b.y = A.y1 - 2;
+  if (outL) reflectBullet(b, 1, 0); else if (outR) reflectBullet(b, -1, 0);
+  if (outT) reflectBullet(b, 0, 1); else if (outB) reflectBullet(b, 0, -1);
+  return true;
+}
+
 const BULLET_SUBSTEP = 6; // px max per sotto-passo: evita il tunneling dei proiettili veloci
 function bulletSteps(b, dt) {
   return Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / BULLET_SUBSTEP));
@@ -37,17 +73,24 @@ function updateBullets(dt) {
     const steps = dead ? 0 : bulletSteps(b, dt), sdt = steps ? dt / steps : 0;
     for (let s = 0; s < steps && !dead; s++) {
       b.x += b.vx * sdt; b.y += b.vy * sdt;
+      if (bounceWall(b)) continue;
       if (b.x < A.x0 + 2 || b.x > A.x1 - 2 || b.y < A.y0 + 2 || b.y > A.y1 - 2) {
         dead = true; impactFx(clamp(b.x, A.x0 + 3, A.x1 - 3), clamp(b.y, A.y0 + 3, A.y1 - 3), b.vx, b.vy);
         break;
       }
-      let hitS = false;
+      let hitS = false, bnx = 0, bny = 0;
       for (let k = 0; k < room.colliders.length && !hitS; k++) {
         const c = room.colliders[k];
-        if (c.type === 'rect') { if (pointRectDist(b.x, b.y, c.x, c.y, c.w, c.h) < b.r) hitS = true; }
-        else if (Math.hypot(b.x - c.x, b.y - c.y) < c.r + b.r) hitS = true;
+        if (c.type === 'rect') {
+          if (pointRectDist(b.x, b.y, c.x, c.y, c.w, c.h) < b.r) { hitS = true; const nrm = rectNormal(b, c); bnx = nrm[0]; bny = nrm[1]; }
+        } else if (Math.hypot(b.x - c.x, b.y - c.y) < c.r + b.r) {
+          hitS = true; const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy) || 1; bnx = dx / d; bny = dy / d;
+        }
       }
-      if (hitS) { dead = true; impactFx(b.x, b.y, b.vx, b.vy); break; }
+      if (hitS) {
+        if (b.bounce > 0) { reflectBullet(b, bnx, bny); continue; }
+        dead = true; impactFx(b.x, b.y, b.vx, b.vy); break;
+      }
       for (let k = 0; k < room.dyn.length; k++) {
         const pr = room.dyn[k];
         if (pr.state === 'broken') continue;

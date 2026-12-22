@@ -88,7 +88,7 @@ function killEnemy(e, ang) {
     for (let i = 0; i < 30; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 180; spawnSpark(e.x, e.y - 8, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 3 === 0 ? '#ffd24a' : (i % 3 === 1 ? '#e0433f' : '#fff6d0'), 0.75, i % 3 === 0 ? 3 : 2); }
     spawnDust(e.x, e.y, 14, 'big');
     const bcfg = bossCfg(e);
-    addText(e.x, e.y - 38, bcfg.name + ' CADUTO', '#ffe36a', 1.3);
+    addText(e.x, e.y - 38, T(bcfg.name) + ' ' + T('CADUTO'), '#ffe36a', 1.3);
     if (bcfg.sprite === 'brute') { for (let i = 0; i < 8; i++) spawnDust(e.x + (Math.random() - 0.5) * 44, e.y + (Math.random() - 0.5) * 30, 2, 'big'); }
     else addHat(e.x, e.y - 12, (ART.BOSS_SETS[bcfg.id] || ART.BOSS_SET).pal, -Math.PI / 2, 180);
     G.eb = []; G.bombs = []; G.strikes = [];
@@ -98,7 +98,7 @@ function killEnemy(e, ang) {
     if (bcfg.secret) {
       // boss segreto: solo trofeo, crediti e il forziere della stanza segreta
       SAVE.secretBoss = true; saveGame();
-      addText(e.x, e.y - 58, 'TROFEO: ' + bcfg.name, '#ffe36a', 1.6);
+      addText(e.x, e.y - 58, T('TROFEO') + ': ' + T(bcfg.name), '#ffe36a', 1.6);
       addCredits(bcfg.credits || 120, e.x, e.y - 48);
       Sfx.play('itemGet');
       return;
@@ -114,7 +114,7 @@ function killEnemy(e, ang) {
           SAVE.unlocked.push(rw);
           G.bossFirstReward = rw;
           G.runUnlocks = G.runUnlocks || []; G.runUnlocks.push(rw);
-          addText(e.x, e.y - 58, 'ARMA SBLOCCATA: ' + DATA.WEAPONS[rw].name, '#ffe36a', 1.6);
+          addText(e.x, e.y - 58, T('ARMA SBLOCCATA') + ': ' + T(DATA.WEAPONS[rw].name), '#ffe36a', 1.6);
           Sfx.play('itemGet');
         } else {
           addText(e.x, e.y - 58, 'ARMA GIA TUA: +40 CREDITI', '#ffe36a', 1.4);

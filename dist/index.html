@@ -14,12 +14,13 @@
   </main>
   <aside id="device-note" class="device-note" role="note" aria-label="Avviso">
     <div class="device-note-card">
-      <strong>Meglio su desktop</strong>
-      <p>Mezzogiorno di Fuoco si gioca con tastiera e mouse: usa uno schermo più grande.</p>
-      <button type="button" onclick="document.getElementById('device-note').classList.add('hidden')">Gioca lo stesso</button>
+      <strong data-i18n="devTitle">Meglio su desktop</strong>
+      <p data-i18n="devText">Mezzogiorno di Fuoco si gioca con tastiera e mouse: usa uno schermo più grande.</p>
+      <button type="button" data-i18n="devBtn" onclick="document.getElementById('device-note').classList.add('hidden')">Gioca lo stesso</button>
     </div>
   </aside>
   <script src="js/art.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/data.js"></script>
   <script src="js/floorgen.js"></script>

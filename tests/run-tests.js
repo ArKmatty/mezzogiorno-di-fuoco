@@ -39,7 +39,7 @@ test('armi secondarie e bloccate coerenti', function () {
 test('sinergie: coppie di potenziamenti validi ed effetti noti', function () {
   assert.ok(Array.isArray(DATA.SYNERGIES) && DATA.SYNERGIES.length >= 5);
   const seen = {};
-  const effects = ['fuoco', 'piombo', 'passo', 'sangue', 'istinto', 'occhio', 'macellaio', 'vendetta', 'ossa'];
+  const effects = ['fuoco', 'piombo', 'passo', 'sangue', 'istinto', 'occhio', 'macellaio', 'vendetta', 'ossa', 'matta', 'maestro', 'caduta'];
   DATA.SYNERGIES.forEach(function (sy) {
     assert.ok(sy.id && sy.name && sy.desc, 'sinergia incompleta');
     assert.ok(!seen[sy.id], 'sinergia duplicata ' + sy.id); seen[sy.id] = true;

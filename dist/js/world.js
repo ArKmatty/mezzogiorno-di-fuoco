@@ -791,7 +791,7 @@ function enterNode(floor, node, opts) {
   G.mapOpen = false;
   if (opts.first) {
     G.state = 'playing'; G.fade = 0; G.runTime = 0; G.roomsVisited = 1;
-    G.title = { main: 'MEZZOGIORNO DI FUOCO', sub: 'PIANO 1 - ' + floorAreaName(1) + (G.runMod ? ' / ' + G.runMod.name : ''), big: true, t: 0, life: 3.4 };
+    G.title = { main: T('MEZZOGIORNO DI FUOCO'), sub: T('PIANO') + ' 1 - ' + T(floorAreaName(1)) + (G.runMod ? ' / ' + T(G.runMod.name) : ''), big: true, t: 0, life: 3.4 };
   } else {
     G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
     if (firstVisit) G.roomsVisited = (G.roomsVisited || 0) + 1;
@@ -799,8 +799,8 @@ function enterNode(floor, node, opts) {
     if (!wasCleared) {
       if (room.kind === 'boss') { const bc = DATA.BOSSES[room.defs.bossId] || DATA.BOSSES.jefe; ti = { main: bc.name, sub: bc.title, t: 0, life: 2.6 }; }
       else if (room.kind === 'secret') ti = { main: 'STANZA SEGRETA', sub: 'UN TESORO NASCOSTO', t: 0, life: 2.4 };
-      else if (isStart && firstVisit) ti = { main: 'PIANO ' + floor + ' - ' + floorAreaName(floor), sub: 'INGRESSO - TROVA IL BOSS', t: 0, life: 2.4 };
-      else ti = { main: themeLabel(room.theme) + ' - ' + room.shapeName, sub: (FloorGen.TYPE_DESC[pnode.type] || 'ELIMINA I BANDITI') + (room.hazard ? ' / ' + DATA.HAZARDS[room.hazard].short : ''), t: 0, life: 2.0 };
+      else if (isStart && firstVisit) ti = { main: T('PIANO') + ' ' + floor + ' - ' + T(floorAreaName(floor)), sub: T('INGRESSO - TROVA IL BOSS'), t: 0, life: 2.4 };
+      else ti = { main: T(themeLabel(room.theme)) + ' - ' + T(room.shapeName), sub: T(FloorGen.TYPE_DESC[pnode.type] || 'ELIMINA I BANDITI') + (room.hazard ? ' / ' + T(DATA.HAZARDS[room.hazard].short) : ''), t: 0, life: 2.0 };
     }
     G.title = ti;
   }

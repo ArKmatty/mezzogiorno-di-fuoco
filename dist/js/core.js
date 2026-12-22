@@ -153,7 +153,7 @@ const COUNTER_KEYS = ['kills', 'eliteKills', 'chests', 'dodges', 'dodgeKills', '
 function saveCounters() { return { kills: 0, eliteKills: 0, chests: 0, dodges: 0, dodgeKills: 0, bossKills: 0 }; }
 const SAVE_DEFAULT = { credits: 0, unlocked: [], skins: ['classico'], skin: 'classico', bossKills: [], runs: 0, wins: 0, secretBoss: false, contract: null, contractsDone: 0, counters: saveCounters() };
 function freshSave() {
-  return Object.assign({}, SAVE_DEFAULT, { unlocked: [], skins: ['classico'], bossKills: [], counters: saveCounters() });
+  return Object.assign({}, SAVE_DEFAULT, { unlocked: [], skins: ['classico'], bossKills: [], counters: saveCounters(), lang: (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it') });
 }
 function loadSave() {
   let raw = null;
@@ -182,6 +182,7 @@ function loadSave() {
       if (typeof s.secretBoss !== 'boolean') s.secretBoss = false;
       if (!s.contract || typeof s.contract !== 'object' || !s.contract.id) s.contract = null;
       if (typeof s.contractsDone !== 'number' || !(s.contractsDone >= 0)) s.contractsDone = 0;
+      if (s.lang !== 'en' && s.lang !== 'it') s.lang = (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it');
       return s;
     }
   } catch (e) {
@@ -192,6 +193,7 @@ function loadSave() {
   return freshSave();
 }
 let SAVE = loadSave();
+if (typeof I18N !== 'undefined') I18N.setLang(SAVE.lang);
 function saveGame() { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
 // armi che possono uscire dalle casse: base + quelle sbloccate
 function weaponPool() {
@@ -220,7 +222,7 @@ function addCredits(n, x, y, silent) {
   SAVE.credits += n;
   saveGame();
   G.creditFlash = 0.5;
-  if (!silent && x !== undefined) addText(x, y, '+' + n + ' CREDITI', '#ffd24a');
+  if (!silent && x !== undefined) addText(x, y, '+' + n + ' ' + T('CREDITI'), '#ffd24a');
 }
 
 // ============================================================
@@ -243,6 +245,11 @@ function adjustVolume(delta) {
 function toggleMute() {
   const m = Sfx.toggleMute();
   G.muteMsg = 1.4; G.muted = m;
+}
+function toggleLanguage() {
+  SAVE.lang = I18N.toggle();
+  saveGame();
+  Sfx.play('switchW');
 }
 function clearGameplayInput() {
   mouse.down = false; wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0;

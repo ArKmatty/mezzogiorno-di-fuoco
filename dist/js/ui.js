@@ -46,7 +46,7 @@ const PROPER = {
 };
 // Trasforma i testi tutti maiuscoli dei dati in frasi leggibili (iniziale maiuscola, resto minuscolo).
 function sentence(str) {
-  str = String(str == null ? '' : str).trim();
+  str = String(I18N.tr(String(str == null ? '' : str))).trim();
   if (!str) return '';
   const up = str.toUpperCase();
   if (PROPER[up]) return PROPER[up];
@@ -57,12 +57,13 @@ function sentence(str) {
   return out;
 }
 function uiMeasure(str, size, weight) {
-  str = String(str == null ? '' : str);
+  str = String(I18N.tr(String(str == null ? '' : str)));
   const scale = size >= 12 ? 2 : 1;
   return ART.uiTextWidth(str, scale, (weight || 0) >= 650 && scale >= 2);
 }
 function uiWrap(text, maxW, size, weight) {
-  const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+  text = I18N.tr(String(text == null ? '' : text));
+  const words = text.split(/\s+/).filter(Boolean);
   const lines = [];
   let cur = '';
   for (let i = 0; i < words.length; i++) {
@@ -74,7 +75,7 @@ function uiWrap(text, maxW, size, weight) {
   return lines;
 }
 function uiTruncate(text, maxW, size, weight) {
-  let s = String(text == null ? '' : text);
+  let s = String(I18N.tr(String(text == null ? '' : text)));
   if (uiMeasure(s, size, weight) <= maxW) return s;
   while (s.length > 1 && uiMeasure(s.replace(/\s+$/, '') + '..', size, weight) > maxW) s = s.slice(0, -1);
   return s.replace(/\s+$/, '') + '..';
@@ -101,7 +102,7 @@ function drawBossBar(g, t) {
   const phaseCol = b.phase === 3 ? '#e0433f' : (b.phase === 2 ? '#f07a24' : '#c9913c');
   flatPanel(g, x, y, w, h, phaseCol);
   ART.uiText(g, sentence(bossCfg(b).name || 'Boss'), x + 10, y + 8, b.phase === 3 ? '#ff9a7a' : '#ffd76a', { size: 11, weight: 700 });
-  ART.uiText(g, 'Fase ' + b.phase + '/3', x + w - 10, y + 8, b.phase === 3 ? '#ff8a6a' : '#cdbb9a', { size: 10, weight: 600, align: 'right' });
+  ART.uiText(g, T('Fase') + ' ' + b.phase + '/3', x + w - 10, y + 8, b.phase === 3 ? '#ff8a6a' : '#cdbb9a', { size: 10, weight: 600, align: 'right' });
   const bx = x + 10, by = y + 25, bw = w - 20, bh = 8;
   ART.rect(g, bx - 1, by - 1, bw + 2, bh + 2, '#0d0706');
   ART.rect(g, bx, by, bw, bh, '#3a1418');
@@ -205,15 +206,15 @@ function drawHUD(g, t) {
   const R = { x: 430, y: 5, w: 204, h: 40 };
   flatPanel(g, R.x, R.y, R.w, R.h, '#b58645');
   const rx = R.x + 8, rr = R.x + R.w - 8;
-  ART.uiText(g, 'Piano ' + G.floor + '/' + DATA.FLOOR_COUNT + ' · ' + sentence(floorAreaName(G.floor)), rx, R.y + 5, '#ffd76a', { size: 10, weight: 600 });
-  ART.uiText(g, 'Stanze ' + G.roomsCleared, rr, R.y + 5, '#b8a888', { size: 10, align: 'right' });
+  ART.uiText(g, T('Piano') + ' ' + G.floor + '/' + DATA.FLOOR_COUNT + ' · ' + sentence(floorAreaName(G.floor)), rx, R.y + 5, '#ffd76a', { size: 10, weight: 600 });
+  ART.uiText(g, T('Stanze') + ' ' + G.roomsCleared, rr, R.y + 5, '#b8a888', { size: 10, align: 'right' });
   const cflash = G.creditFlash > 0;
   const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
   const coinX = rr - cw - 8, coinY = R.y + 18;
   ART.ell(g, coinX, coinY, 4.4, 4.4, '#0d0706'); ART.ell(g, coinX, coinY, 3.4, 3.4, cflash ? '#fff3c4' : '#ffd24a');
   ART.ell(g, coinX - 1, coinY - 1, 1.3, 1.3, '#fff8dc'); ART.rect(g, coinX - 1, coinY - 1, 2, 3, '#b07a20');
   ART.uiText(g, credText, rr, R.y + 15, cflash ? '#fff3c4' : '#ffd76a', { align: 'right', size: 11, weight: 600 });
-  const roomName = G.inSecret ? 'Stanza segreta' : (G.room ? sentence(themeLabel(G.room.theme) + ' / ' + G.room.shapeName) : '');
+  const roomName = G.inSecret ? T('Stanza segreta') : (G.room ? sentence(themeLabel(G.room.theme)) + ' / ' + sentence(G.room.shapeName) : '');
   ART.uiText(g, uiTruncate(roomName, coinX - 12 - rx, 11, 600), rx, R.y + 15, '#f0dfbe', { size: 11, weight: 600 });
   let alive = 0;
   for (let i = 0; i < G.enemies.length; i++) if (!G.enemies[i].dead) alive++;
@@ -221,11 +222,11 @@ function drawHUD(g, t) {
   if (G.room && G.room.reinforce) for (let i = 0; i < G.room.reinforce.length; i++) if (!G.room.reinforce[i].done) pending = true;
   let status, scol;
   if (G.boss && !G.boss.dead) { status = sentence(bossCfg(G.boss).name); scol = '#ff9a7a'; }
-  else if (alive > 0) { status = 'Banditi: ' + alive + (pending ? '+' : ''); scol = '#f2d8a0'; }
+  else if (alive > 0) { status = T('Banditi') + ': ' + alive + (pending ? '+' : ''); scol = '#f2d8a0'; }
   else if (pending) { status = 'In arrivo...'; scol = '#f2d8a0'; }
   else { status = 'Via libera!'; scol = '#ffe36a'; }
   let hz = (G.room && G.room.hazard && DATA.HAZARDS[G.room.hazard]) || null;
-  const hzTxt = hz ? 'Pericolo: ' + sentence(hz.short) : '';
+  const hzTxt = hz ? T('Pericolo') + ': ' + sentence(hz.short) : '';
   const hzW = hz ? uiMeasure(hzTxt, 10, 600) : 0;
   if (hz) ART.uiText(g, hzTxt, rr, R.y + 26, hz.color, { size: 10, weight: 600, align: 'right' });
   ART.uiText(g, uiTruncate(status, rr - rx - (hz ? hzW + 8 : 0), 10, 600), rx, R.y + 26, scol, { size: 10, weight: 600 });
@@ -236,7 +237,7 @@ function drawHUD(g, t) {
     if (cdef) {
       const pr = G.contractProg || Contracts.progress(cdef, G.runStats);
       let done = 0; for (let i = 0; i < pr.goals.length; i++) if (pr.goals[i].done) done++;
-      const label = 'contratto: ' + sentence(cdef.name) + ' ' + done + '/' + pr.goals.length;
+      const label = T('contratto') + ': ' + sentence(cdef.name) + ' ' + done + '/' + pr.goals.length;
       const lw = uiMeasure(label, 10, 600), w = lw + 16, x = R.x + R.w - w, y = R.y + R.h + 4;
       ART.rect(g, x, y, w, 13, 'rgba(18,13,10,0.92)');
       ART.rect(g, x, y, w, 1, '#5a4330'); ART.rect(g, x, y + 12, w, 1, '#2a1f17');
@@ -319,7 +320,7 @@ function drawToast(g, t) {
 function drawSoundMsg(g, t) {
   let msg = null;
   if (G.muteMsg > 0) msg = G.muted ? 'Audio disattivato · m per riattivare' : 'Audio attivo · m per disattivare';
-  else if (G.volMsg > 0) msg = 'Volume ' + Math.round(G.volVal * 100) + '%' + (G.muted ? ' · muto' : '');
+  else if (G.volMsg > 0) msg = T('Volume') + ' ' + Math.round(G.volVal * 100) + '%' + (G.muted ? ' · ' + T('muto') : '');
   if (!msg) return;
   const tw = uiMeasure(msg, 10, 600), w = tw + 22;
   const x = Math.round(320 - w / 2), y = 50, h = 17;
@@ -373,7 +374,7 @@ function drawStats(g, y0, x, w, rowH) {
     ['Tempo di gioco', pad2(Math.floor(G.runTime / 60)) + ':' + pad2(Math.floor(G.runTime % 60))],
     ['Arma secondaria', sec],
     ['Potenziamenti', String(ups)],
-    ['Crediti guadagnati', '+' + (G.runCredits || 0) + '  (totale ' + SAVE.credits + ')'],
+    ['Crediti guadagnati', '+' + (G.runCredits || 0) + '  (' + T('totale') + ' ' + SAVE.credits + ')'],
     ['Nuove armi', unlocks],
   ];
   const tw = w - 20;
@@ -410,7 +411,7 @@ function drawVictory(g, t) {
   uiHeading(g, 'Hai vinto!', 320, 36, 24, { align: 'center', gradient: true, hi: '#fff2c9', lo: '#a66a2c', outline: '#24110e', outlineWidth: 2 });
   ART.star(g, 164, 54, 8, '#ffd76a'); ART.star(g, 476, 54, 8, '#ffd76a');
   const bossName = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || 'Il boss');
-  ART.uiText(g, uiTruncate('Il confine è libero · ' + bossName + ' è caduto', w - 44, 11, 600), 320, 80, '#f2e2b8', { align: 'center', size: 11, weight: 600 });
+  ART.uiText(g, uiTruncate(T('Il confine è libero') + ' · ' + bossName + ' ' + T('è caduto'), w - 44, 11, 600), 320, 80, '#f2e2b8', { align: 'center', size: 11, weight: 600 });
   ART.rect(g, x + 18, 94, w - 36, 1, '#4d3a28');
   drawStats(g, 104, 96, 448, 21);
   if (G.overlayT > 0.8) {
@@ -432,7 +433,7 @@ const HUB_POSTS = [
   { id: 'tailor', label: 'Sarto', desc: 'Skin per il Forestiero', x: 556, y: 240, w: 76, h: 80, npc: 'Donna Rosa', ax: 556, ay: 238, reach: 30, pmx: 556, pmy: 204 },
   { id: 'piano', label: 'El pianista', desc: 'Due parole e un motivetto', x: 493, y: 132, w: 66, h: 50, npc: 'El Pianista', ax: 506, ay: 134, reach: 32, pmx: 556, pmy: 160 },
   { id: 'contracts', label: 'Contratti', desc: 'Firma un contratto: tre obiettivi, una ricompensa', x: 390, y: 88, w: 52, h: 36, npc: null, ax: 390, ay: 108, reach: 36, pmx: 390, pmy: 124 },
-  { id: 'trophies', label: 'Trofei', desc: 'La bacheca dei boss sconfitti', x: 606, y: 165, w: 56, h: 28, npc: null, ax: 574, ay: 178, reach: 34, pmx: 560, pmy: 192 },
+  { id: 'trophies', label: 'Trofei', desc: 'La bacheca dei boss sconfitti', x: 606, y: 165, w: 56, h: 28, npc: null, ax: 574, ay: 178, reach: 34, pmx: 560, pmy: 182 },
 ];
 // arredi solidi del saloon del rifugio (stessi del fondale)
 const HUB_COLLIDERS = [
@@ -576,37 +577,37 @@ function hubDialogNext() {
 function hubBuy() {
   if (hub.mode === 'contracts') {
     const off = hub.offers && hub.offers[hub.sel2]; if (!off) return;
-    if (SAVE.contract && SAVE.contract.id === off.id) { hubMsg('Contratto già firmato: ' + sentence(off.name)); return; }
+    if (SAVE.contract && SAVE.contract.id === off.id) { hubMsg(T('Contratto già firmato: ') + sentence(off.name)); return; }
     if (SAVE.contract && SAVE.contract.id !== off.id) { hubMsg('Hai già un contratto attivo'); Sfx.play('empty'); return; }
     SAVE.contract = { id: off.id }; saveGame();
     hub.mode = 'main'; Sfx.play('itemGet');
-    hubMsg('Contratto firmato: ' + sentence(off.name) + ' · ' + off.reward + ' crediti');
+    hubMsg(T('Contratto firmato: ') + sentence(off.name) + ' · ' + off.reward + ' ' + T('crediti'));
     return;
   }
   if (hub.mode === 'arsenal') {
     const it = DATA.LOCKED_WEAPONS[hub.sel2]; if (!it) return;
     const def = DATA.WEAPONS[it.id], wname = sentence(def.name);
-    if (SAVE.unlocked.indexOf(it.id) >= 0) { hubMsg(wname + ' è già nel tuo pool'); return; }
+    if (SAVE.unlocked.indexOf(it.id) >= 0) { hubMsg(wname + T(' è già nel tuo pool')); return; }
     const ch = Contracts.challenge(it.challenge, SAVE.counters);
     if (ch && ch.done) {
       SAVE.unlocked.push(it.id); saveGame(); Sfx.play('itemGet');
-      hubMsg(wname + ' sbloccata con la sfida!');
+      hubMsg(wname + T(' sbloccata con la sfida!'));
       return;
     }
-    if (SAVE.credits < it.cost) { hubMsg('Crediti insufficienti: servono ' + it.cost); Sfx.play('empty'); return; }
+    if (SAVE.credits < it.cost) { hubMsg(T('Crediti insufficienti: servono ') + it.cost); Sfx.play('empty'); return; }
     SAVE.credits -= it.cost; SAVE.unlocked.push(it.id); saveGame();
-    Sfx.play('itemGet'); hubMsg(wname + ' sbloccata: ora si trova nelle casse');
+    Sfx.play('itemGet'); hubMsg(wname + T(' sbloccata: ora si trova nelle casse'));
     return;
   }
   if (hub.mode === 'tailor') {
     const sk = DATA.SKINS[hub.sel2]; if (!sk) return;
     const owned = SAVE.skins.indexOf(sk.id) >= 0, sname = sentence(sk.name);
     if (!owned) {
-      if (SAVE.credits < sk.cost) { hubMsg('Crediti insufficienti: servono ' + sk.cost); Sfx.play('empty'); return; }
+      if (SAVE.credits < sk.cost) { hubMsg(T('Crediti insufficienti: servono ') + sk.cost); Sfx.play('empty'); return; }
       SAVE.credits -= sk.cost; SAVE.skins.push(sk.id); saveGame(); Sfx.play('itemGet');
     }
-    if (SAVE.skin !== sk.id) { SAVE.skin = sk.id; saveGame(); hubMsg(sname + ' in dosso'); Sfx.play('switchW'); }
-    else hubMsg(sname + ' è già in dosso');
+    if (SAVE.skin !== sk.id) { SAVE.skin = sk.id; saveGame(); hubMsg(sname + T(' in dosso')); Sfx.play('switchW'); }
+    else hubMsg(sname + T(' è già in dosso'));
   }
 }
 function viejoLines() {
@@ -616,7 +617,7 @@ function viejoLines() {
   else out.push('Sei tornato con le ossa rotte? Capita. Almeno i crediti restano.');
   out.push('Le casse danno solo le armi del tuo pool. Le altre le compri da Roco.');
   if (SAVE.bossKills.length === 0) out.push("Il primo boss ti lascia un'arma nuova. Sempre. Prova a batterlo.");
-  else if (SAVE.bossKills.length < 3) out.push('Hai messo a terra ' + SAVE.bossKills.length + ' boss. Gli altri ti aspettano con un\'arma in più.');
+  else if (SAVE.bossKills.length < 3) out.push(TF('Hai messo a terra {n} boss. Gli altri ti aspettano con un\'arma in più.', { n: SAVE.bossKills.length }));
   else out.push('Tre boss, tre armi. Ora il confine è tuo.');
   out.push('Se sei messo male, i cuori dei banditi e i forzieri ti rimettono in piedi.');
   return out;
@@ -624,8 +625,8 @@ function viejoLines() {
 function trophyLines() {
   const out = [];
   const names = [['jefe', 'El Jefe'], ['toro', 'El Toro'], ['reverendo', 'Il Reverendo']];
-  for (let i = 0; i < names.length; i++) out.push(names[i][1] + ': ' + (SAVE.bossKills.indexOf(names[i][0]) >= 0 ? 'battuto, trofeo in bacheca.' : 'ancora in piedi, nessun trofeo.'));
-  out.push('El Cuervo (segreto): ' + (SAVE.secretBoss ? 'battuto, il tesoro è tuo.' : 'vive nelle stanze segrete dei piani 2 e 3.'));
+  for (let i = 0; i < names.length; i++) out.push(T(names[i][1]) + ': ' + T(SAVE.bossKills.indexOf(names[i][0]) >= 0 ? 'battuto, trofeo in bacheca.' : 'ancora in piedi, nessun trofeo.'));
+  out.push(T('El Cuervo (segreto):') + ' ' + T(SAVE.secretBoss ? 'battuto, il tesoro è tuo.' : 'vive nelle stanze segrete dei piani 2 e 3.'));
   out.push("Sconfiggi un boss per ogni coppa. La coppa dorata vale un'arma nuova.");
   return out;
 }
@@ -699,6 +700,20 @@ function drawHub(g, t) {
     const bx = clamp(Math.round(p.pmx - w / 2), 8, W - 8 - w), by = p.pmy + bob;
     drawKeyPill(g, label, bx, by);
   }
+  // targhette delle postazioni: ogni luogo ha il suo nome, la più vicina diventa la pillola [e]
+  if (hub.mode === 'main') {
+    for (let i = 0; i < HUB_POSTS.length; i++) {
+      if (i === hub.near) continue;
+      const p = HUB_POSTS[i];
+      const label = sentence(p.label), lw = uiMeasure(label, 9, 600);
+      const bx = clamp(Math.round(p.pmx - lw / 2 - 7), 8, W - 8 - lw - 14), by = p.pmy + 1;
+      ART.rect(g, bx + 1, by + 1, lw + 14, 14, 'rgba(0,0,0,0.28)');
+      ART.rect(g, bx, by, lw + 14, 14, 'rgba(18,13,10,0.8)');
+      ART.rect(g, bx, by, lw + 14, 1, 'rgba(107,80,54,0.8)');
+      ART.rect(g, bx, by, 2, 14, '#7a5c38');
+      ART.uiText(g, label, bx + 8, by + 3, '#d9c6a2', { size: 9, weight: 600 });
+    }
+  }
   // card in alto: nome del rifugio, crediti e progressi
   flatPanel(g, 8, 6, 204, 24, '#b58645');
   uiHeading(g, 'Il rifugio', 18, 10, 12, { col: UI_STYLE.brassBright, shadow: null });
@@ -708,9 +723,9 @@ function drawHub(g, t) {
     ART.uiText(g, credText, 203, 14, '#ffd76a', { align: 'right', size: 11, weight: 600 });
   }
   flatPanel(g, 428, 6, 204, 24, '#b58645');
-  ART.uiText(g, 'Armi ' + weaponPool().length + '/' + DATA.SECONDARY_IDS.length, 438, 14, '#e0cfa8', { size: 10, weight: 600 });
-  ART.uiText(g, 'Skin ' + SAVE.skins.length + '/' + DATA.SKINS.length, 510, 14, '#e0cfa8', { size: 10, weight: 600 });
-  ART.uiText(g, 'Boss ' + SAVE.bossKills.length + '/' + DATA.FLOOR_COUNT, 622, 14, '#e0cfa8', { size: 10, weight: 600, align: 'right' });
+  ART.uiText(g, T('Armi') + ' ' + weaponPool().length + '/' + DATA.SECONDARY_IDS.length, 438, 14, '#e0cfa8', { size: 10, weight: 600 });
+  ART.uiText(g, T('Skin') + ' ' + SAVE.skins.length + '/' + DATA.SKINS.length, 510, 14, '#e0cfa8', { size: 10, weight: 600 });
+  ART.uiText(g, T('Boss') + ' ' + SAVE.bossKills.length + '/' + DATA.FLOOR_COUNT, 622, 14, '#e0cfa8', { size: 10, weight: 600, align: 'right' });
   // barra in basso
   if (hub.mode === 'main') {
     flatPanel(g, 8, 330, 624, 24, '#b58645');
@@ -767,7 +782,7 @@ function drawHubArsenal(g, t) {
     ART.icons.weapon(g, it.id, r.x + 12, r.y + 22, sel || owned);
     ART.uiText(g, sentence(def.name), r.x + 36, r.y + 6, owned ? '#9be08a' : '#fff0c8', { size: 13, weight: 700 });
     ART.uiText(g, sentence(it.note), r.x + 36, r.y + 23, '#d2c0a0', { size: 10 });
-    if (ch) ART.uiText(g, 'Sfida: ' + sentence(ch.label) + ' (' + ch.cur + '/' + ch.n + ')', r.x + 36, r.y + 35, ch.done ? '#9be08a' : '#8fd0e0', { size: 9 });
+    if (ch) ART.uiText(g, T('Sfida') + ': ' + sentence(ch.label) + ' (' + ch.cur + '/' + ch.n + ')', r.x + 36, r.y + 35, ch.done ? '#9be08a' : '#8fd0e0', { size: 9 });
     const rx = r.x + r.w - 10;
     if (owned) {
       ART.uiText(g, 'Sbloccata', rx, r.y + 11, '#9be08a', { align: 'right', size: 11, weight: 600 });
@@ -776,7 +791,7 @@ function drawHubArsenal(g, t) {
       ART.uiText(g, 'Sfida completata', rx, r.y + 11, '#9be08a', { align: 'right', size: 11, weight: 600 });
       ART.uiText(g, 'Invio: sblocca gratis', rx, r.y + 25, '#8fd0e0', { align: 'right', size: 9 });
     } else {
-      ART.uiText(g, it.cost + ' crediti', rx, r.y + 11, SAVE.credits >= it.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 11, weight: 600 });
+      ART.uiText(g, it.cost + ' ' + T('crediti'), rx, r.y + 11, SAVE.credits >= it.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 11, weight: 600 });
       ART.uiText(g, 'o completa la sfida', rx, r.y + 25, '#9a8a70', { align: 'right', size: 9 });
     }
   }
@@ -820,7 +835,7 @@ function drawHubContracts(g, t) {
     const rx = r.x + r.w - 10;
     if (signed) ART.uiText(g, 'Firmato', rx, r.y + 9, '#9be08a', { align: 'right', size: 11, weight: 600 });
     else if (other) ART.uiText(g, 'Hai già un contratto', rx, r.y + 9, '#9a8a70', { align: 'right', size: 10 });
-    else ART.uiText(g, '+ ' + off.reward + ' crediti', rx, r.y + 9, '#ffd24a', { align: 'right', size: 11, weight: 600 });
+    else ART.uiText(g, '+ ' + off.reward + ' ' + T('crediti'), rx, r.y + 9, '#ffd24a', { align: 'right', size: 11, weight: 600 });
   }
   ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: firma · Esc: indietro', 320, 300, '#b8a888', { align: 'center', size: 10 });
 }
@@ -852,7 +867,7 @@ function drawHubTailor(g, t) {
     const rx = r.x + r.w - 10;
     if (equipped) ART.uiText(g, 'In dosso', rx, r.y + 11, '#9be08a', { align: 'right', size: 10, weight: 600 });
     else if (owned) ART.uiText(g, 'Tua · Invio per indossarla', rx, r.y + 11, '#8fd0e0', { align: 'right', size: 10, weight: 600 });
-    else ART.uiText(g, sk.cost + ' crediti', rx, r.y + 11, SAVE.credits >= sk.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 10, weight: 600 });
+    else ART.uiText(g, sk.cost + ' ' + T('crediti'), rx, r.y + 11, SAVE.credits >= sk.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 10, weight: 600 });
   }
   ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: compra o indossa · Esc: indietro', 320, 296, '#b8a888', { align: 'center', size: 10 });
 }
@@ -868,6 +883,10 @@ function drawHubDialog(g, t) {
   const lines = uiWrap(line, w - 32, 11, 500).slice(0, 3);
   for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], x + 16, y + 16 + i * 11, '#f2e2b8', { size: 11 });
   ART.uiText(g, (hub.line + 1) + '/' + (hub.lines ? hub.lines.length : 1), x + w - 14, y + 12, '#9a8a70', { align: 'right', size: 9 });
+  {
+    const total = hub.lines ? hub.lines.length : 1, dw = total * 7 - 3;
+    for (let i = 0; i < total; i++) ART.rect(g, x + w - 46 - dw + i * 7, y + 15, 4, 3, i <= hub.line ? '#e2b85f' : '#4a3828');
+  }
   const bl = 0.55 + 0.45 * Math.sin(t * 5);
   g.save(); g.globalAlpha = bl;
   ART.uiText(g, 'Invio o clic: continua', x + w - 14, y + h - 16, '#ffe9a0', { align: 'right', size: 10, weight: 600 });
@@ -876,9 +895,9 @@ function drawHubDialog(g, t) {
 
 // ---------------- menu principale ----------------
 function menuItems() {
-  return ['Entra nel rifugio', 'Comandi e regole', 'Audio'];
+  return ['Entra nel rifugio', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Lingua: Italiano' : 'Language: English'];
 }
-function menuBoxes() { return [{ x: 176, y: 126, w: 288, h: 34 }, { x: 176, y: 166, w: 288, h: 34 }, { x: 176, y: 206, w: 288, h: 34 }]; }
+function menuBoxes() { return [{ x: 176, y: 114, w: 288, h: 34 }, { x: 176, y: 152, w: 288, h: 34 }, { x: 176, y: 190, w: 288, h: 34 }, { x: 176, y: 228, w: 288, h: 34 }]; }
 function menuRects() {
   const b = menuBoxes(), vol = b[2];
   return [
@@ -888,6 +907,7 @@ function menuRects() {
     { x: vol.x + 208, y: vol.y + 3, w: 32, h: 28, id: 'voldown' },
     { x: vol.x + 252, y: vol.y + 3, w: 32, h: 28, id: 'volup' },
     { x: vol.x, y: vol.y, w: vol.w, h: vol.h, id: 'vol' },
+    { x: b[3].x, y: b[3].y, w: b[3].w, h: b[3].h, id: 'lang' },
   ];
 }
 function menuHover() {
@@ -897,22 +917,24 @@ function menuHover() {
     const r = rects[i];
     if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
       if (r.id === 'voldown' || r.id === 'volup') { menu.sel = 2; menu.hover = r.id; }
-      else menu.sel = r.id === 'start' ? 0 : r.id === 'help' ? 1 : 2;
+      else menu.sel = r.id === 'start' ? 0 : r.id === 'help' ? 1 : r.id === 'lang' ? 3 : 2;
       return;
     }
   }
 }
 function menuKey(code, key) {
-  if (code === 'ArrowUp' || code === 'KeyW') { menu.sel = (menu.sel + 2) % 3; Sfx.play('switchW'); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { menu.sel = (menu.sel + 1) % 3; Sfx.play('switchW'); }
-  else if (code === 'ArrowLeft' || code === 'KeyA') { if (menu.sel === 2) adjustVolume(-0.1); }
-  else if (code === 'ArrowRight' || code === 'KeyD') { if (menu.sel === 2) adjustVolume(0.1); }
+  if (code === 'ArrowUp' || code === 'KeyW') { menu.sel = (menu.sel + 3) % 4; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { menu.sel = (menu.sel + 1) % 4; Sfx.play('switchW'); }
+  else if (code === 'ArrowLeft' || code === 'KeyA') { if (menu.sel === 2) adjustVolume(-0.1); else if (menu.sel === 3) toggleLanguage(); }
+  else if (code === 'ArrowRight' || code === 'KeyD') { if (menu.sel === 2) adjustVolume(0.1); else if (menu.sel === 3) toggleLanguage(); }
+  else if (code === 'KeyL') toggleLanguage();
   else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') menuActivate(menu.sel);
 }
 function menuActivate(i) {
   if (i === 0) { Sfx.play('doorOpen'); toHub(); }
   else if (i === 1) { G.state = 'help'; Sfx.play('switchW'); }
-  else toggleMute();
+  else if (i === 2) toggleMute();
+  else toggleLanguage();
 }
 function menuClick() {
   menuHover();
@@ -922,7 +944,7 @@ function menuClick() {
     if (!(mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h)) continue;
     if (r.id === 'voldown') { adjustVolume(-0.1); return; }
     if (r.id === 'volup') { adjustVolume(0.1); return; }
-    menuActivate(r.id === 'start' ? 0 : r.id === 'help' ? 1 : 2);
+    menuActivate(r.id === 'start' ? 0 : r.id === 'help' ? 1 : r.id === 'lang' ? 3 : 2);
     return;
   }
 }
@@ -993,6 +1015,12 @@ function drawMenu(g, t) {
         col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
       });
       if (sel) ART.displayText(g, '›', b.x + b.w - 15, b.y + 7, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
+    } else if (i === 3) {
+      ART.displayText(g, items[i], b.x + 25, b.y + 8, {
+        size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
+      });
+      ART.uiText(g, I18N.getLang() === 'it' ? 'IT' : 'EN', b.x + b.w - 14, b.y + 12, sel ? UI_STYLE.brassBright : UI_STYLE.muted, { size: 10, weight: 600, align: 'right' });
+      if (sel) ART.displayText(g, '›', b.x + b.w - 40, b.y + 7, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
     } else {
       ART.displayText(g, items[i], b.x + 25, b.y + 8, {
         size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
@@ -1014,8 +1042,8 @@ function drawMenu(g, t) {
       }
     }
   }
-  ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 320, 250, UI_STYLE.paper, { align: 'center', size: 9, weight: 600 });
-  ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO', 320, 265, UI_STYLE.muted, { align: 'center', size: 8, weight: 600 });
+  ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 320, 280, UI_STYLE.paper, { align: 'center', size: 9, weight: 600, shadow: '#0d0807' });
+  ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO   ·   L: LINGUA', 320, 294, UI_STYLE.muted, { align: 'center', size: 8, weight: 600, shadow: '#0d0807' });
   flatPanel(g, 12, 10, 42, 18, '#786044');
   ART.uiText(g, 'V3.7', 20, 15, UI_STYLE.paper, { size: 8, weight: 600 });
 }
@@ -1156,6 +1184,19 @@ function drawLoot(g, t) {
       ART.diamond(g, ix, iy - 1, 5, '#fff3c4');
       ART.rect(g, ix - 2, iy - 2, 4, 4, '#2a1712');
     }
+    const hasSyn = !!(c.syn && c.syn.length);
+    const readySyn = hasSyn && c.syn.some(function (h) { return h.ready; });
+    // badge nell'angolo in alto a destra: sinergia pronta oppure livello gia posseduto
+    let badge = null;
+    if (readySyn) badge = { txt: T('Sinergia') + '!', bg: '#2f6a2e', fg: '#f2f7e4', edge: '#1f4a1e' };
+    else if (c.type === 'upgrade' && (c.owned || 0) > 0) badge = { txt: T('Liv.') + ' ' + c.level, bg: '#e2cfa6', fg: '#5a3a1c', edge: '#b89a68' };
+    if (badge) {
+      const bw = uiMeasure(badge.txt, 9, 600) + 12;
+      const bx = x + w - 7 - bw, by = y + 25;
+      ART.rect(g, bx, by, bw, 13, badge.edge);
+      ART.rect(g, bx + 1, by + 1, bw - 2, 11, badge.bg);
+      ART.uiText(g, badge.txt, bx + bw / 2, by + 3, badge.fg, { align: 'center', size: 9, weight: 600 });
+    }
     // nome (fino a due righe)
     const nlines = uiWrap(sentence(c.name), w - 16, 13, 700);
     const shownNames = nlines.slice(0, 2);
@@ -1167,18 +1208,54 @@ function drawLoot(g, t) {
     const divY = nameY + (shownNames.length - 1) * 16 + 18;
     ART.rect(g, x + 14, divY, w - 28, 1, '#b89a68');
     ART.diamond(g, ix, divY, 2, '#8e1f22');
+    let curY;
+    let statRows = 0;
+    // arma: targhette con i dati (danno, colpi, traforo o riserva), su una o due righe
+    if (c.type === 'weapon' && DATA.WEAPONS[c.id]) {
+      const wd = DATA.WEAPONS[c.id];
+      const chips = [];
+      chips.push(T('Danno') + ' ' + (wd.dmg || 1) + ((wd.pellets || 1) > 1 ? '×' + wd.pellets : ''));
+      chips.push(T('Colpi') + ' ' + (wd.mag || 1));
+      if (wd.pierce > 0) chips.push(T('Traforo') + ' ' + wd.pierce);
+      else chips.push(T('Riserva') + ' ' + (wd.reserveMax || 0));
+      const gap = 4, chH = 14, maxW = w - 10;
+      const rows = [];
+      let row = [], rw = 0;
+      for (let k = 0; k < chips.length; k++) {
+        const cwid = uiMeasure(chips[k], 9, 600) + 8;
+        if (row.length && rw + gap + cwid > maxW) { rows.push({ items: row, w: rw }); row = []; rw = 0; }
+        rw += (row.length ? gap : 0) + cwid;
+        row.push({ txt: chips[k], w: cwid });
+      }
+      if (row.length) rows.push({ items: row, w: rw });
+      statRows = rows.length;
+      let cy0 = divY + 7;
+      for (let ri = 0; ri < rows.length; ri++) {
+        let cx0 = Math.round(ix - rows[ri].w / 2);
+        for (let k = 0; k < rows[ri].items.length; k++) {
+          const ch = rows[ri].items[k];
+          ART.rect(g, cx0, cy0, ch.w, chH, '#d9c296');
+          ART.rect(g, cx0, cy0, ch.w, 1, '#f7ead0');
+          ART.rect(g, cx0, cy0 + chH - 1, ch.w, 1, '#b89a68');
+          ART.uiText(g, ch.txt, cx0 + ch.w / 2, cy0 + 3, '#4a2e1a', { align: 'center', size: 9, weight: 600 });
+          cx0 += ch.w + gap;
+        }
+        cy0 += chH + 3;
+      }
+      curY = cy0 + 2;
+    } else {
+      curY = divY + 7;
+    }
     // descrizione
-    const hasSyn = !!(c.syn && c.syn.length);
-    const maxDl = hasSyn ? 3 : 5;
+    const maxDl = hasSyn ? 3 : (c.type === 'weapon' ? (statRows > 1 ? 3 : 4) : 5);
     let dl = uiWrap(sentence(c.desc), w - 22, 10, 500);
     if (dl.length > maxDl) {
       const rest = dl.slice(maxDl - 1).join(' ');
       dl = dl.slice(0, maxDl - 1);
       dl.push(uiTruncate(rest, w - 22, 10, 500));
     }
-    const descY = divY + 7;
-    for (let k = 0; k < dl.length; k++) ART.uiText(g, dl[k], ix, descY + k * 10, '#3a2214', { align: 'center', size: 10 });
-    let curY = descY + dl.length * 10;
+    for (let k = 0; k < dl.length; k++) ART.uiText(g, dl[k], ix, curY + k * 10, '#3a2214', { align: 'center', size: 10 });
+    curY += dl.length * 10;
     // sinergie
     if (hasSyn) {
       let sy = curY + 4;
@@ -1187,11 +1264,11 @@ function drawLoot(g, t) {
       for (let k = 0; k < c.syn.length && k < 2; k++) {
         const hint = c.syn[k];
         const hName = sentence(hint.name), other = sentence(hint.otherName);
-        const txt = hint.ready ? 'Sinergia pronta: ' + hName : 'Con ' + other + ': ' + hName;
-        const hlines = uiWrap(txt, w - (hint.ready ? 28 : 20), 10, 500).slice(0, 2);
+        const txt = hint.ready ? T('Sinergia pronta:') + ' ' + hName : T('Con') + ' ' + other + ': ' + hName;
+        const hlines = uiWrap(txt, w - 24, 10, 500).slice(0, 2);
         for (let j = 0; j < hlines.length; j++) {
           if (sy + 9 > y + h - 7) break;
-          if (hint.ready && j === 0) ART.star(g, x + 14, sy + 3, 3, '#b07a20');
+          if (hint.ready && j === 0) ART.star(g, x + 13, sy + 3, 3, '#b07a20');
           ART.uiText(g, hlines[j], ix + (hint.ready ? 4 : 0), sy, hint.ready ? '#2f6a2e' : '#6a4a2a', { align: 'center', size: 10 });
           sy += 9;
         }
@@ -1267,7 +1344,8 @@ function drawPause(g) {
     ART.rect(g, 72, row.y, 200, 28, selected ? '#3d3021' : '#211914');
     ART.rect(g, 72, row.y, selected ? 3 : 1, 28, selected ? '#e2b85f' : '#56412c');
     ART.rect(g, 72, row.y + 27, 200, 1, '#30231a');
-    ART.uiText(g, row.label, 86, row.y + 7, selected ? '#fff0cd' : '#d3c0a0', { size: 13, weight: selected ? 700 : 500 });
+    const lw = uiMeasure(row.label, 13, selected ? 700 : 500);
+    ART.uiText(g, row.label, 86, row.y + (lw > 164 ? 6 : 7), selected ? '#fff0cd' : '#d3c0a0', { size: lw > 164 ? 11 : 13, weight: selected ? 700 : 500 });
     if (selected) ART.uiText(g, '›', 257, row.y + 3, '#e2b85f', { size: 19, weight: 600, align: 'center' });
   }
   const volSelected = pauseMenu.sel === 2 || pauseMenu.hover === 'voldown' || pauseMenu.hover === 'volume' || pauseMenu.hover === 'volup';
@@ -1277,7 +1355,7 @@ function drawPause(g) {
   ART.uiText(g, '−', 86, 154, '#ead8b8', { align: 'center', size: 16, weight: 600 });
   ART.rect(g, 100, 150, 144, 28, '#211914');
   ART.rect(g, 100, 150, 144, 1, edge);
-  ART.uiText(g, G.muted ? 'Audio disattivato' : 'Audio  ' + Math.round(G.volVal * 100) + '%', cx, 153, '#e7d4b1', { align: 'center', size: 11, weight: 600 });
+  ART.uiText(g, G.muted ? 'Audio disattivato' : T('Audio') + '  ' + Math.round(G.volVal * 100) + '%', cx, 153, '#e7d4b1', { align: 'center', size: 11, weight: 600 });
   ART.rect(g, 110, 169, 124, 3, '#493522');
   if (!G.muted) ART.rect(g, 110, 169, Math.round(124 * G.volVal), 3, '#d2a74e');
   ART.rect(g, 244, 150, 28, 28, pauseMenu.hover === 'volup' ? '#55402a' : '#211914');

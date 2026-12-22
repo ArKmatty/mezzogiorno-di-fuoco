@@ -37,7 +37,7 @@ function loadGame(storage) {
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { warn: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat'].forEach(function (n) {
+  ['i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -110,6 +110,27 @@ test('salvataggio valido: viene riletto senza copie', function () {
   const g = loadGame({ mdf_save_v3: '{"credits":500}' });
   assert.strictEqual(g.run('SAVE.credits'), 500);
   assert.ok(!('mdf_save_v3_corrotto' in g.store));
+});
+
+test('nuovi potenziamenti: Rimbalzo, Ultimo colpo, Tuffo', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle();');
+  // Rimbalzo: il colpo parte con un rimbalzo e si riflette sul muro
+  g.run('G.player.ups.rimbalzo = 1; G.player.wep.primary.mag = 6; G.player.wep.primary.reloading = false; G.player.fireCD = 0; G.pb.length = 0; tryFire(G.player);');
+  assert.strictEqual(g.run('G.pb[G.pb.length - 1].bounce'), 1, 'il colpo non ha il rimbalzo');
+  assert.strictEqual(g.run('(function () { const b = { x: A.x0 + 1, y: 200, px: A.x0 + 1, py: 200, vx: -300, vy: 0, r: 3, bounce: 1, life: 1, ang: Math.PI, hit: [], hitProps: [] }; const hit = bounceWall(b); return hit && b.vx > 0 && b.bounce === 0; })()'), true, 'il proiettile non si riflette sul muro');
+  // Tuffo: senza il potenziamento non si spara in capriola, con Tuffo sì
+  g.run('G.player.rollT = 0.2; G.player.fireCD = 0; G.pb.length = 0; G.player.wep.primary.mag = 6; G.player.wep.primary.reloading = false; tryFire(G.player);');
+  assert.strictEqual(g.run('G.pb.length'), 0, 'senza Tuffo non si spara in capriola');
+  g.run('G.player.ups.tuffo = 1; G.player.fireCD = 0; G.pb.length = 0; tryFire(G.player);');
+  assert.strictEqual(g.run('G.pb.length'), 1, 'Tuffo permette il colpo in capriola');
+  // Ultimo colpo: ultimo proiettile del tamburo con danno e traforo in più
+  const base = g.run('({ dmg: DATA.WEAPONS.revolver.dmg, pierce: DATA.WEAPONS.revolver.pierce || 0 })');
+  const res = g.run('(function () { const p = G.player; p.rollT = 0; p.ups.ultimo = 1; p.wep.primary.mag = 1; p.wep.primary.reloading = false; p.fireCD = 0; G.pb.length = 0; tryFire(p); const b = G.pb[G.pb.length - 1]; return { dmg: b.dmg, pierce: b.pierce, kind: b.kind }; })()');
+  assert.strictEqual(res.dmg, base.dmg + 2, 'Ultimo colpo: danno errato');
+  assert.strictEqual(res.pierce, base.pierce + 3, 'Ultimo colpo: traforo errato');
+  assert.strictEqual(res.kind, 'heavy', 'Ultimo colpo: proiettile non pesante');
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
