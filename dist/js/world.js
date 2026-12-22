@@ -816,7 +816,7 @@ function enterSecretRoom() {
   if (!room) {
     const theme = nextTheme();
     // nelle stanze segrete dei piani 2-3 si nasconde il boss segreto, finche non viene sconfitto
-    const sb = (floor >= 2 && !SAVE.secretBoss) ? DATA.BOSSES.cuervo : null;
+    const sb = (floor >= 2 && floor <= 3 && !SAVE.secretBoss) ? DATA.BOSSES.cuervo : null;
     room = buildRoom({ floor: floor, node: origin, theme: theme, shapeId: 'open', kind: 'secret', count: sb ? 0 : 2, chest: false, secret: false, bossId: sb ? 'cuervo' : null, north: false });
     if (!room) room = buildRoom({ floor: floor, node: origin, theme: theme, shapeId: 'open', kind: 'secret', count: 0, chest: false, secret: false, north: false });
     room.defs = { sb: sb };

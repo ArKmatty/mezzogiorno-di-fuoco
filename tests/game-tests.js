@@ -255,5 +255,32 @@ test('interfaccia: menu, pausa, tasti, bottega e bottino si disegnano', function
   assert.strictEqual(g.run('G.state'), 'playing', 'il bottino non si salta col tasto S');
 });
 
+test('bacheca trofei: i quattro boss e il segreto', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
+  g.run('SAVE.bossKills = ["jefe", "toro", "reverendo", "verdugo"];');
+  const lines = g.run('trophyLines()');
+  assert.strictEqual(lines.length, 6, 'la bacheca deve elencare 4 boss, il segreto e un suggerimento');
+  ['El Jefe', 'El Toro', 'Il Reverendo', 'El Verdugo', 'El Cuervo (segreto)'].forEach(function (n) {
+    assert.ok(lines.some(function (l) { return l.indexOf(n) >= 0; }), 'la bacheca non elenca ' + n);
+  });
+  assert.ok(lines.every(function (l) { return l.indexOf('ancora in piedi') < 0; }), 'un boss battuto risulta ancora in piedi');
+  g.run('I18N.setLang("en");');
+  const en = g.run('trophyLines()');
+  assert.ok(en.some(function (l) { return l.indexOf('The Reverend') >= 0; }), 'Il Reverendo non viene tradotto');
+  assert.ok(en.some(function (l) { return l.indexOf('El Cuervo (secret)') >= 0; }), 'El Cuervo non viene tradotto');
+  g.run('I18N.setLang("it");');
+});
+
+test('boss segreto: nei piani 2 e 3, non nel quarto', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('toMenu(); startRun(); warp(2, "combat", { secret: true }); settle(); breakCrack(); settle();');
+  assert.strictEqual(g.run('G.room.defs.sb && G.room.defs.sb.id'), 'cuervo', 'El Cuervo manca nella stanza segreta del piano 2');
+  g.run('warp(4, "combat", { secret: true }); settle(); breakCrack(); settle();');
+  assert.strictEqual(g.run('G.room.defs.sb'), null, 'El Cuervo compare nella stanza segreta del piano 4');
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');

@@ -1,10 +1,13 @@
 'use strict';
 /* Test automatici leggeri, senza dipendenze: node tests/run-tests.js
-   Coprono i moduli puri: data.js, floorgen.js, contracts.js. */
+   Coprono i moduli puri: data.js, floorgen.js, contracts.js, i18n.js. */
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const DATA = require('../js/data.js');
 const FloorGen = require('../js/floorgen.js');
 const Contracts = require('../js/contracts.js');
+const I18N = require('../js/i18n.js');
 
 let passed = 0;
 function test(name, fn) {
@@ -260,6 +263,42 @@ test('sfide armi: soglie e stato', function () {
   });
   assert.strictEqual(Contracts.challenge('inesistente', {}), null);
   function emptyCounters() { return { kills: 0, eliteKills: 0, chests: 0, dodges: 0, dodgeKills: 0, bossKills: 0 }; }
+});
+
+console.log('I18N');
+test('dizionario EN: nessuna chiave duplicata', function () {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8');
+  const body = src.slice(src.indexOf('const EN = {'), src.indexOf('const HTML_IT ='));
+  const re = /^[ \t]*(['"])((?:\\.|(?!\1)[^\n])*)\1[ \t]*:/gm;
+  const seen = {};
+  let m;
+  const dups = [];
+  while ((m = re.exec(body))) {
+    const k = m[2].replace(/\\(['"])/g, '$1');
+    if (seen[k]) dups.push(k + ' (righe ' + seen[k] + ' e ' + (body.slice(0, m.index).split('\n').length) + ')');
+    else seen[k] = body.slice(0, m.index).split('\n').length;
+  }
+  assert.deepStrictEqual(dups, [], 'chiavi doppie nel dizionario EN');
+});
+test('dizionario EN: testi corretti dopo le correzioni', function () {
+  const EN = I18N.EN;
+  assert.strictEqual(EN['ORA È NEL TUO POOL PER SEMPRE'], 'NOW IN YOUR POOL FOREVER');
+  assert.strictEqual(EN["Serve un'arma secondaria"], 'Needs a secondary weapon');
+  assert.strictEqual(EN['CANC'], 'DEL');
+  assert.strictEqual(EN['Su / giù: scegli   ·   A / D: modifica'], 'Up / down: choose   ·   A / D: change');
+  assert.strictEqual(EN['Il Reverendo'], 'The Reverend');
+  assert.strictEqual(EN['Traforo'], 'Piercing');
+  assert.strictEqual(EN["Sconfiggi un boss per ogni coppa. Le coppe dei primi tre boss valgono un'arma nuova."], 'Defeat a boss for each cup. The cups of the first three bosses are worth a new weapon.');
+  assert.strictEqual(EN['vive nelle stanze segrete dei piani 2 e 3.'], 'lives in the secret rooms of floors 2 and 3.');
+});
+test('tr e fmt: l\'inglese traduce, l\'italiano resta tale', function () {
+  I18N.setLang('en');
+  assert.strictEqual(I18N.tr('Pausa'), 'Pause');
+  assert.strictEqual(I18N.tr('Testo fuori dal dizionario'), 'Testo fuori dal dizionario');
+  assert.strictEqual(I18N.fmt('Hai messo a terra {n} boss. Gli altri ti aspettano con un\'arma in più.', { n: 3 }), 'Bosses defeated: 3. The others wait with a new weapon.');
+  I18N.setLang('it');
+  assert.strictEqual(I18N.tr('Pausa'), 'Pausa');
+  assert.strictEqual(I18N.fmt('Hai messo a terra {n} boss. Gli altri ti aspettano con un\'arma in più.', { n: 2 }), 'Hai messo a terra 2 boss. Gli altri ti aspettano con un\'arma in più.');
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');

@@ -1503,7 +1503,7 @@ function keyLabel(action) {
     Enter: 'INVIO', Tab: 'TAB', Backspace: 'CANC', ControlLeft: 'CTRL', ControlRight: 'CTRL', AltLeft: 'ALT', AltRight: 'ALT',
     Semicolon: ';', Quote: '\'', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=',
   };
-  return names[c] || c;
+  return T(names[c] || c);
 }
 function keysRects() {
   const out = [];
