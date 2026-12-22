@@ -6,8 +6,8 @@
 // ============================================================
 //  COLLISIONI E VISIBILITA
 // ============================================================
-function pushOutCircleRect(ent, r, c) {
-  const nx = clamp(ent.x, c.x, c.x + c.w), ny = clamp(ent.y, c.y, c.y + c.h);
+function pushOutCircleRectXY(ent, r, cx, cy, cw, ch) {
+  const nx = clamp(ent.x, cx, cx + cw), ny = clamp(ent.y, cy, cy + ch);
   const dx = ent.x - nx, dy = ent.y - ny;
   const d2 = dx * dx + dy * dy;
   if (d2 >= r * r) return;
@@ -15,20 +15,22 @@ function pushOutCircleRect(ent, r, c) {
     const d = Math.sqrt(d2);
     ent.x += dx / d * (r - d); ent.y += dy / d * (r - d);
   } else {
-    const l = ent.x - c.x, rr = c.x + c.w - ent.x, t = ent.y - c.y, b = c.y + c.h - ent.y;
+    const l = ent.x - cx, rr = cx + cw - ent.x, t = ent.y - cy, b = cy + ch - ent.y;
     const m = Math.min(l, rr, t, b);
-    if (m === l) ent.x = c.x - r; else if (m === rr) ent.x = c.x + c.w + r;
-    else if (m === t) ent.y = c.y - r; else ent.y = c.y + c.h + r;
+    if (m === l) ent.x = cx - r; else if (m === rr) ent.x = cx + cw + r;
+    else if (m === t) ent.y = cy - r; else ent.y = cy + ch + r;
   }
 }
-function pushOutCircleCircle(ent, r, c) {
-  let dx = ent.x - c.x, dy = ent.y - c.y;
-  const rr = r + c.r, d2 = dx * dx + dy * dy;
+function pushOutCircleRect(ent, r, c) { pushOutCircleRectXY(ent, r, c.x, c.y, c.w, c.h); }
+function pushOutCircleCircleXY(ent, r, cx, cy, cr) {
+  let dx = ent.x - cx, dy = ent.y - cy;
+  const rr = r + cr, d2 = dx * dx + dy * dy;
   if (d2 >= rr * rr) return;
   let d = Math.sqrt(d2);
   if (d < 0.001) { dx = 1; dy = 0; d = 1; }
   ent.x += dx / d * (rr - d); ent.y += dy / d * (rr - d);
 }
+function pushOutCircleCircle(ent, r, c) { pushOutCircleCircleXY(ent, r, c.x, c.y, c.r); }
 function collide(ent, r) {
   const room = G.room; if (!room) return;
   for (let it = 0; it < 2; it++) {
@@ -52,8 +54,8 @@ function collide(ent, r) {
         moveDynBy(pr, dx / d * step, dy / d * step);
       }
     }
-    if (pr.rectMode) pushOutCircleRect(ent, r, { x: pr.x, y: pr.y, w: pr.w, h: pr.h });
-    else pushOutCircleCircle(ent, r, { x: pr.x, y: pr.y, r: pr.r });
+    if (pr.rectMode) pushOutCircleRectXY(ent, r, pr.x, pr.y, pr.w, pr.h);
+    else pushOutCircleCircleXY(ent, r, pr.x, pr.y, pr.r);
   }
   ent.x = clamp(ent.x, A.x0 + r, A.x1 - r);
   ent.y = clamp(ent.y, A.y0 + r, A.y1 - r);
@@ -78,16 +80,19 @@ function hitCollider(x, y, r) {
   }
   return false;
 }
-function segRect(x0, y0, x1, y1, r) {
+function segRect(x0, y0, x1, y1, rx, ry, rw, rh) {
+  if (typeof rx === 'object') { const r = rx; rw = r.w; rh = r.h; ry = r.y; rx = r.x; }
   const dx = x1 - x0, dy = y1 - y0;
   let tmin = 0, tmax = 1;
-  const p = [-dx, dx, -dy, dy];
-  const q = [x0 - r.x, r.x + r.w - x0, y0 - r.y, r.y + r.h - y0];
+  const p0 = -dx, p1 = dx, p2 = -dy, p3 = dy;
+  const q0 = x0 - rx, q1 = rx + rw - x0, q2 = y0 - ry, q3 = ry + rh - y0;
   for (let i = 0; i < 4; i++) {
-    if (p[i] === 0) { if (q[i] < 0) return false; }
+    const pp = i === 0 ? p0 : i === 1 ? p1 : i === 2 ? p2 : p3;
+    const qq = i === 0 ? q0 : i === 1 ? q1 : i === 2 ? q2 : q3;
+    if (pp === 0) { if (qq < 0) return false; }
     else {
-      const t = q[i] / p[i];
-      if (p[i] < 0) { if (t > tmax) return false; if (t > tmin) tmin = t; }
+      const t = qq / pp;
+      if (pp < 0) { if (t > tmax) return false; if (t > tmin) tmin = t; }
       else { if (t < tmin) return false; if (t < tmax) tmax = t; }
     }
   }

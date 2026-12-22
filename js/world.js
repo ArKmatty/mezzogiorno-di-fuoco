@@ -340,14 +340,14 @@ function losClear(room, x0, y0, x1, y1) {
   const vs = room.visStatic || [];
   for (let k = 0; k < vs.length; k++) {
     const c = vs[k];
-    if (segRect(x0, y0, x1, y1, { x: c.x - 1, y: c.y - 1, w: c.w + 2, h: c.h + 2 })) return false;
+    if (segRect(x0, y0, x1, y1, c.x - 1, c.y - 1, c.w + 2, c.h + 2)) return false;
   }
   const dyn = room.dyn;
   for (let k = 0; k < dyn.length; k++) {
     const pr = dyn[k];
     if (pr.state === 'broken' || !pr.tall) continue;
     if (pr.rectMode) {
-      if (segRect(x0, y0, x1, y1, { x: pr.x - 1, y: pr.y - 1, w: pr.w + 2, h: pr.h + 2 })) return false;
+      if (segRect(x0, y0, x1, y1, pr.x - 1, pr.y - 1, pr.w + 2, pr.h + 2)) return false;
     } else if (segCircle(x0, y0, x1, y1, pr.x, pr.y, pr.r + 1)) return false;
   }
   return true;
@@ -359,7 +359,7 @@ function dynCoverBlocks(room, x, y, px, py) {
   for (let i = 0; i < room.dyn.length; i++) {
     const pr = room.dyn[i];
     if (pr.state === 'broken' || !pr.big || !pr.blocks) continue;
-    if (pr.rectMode) { if (segRect(ax, ay, bx, by, { x: pr.x, y: pr.y, w: pr.w, h: pr.h })) return true; }
+    if (pr.rectMode) { if (segRect(ax, ay, bx, by, pr.x, pr.y, pr.w, pr.h)) return true; }
     else if (segCircle(ax, ay, bx, by, pr.x, pr.y, pr.r)) return true;
   }
   return false;

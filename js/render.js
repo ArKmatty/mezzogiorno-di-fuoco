@@ -100,6 +100,7 @@ function drawDynProp(g, pr, t) {
   const isRect = pr.rectMode;
   const cx = isRect ? pr.x + pr.w / 2 : pr.x;
   const cy = isRect ? pr.y + pr.h / 2 : pr.y;
+  if (cx < view.x - 90 || cx > view.x + W + 90 || cy < view.y - 90 || cy > view.y + H + 90) return;
   const hw = pr.wob > 0 ? Math.sin(pr.t * 42) * pr.wob * 1.4 : 0;
   const hv = pr.wob > 0 ? Math.cos(pr.t * 38) * pr.wob * 0.8 : 0;
   let rot = 0;
@@ -216,6 +217,8 @@ function drawChest(g, c, t) {
     ART.rect(g, x - 10, by + 2, 1, 3, 'rgba(255,255,255,0.4)');
   }
 }
+const PICKUP_HEART = ['.oo...oo.', 'oXXo.oXXo', 'oXggXoXXo', 'oXgXXXXXo', '.oXXXXXo.', '..oXddo..', '...odo...', '....o....'];
+const PICKUP_HEART_LEG = { o: '#1a0c0a', X: '#e23a30', g: '#ffb09a', d: '#a8201f' };
 function drawPickups(g, t) {
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
@@ -223,16 +226,14 @@ function drawPickups(g, t) {
     ART.ell(g, pk.x + 1, pk.y + 3, 7, 3, 'rgba(0,0,0,0.26)');
     const y = Math.round(pk.y - 6 - pk.h + bob), x = Math.round(pk.x);
     if (pk.kind === 'heart') {
-      const HEART = ['.oo...oo.', 'oXXo.oXXo', 'oXggXoXXo', 'oXgXXXXXo', '.oXXXXXo.', '..oXddo..', '...odo...', '....o....'];
-      const leg = { o: '#1a0c0a', X: '#e23a30', g: '#ffb09a', d: '#a8201f' };
       g.save(); g.globalAlpha = 0.26 + 0.12 * Math.sin(t * 5 + pk.t);
       ART.ell(g, x, y + 1, 13, 12, '#ff6a6a');
       g.restore();
-      for (let ry = 0; ry < HEART.length; ry++) {
-        const row = HEART[ry];
+      for (let ry = 0; ry < PICKUP_HEART.length; ry++) {
+        const row = PICKUP_HEART[ry];
         for (let rx = 0; rx < row.length; rx++) {
           const ch = row[rx];
-          if (leg[ch]) ART.rect(g, x - 4 + rx, y - 4 + ry, 1, 1, leg[ch]);
+          if (PICKUP_HEART_LEG[ch]) ART.rect(g, x - 4 + rx, y - 4 + ry, 1, 1, PICKUP_HEART_LEG[ch]);
         }
       }
       if (pk.state === 'rest') ART.rect(g, x + 7, y - 9 + Math.round(Math.sin(t * 5 + pk.t) * 1.5), 1, 1, '#ffd0d0');
@@ -359,29 +360,55 @@ function drawAim(g, t) {
   g.restore();
 }
 
+// sprite dell'ombra della capriola: si disegna una volta per direzione e si riusa per tutte le scie
+const ghostSpriteCache = {};
+function ghostSprite(aim) {
+  const key = aim.toFixed(3);
+  let e = ghostSpriteCache[key];
+  if (e) return e;
+  const k = HERO_S * ART.RS;
+  const size = Math.ceil(SPR.S * k / 2) * 2;
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const og = c.getContext('2d');
+  og.imageSmoothingEnabled = false;
+  og.setTransform(k, 0, 0, k, size / 2, size / 2);
+  const prev = ART.setSnap(k);
+  try {
+    ART.drawGunslinger(og, { aim: aim, moving: false, moveAng: aim, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: 0 }, ART.GHOST_PAL);
+  } finally { ART.setSnap(prev); }
+  e = { c: c, d: size / ART.RS };
+  const keys = Object.keys(ghostSpriteCache);
+  if (keys.length >= 24) for (let i = 0; i < keys.length; i++) delete ghostSpriteCache[keys[i]];
+  ghostSpriteCache[key] = e;
+  return e;
+}
 function drawGroundFx(g, t) {
   for (let i = 0; i < G.casings.length; i++) {
     const c = G.casings[i];
-    g.save();
-    g.globalAlpha = clamp(c.life, 0, 1);
     const x = Math.round(c.x), y = Math.round(c.y - c.h);
-    if (c.landed) { ART.rect(g, x - 1, y, 4, 2, '#3a2408'); ART.rect(g, x, y, 2, 1, '#e8b43a'); }
-    else { g.translate(x, y); g.rotate(c.ang); ART.rect(g, -3, -2, 6, 4, '#3a2408'); ART.rect(g, -2, -1, 4, 2, '#d49a2a'); ART.rect(g, -1, -1, 2, 1, '#f8e690'); }
-    g.restore();
+    if (c.landed) {
+      g.globalAlpha = clamp(c.life, 0, 1);
+      ART.rect(g, x - 1, y, 4, 2, '#3a2408'); ART.rect(g, x, y, 2, 1, '#e8b43a');
+    } else {
+      g.save();
+      g.globalAlpha = clamp(c.life, 0, 1);
+      g.translate(x, y); g.rotate(c.ang); ART.rect(g, -3, -2, 6, 4, '#3a2408'); ART.rect(g, -2, -1, 4, 2, '#d49a2a'); ART.rect(g, -1, -1, 2, 1, '#f8e690');
+      g.restore();
+    }
   }
+  g.globalAlpha = 1;
   for (let i = 0; i < G.air.length; i++) {
     const q = G.air[i];
     const a = clamp(q.life / q.max, 0, 1);
     if (q.kind === 'leaf') {
-      g.save(); g.globalAlpha = Math.min(0.85, a * 1.5);
+      g.globalAlpha = Math.min(0.85, a * 1.5);
       ART.rect(g, Math.round(q.x), Math.round(q.y), Math.round(q.r), Math.round(q.r * 0.8), q.col);
-      g.restore();
     } else {
-      g.save(); g.globalAlpha = 0.22 * Math.sin(a * Math.PI);
+      g.globalAlpha = 0.22 * Math.sin(a * Math.PI);
       ART.rect(g, Math.round(q.x - q.len / 2), Math.round(q.y), Math.round(q.len), 1, 'rgb(' + q.col + ')');
-      g.restore();
     }
   }
+  g.globalAlpha = 1;
   for (let i = 0; i < G.ghosts.length; i++) {
     const gh = G.ghosts[i];
     g.save();
@@ -393,7 +420,8 @@ function drawGroundFx(g, t) {
       g.scale(0.74, 1.06);
       g.rotate(-gh.moveAng);
     }
-    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: gh.roll ? gh.moveAng : gh.aim, moving: !gh.roll, moveAng: gh.moveAng, walk: gh.walk, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, ART.GHOST_PAL); });
+    const gs = ghostSprite(gh.roll ? gh.moveAng : gh.aim);
+    g.drawImage(gs.c, -gs.d / 2, -gs.d / 2, gs.d, gs.d);
     g.restore();
   }
 }
@@ -513,6 +541,8 @@ function drawChamberPips(g, t) {
 
 function drawEntity(g, e, t) {
   const x = Math.round(e.x), y = Math.round(e.y);
+  // fuori camera: niente disegno (le stanze grandi scorrono con la camera)
+  if (x < view.x - 64 || x > view.x + W + 64 || y < view.y - 64 || y > view.y + H + 64) return;
   if (e.dead) {
     const dt0 = e.deadT || 0;
     const k = clamp(1 - (dt0 - 0.42) / 0.43, 0, 1);
@@ -799,27 +829,24 @@ function drawParticles(g, t) {
   for (let i = 0; i < G.parts.length; i++) {
     const q = G.parts[i];
     if (q.kind === 'spark') {
-      g.save(); g.globalAlpha = clamp(q.life / q.max, 0, 1);
+      g.globalAlpha = clamp(q.life / q.max, 0, 1);
       const s = q.size || 1;
       ART.rect(g, q.x, q.y, s + 1, s + 1, q.col);
-      g.restore();
     } else if (q.kind === 'ring') {
       const k = clamp(q.life / q.max, 0, 1);
-      g.save(); g.globalAlpha = Math.min(1, k * (q.alpha || 0.5) * 1.3);
+      g.globalAlpha = Math.min(1, k * (q.alpha || 0.5) * 1.3);
       g.strokeStyle = 'rgb(' + q.col + ')'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(q.x, q.y, Math.max(1, q.r), 0, TAU); g.stroke();
-      g.restore();
     } else {
       const k = clamp(q.life / q.max, 0, 1);
-      g.save(); g.globalAlpha = Math.min(1, k * (q.alpha || 0.4) * 1.6);
+      g.globalAlpha = Math.min(1, k * (q.alpha || 0.4) * 1.6);
       ART.ell(g, q.x, q.y, q.r, q.r * 0.85, 'rgb(' + q.col + ')');
-      g.restore();
     }
   }
+  g.globalAlpha = 1;
   for (let i = 0; i < G.booms.length; i++) {
     const b = G.booms[i];
     const k = clamp(b.life / b.max, 0, 1);
-    g.save();
     g.globalAlpha = 0.55 * k;
     ART.ell(g, b.x, b.y, b.r * (1.05 - 0.25 * k), b.r * 0.85 * (1.05 - 0.25 * k), '#ffd24a');
     ART.ell(g, b.x, b.y, b.r * (0.9 - 0.25 * k), b.r * 0.72 * (0.9 - 0.25 * k), '#e8761e');
@@ -828,8 +855,8 @@ function drawParticles(g, t) {
     g.globalAlpha = 0.45 * k;
     g.strokeStyle = '#e8761e'; g.lineWidth = 2;
     g.beginPath(); g.arc(b.x, b.y, b.r * (1.2 - 0.2 * k), 0, TAU); g.stroke();
-    g.restore();
   }
+  g.globalAlpha = 1;
 }
 function drawTexts(g) {
   for (let i = 0; i < G.texts.length; i++) {
@@ -854,8 +881,29 @@ function drawInteractPrompt(g, t) {
 // ------------------------------------------------------------
 //  VISIBILITÀ: nebbia di guerra e nemici nascosti
 // ------------------------------------------------------------
-const fogC = document.createElement('canvas'); fogC.width = W * ART.RS; fogC.height = H * ART.RS;
-const fogCtx = fogC.getContext('2d');
+// sprite della nebbia: il gradiente si crea una volta per raggio, poi si copia soltanto
+const fogSprCache = {};
+function fogSprite(R) {
+  const key = Math.round(R);
+  let c = fogSprCache[key];
+  if (c) return c;
+  const S = 512;
+  c = document.createElement('canvas'); c.width = S; c.height = S;
+  const x = c.getContext('2d');
+  const h = S / 2;
+  const gr = x.createRadialGradient(h, h, 0, h, h, h);
+  const p0 = Math.min(0.37, 26 / R);
+  gr.addColorStop(0, 'rgba(10,6,18,0)');
+  gr.addColorStop(p0, 'rgba(10,6,18,0)');
+  gr.addColorStop(0.38, 'rgba(10,6,18,0.07)');
+  gr.addColorStop(0.58, 'rgba(10,6,18,0.24)');
+  gr.addColorStop(0.76, 'rgba(10,6,18,0.48)');
+  gr.addColorStop(0.90, 'rgba(10,6,18,0.68)');
+  gr.addColorStop(1, 'rgba(10,6,18,0.78)');
+  x.fillStyle = gr; x.fillRect(0, 0, S, S);
+  fogSprCache[key] = c;
+  return c;
+}
 // buio morbido: una vignettatura che sfuma dal giocatore verso l'esterno.
 // Nessun raggio, nessuna ombra netta: gli ostacoli non bloccano la vista.
 const CAVALLO_PAL = { out: '#100c0c', hide: '#4a3020', hideHi: '#6e4a30', hideDk: '#2e1c12', mane: '#1c1410', hoof: '#1a1410', ear: '#6e4a30', eye: '#ffd24a' };
@@ -925,53 +973,69 @@ function drawStrikes(g, t) {
     g.restore();
   }
 }
-// luci calde della stanza: lanterne, finestre, eroe, forzieri, fuochi
 const lightC = document.createElement('canvas'); lightC.width = W * ART.RS; lightC.height = H * ART.RS;
 const lightCtx = lightC.getContext('2d');
+function makeRadialSprite(size, stops) {
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const x = c.getContext('2d');
+  const h = size / 2;
+  const gr = x.createRadialGradient(h, h, 0, h, h, h);
+  for (let i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+  x.fillStyle = gr; x.fillRect(0, 0, size, size);
+  return c;
+}
+// maschera di luce (buco nel velo scuro) e alone caldo (luce additiva): creati una volta sola
+const lightMask = makeRadialSprite(160, [[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,0.6)'], [1, 'rgba(255,255,255,0)']]);
+const lightGlow = makeRadialSprite(160, [[0, 'rgba(255,176,84,1)'], [0.5, 'rgba(255,140,60,0.412)'], [1, 'rgba(255,120,40,0)']]);
+const lightBuf = [];
+let lightN = 0;
+function pushLight(x, y, r, a) {
+  const L = lightBuf[lightN];
+  if (L) { L.x = x; L.y = y; L.r = r; L.a = a; } else lightBuf[lightN] = { x: x, y: y, r: r, a: a };
+  lightN++;
+}
 function drawLighting(g, t) {
   const room = G.room, p = G.player; if (!room || !p) return;
   const cx = view.x, cy = view.y;
   const rw = room.w || W;
-  const lights = [];
+  lightN = 0;
   if (room.north !== false) {
     const mx = Math.round(rw / 2);
-    lights.push({ x: mx - 48, y: 26, r: 132, a: 0.95 });
-    lights.push({ x: mx + 48, y: 26, r: 132, a: 0.95 });
-    lights.push({ x: mx - 102, y: 24, r: 86, a: 0.8 });
-    lights.push({ x: mx + 102, y: 24, r: 86, a: 0.8 });
+    pushLight(mx - 48, 26, 132, 0.95);
+    pushLight(mx + 48, 26, 132, 0.95);
+    pushLight(mx - 102, 24, 86, 0.8);
+    pushLight(mx + 102, 24, 86, 0.8);
   }
-  lights.push({ x: p.x, y: p.y - 6, r: 152, a: 0.95 });
-  for (let i = 0; i < G.chests.length; i++) { const c = G.chests[i]; lights.push({ x: c.x, y: c.y - 4, r: c.open ? 34 : 52, a: c.open ? 0.4 : 0.62 }); }
-  for (let i = 0; i < G.fires.length; i++) { const f = G.fires[i]; lights.push({ x: f.x, y: f.y, r: f.r * 3.4, a: 0.75 }); }
-  if (G.boss && !G.boss.dead) lights.push({ x: G.boss.x, y: G.boss.y, r: 74, a: 0.5 });
+  pushLight(p.x, p.y - 6, 152, 0.95);
+  for (let i = 0; i < G.chests.length; i++) { const c = G.chests[i]; pushLight(c.x, c.y - 4, c.open ? 34 : 52, c.open ? 0.4 : 0.62); }
+  for (let i = 0; i < G.fires.length; i++) { const f = G.fires[i]; pushLight(f.x, f.y, f.r * 3.4, 0.75); }
+  if (G.boss && !G.boss.dead) pushLight(G.boss.x, G.boss.y, 74, 0.5);
   lightCtx.setTransform(ART.RS, 0, 0, ART.RS, 0, 0);
   lightCtx.globalCompositeOperation = 'source-over';
+  lightCtx.globalAlpha = 1;
+  lightCtx.imageSmoothingEnabled = true;
   lightCtx.clearRect(0, 0, W, H);
   lightCtx.fillStyle = 'rgba(12,7,20,0.28)';
   lightCtx.fillRect(0, 0, W, H);
   lightCtx.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < lights.length; i++) {
-    const L = lights[i], lx = L.x - cx, ly = L.y - cy;
+  for (let i = 0; i < lightN; i++) {
+    const L = lightBuf[i], lx = L.x - cx, ly = L.y - cy;
     if (lx < -L.r || lx > W + L.r || ly < -L.r || ly > H + L.r) continue;
-    const gr = lightCtx.createRadialGradient(lx, ly, 0, lx, ly, L.r);
-    gr.addColorStop(0, 'rgba(0,0,0,' + L.a.toFixed(2) + ')');
-    gr.addColorStop(0.5, 'rgba(0,0,0,' + (L.a * 0.6).toFixed(2) + ')');
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
-    lightCtx.fillStyle = gr;
-    lightCtx.beginPath(); lightCtx.arc(lx, ly, L.r, 0, TAU); lightCtx.fill();
+    lightCtx.globalAlpha = L.a;
+    lightCtx.drawImage(lightMask, lx - L.r, ly - L.r, L.r * 2, L.r * 2);
   }
+  lightCtx.globalAlpha = 1;
+  lightCtx.globalCompositeOperation = 'source-over';
   g.drawImage(lightC, 0, 0, W, H);
   g.save();
   g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < lights.length; i++) {
-    const L = lights[i], lx = L.x - cx, ly = L.y - cy;
+  g.imageSmoothingEnabled = true;
+  for (let i = 0; i < lightN; i++) {
+    const L = lightBuf[i], lx = L.x - cx, ly = L.y - cy;
     if (lx < -L.r || lx > W + L.r || ly < -L.r || ly > H + L.r) continue;
-    const gr = g.createRadialGradient(lx, ly, 0, lx, ly, L.r * 0.85);
-    gr.addColorStop(0, 'rgba(255,176,84,' + (0.17 * L.a).toFixed(3) + ')');
-    gr.addColorStop(0.5, 'rgba(255,140,60,' + (0.07 * L.a).toFixed(3) + ')');
-    gr.addColorStop(1, 'rgba(255,120,40,0)');
-    g.fillStyle = gr;
-    g.beginPath(); g.arc(lx, ly, L.r * 0.85, 0, TAU); g.fill();
+    const r2 = L.r * 0.85;
+    g.globalAlpha = 0.17 * L.a;
+    g.drawImage(lightGlow, lx - r2, ly - r2, r2 * 2, r2 * 2);
   }
   g.restore();
 }
@@ -979,19 +1043,19 @@ function drawFog(g, t) {
   const room = G.room, p = G.player; if (!room || !p) return;
   const px = p.x - view.x, py = p.y - 4 - view.y;
   const R = fogRadius();
-  fogCtx.setTransform(ART.RS, 0, 0, ART.RS, 0, 0);
-  fogCtx.globalCompositeOperation = 'source-over';
-  fogCtx.clearRect(0, 0, W, H);
-  const grd = fogCtx.createRadialGradient(px, py, 26, px, py, R);
-  grd.addColorStop(0, 'rgba(10,6,18,0)');
-  grd.addColorStop(0.38, 'rgba(10,6,18,0.07)');
-  grd.addColorStop(0.58, 'rgba(10,6,18,0.24)');
-  grd.addColorStop(0.76, 'rgba(10,6,18,0.48)');
-  grd.addColorStop(0.90, 'rgba(10,6,18,0.68)');
-  grd.addColorStop(1, 'rgba(10,6,18,0.78)');
-  fogCtx.fillStyle = grd;
-  fogCtx.fillRect(0, 0, W, H);
-  g.drawImage(fogC, 0, 0, W, H);
+  const fc = fogSprite(R);
+  g.save();
+  g.imageSmoothingEnabled = true;
+  g.drawImage(fc, px - R, py - R, R * 2, R * 2);
+  // fuori dal quadrato della nebbia resta il velo scuro pieno (stesso bordo del gradiente)
+  g.fillStyle = 'rgba(10,6,18,0.78)';
+  const x0 = Math.max(0, px - R), x1 = Math.min(W, px + R);
+  if (px - R > 0) g.fillRect(0, 0, px - R, H);
+  if (px + R < W) g.fillRect(px + R, 0, W - (px + R), H);
+  const y0 = Math.max(0, py - R), y1 = Math.min(H, py + R);
+  if (y0 > 0) g.fillRect(x0, 0, x1 - x0, y0);
+  if (y1 < H) g.fillRect(x0, y1, x1 - x0, H - y1);
+  g.restore();
 }
 // i nemici si disegnano sempre (il buio li attenua); questo serve solo per i telegrafici
 function enemyVisible(e) {

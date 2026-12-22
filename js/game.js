@@ -175,7 +175,8 @@ function render(t) {
   const g = ctx;
   g.setTransform(ART.RS, 0, 0, ART.RS, 0, 0);
   g.clearRect(0, 0, W, H);
-  canvas.style.cursor = (G.state === 'playing' || G.state === 'transitionIn') ? 'none' : 'default';
+  const cursor = (G.state === 'playing' || G.state === 'transitionIn') ? 'none' : 'default';
+  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
   if (G.state === 'menu') { drawMenu(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'help') { drawHelp(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'pausedHelp') { drawHelp(g, t); drawSoundMsg(g, t); return; }
