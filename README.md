@@ -84,6 +84,28 @@ The browser source uses classic script files rather than a bundler. Keep the scr
   `node scripts/playtest.js --seeds 20 --suite all` (suites: `upgrades`, `weapons`, `natural`; options: `--only a,b`, `--json file.json`). It can also be required as a module (`runBot`, `runSuite`, `loadGame`).
 - `worker.js`, `sites.manifest.json`, and `site.json` configure static asset hosting. The worker serves the files from `dist/`.
 
+## Claude Code tools (optional)
+
+These only affect Claude Code sessions; the game does not use them. [`.claude/settings.json`](.claude/settings.json) enables two plugins, Superpowers and PR Review Toolkit, and a hook for [rtk](https://github.com/rtk-ai/rtk), which shortens command output to save tokens.
+
+**On your computer**, enabling a plugin does not download it. Run once per clone, from the project folder:
+
+```
+claude plugin marketplace add anthropics/claude-plugins-official
+claude plugin install superpowers@claude-plugins-official --scope project
+claude plugin install pr-review-toolkit@claude-plugins-official --scope project
+```
+
+rtk is tested here at version 1.4.0. On Windows:
+
+```
+winget install rtk-ai.rtk --version 1.4.0
+```
+
+Restart Claude Code afterwards. The hook does nothing when rtk is missing. Skip `rtk init -g`, even though rtk may suggest it: this repository already has the hook. The hook covers the Bash tool, which on Windows needs Git Bash.
+
+**In claude.ai project threads**, repository hooks do not run, and plugins come from your account: enable them at [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
+
 ## Saved progress
 
 Progress is stored in browser `localStorage` under the key `mdf_save_v3`. It includes credits, unlocked weapons and skins, boss records, run totals, contract state, challenge counters, key bindings, screen shake level, and the daily challenge result. Save data belongs to the browser storage context used to play the game.
