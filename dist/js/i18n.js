@@ -264,6 +264,7 @@
     'VITE': 'HEALTH',
     '+1 VITA': '+1 HEALTH',
     'TROPPO STRETTO': 'TOO TIGHT',
+    'Invio: conferma · M: audio · L: lingua': 'Enter: confirm · M: sound · L: language',
     'APRI': 'Open',
     'SFONDA': 'Break',
     'ENTRA': 'Enter',

@@ -1034,10 +1034,6 @@ function drawMenuArt(g, t) {
   }
   g.restore();
   if (SCENERY.has('ui_logo')) {
-    // alone che pulsa dietro al titolo
-    const glow = g.createRadialGradient(170, 82, 10, 170, 82, 170);
-    glow.addColorStop(0, 'rgba(255,190,80,' + (0.34 + 0.12 * Math.sin(t * 2)) + ')'); glow.addColorStop(1, 'rgba(255,150,50,0)');
-    g.fillStyle = glow; g.fillRect(0, 0, 360, 200);
     SCENERY.centred(g, 'ui_logo', 170, 82 + Math.sin(t * 1.4) * 1.5, 270);
   }
 }
@@ -1085,25 +1081,30 @@ function drawMenuCode(g, t) {
   });
 }
 function menuItems() {
-  return ['Entra nel rifugio', 'Sfida del giorno', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Lingua: Italiano' : 'Language: English'];
+  return ['Entra nel rifugio', 'Sfida del giorno', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Italiano' : 'English'];
 }
+// l'azione principale e' piu' grande; audio e lingua sono piccoli e affiancati
 function menuBoxes() {
-  const out = [];
-  for (let i = 0; i < 5; i++) out.push({ x: 44, y: 162 + i * 34, w: 250, h: 30 });
-  return out;
+  return [
+    { x: 44, y: 166, w: 250, h: 40 },
+    { x: 44, y: 212, w: 250, h: 30 },
+    { x: 44, y: 248, w: 250, h: 30 },
+    { x: 44, y: 290, w: 150, h: 28 },
+    { x: 200, y: 290, w: 94, h: 28 },
+  ];
 }
+// tasti del volume, dentro il riquadro Audio
+const volKeys = (vol) => [{ x: vol.x + 92, id: 'voldown', symbol: '−' }, { x: vol.x + 120, id: 'volup', symbol: '+' }];
 function menuRects() {
   const b = menuBoxes(), vol = b[3];
   return [
-    { x: b[0].x, y: b[0].y, w: b[0].w, h: b[0].h, id: 'start' },
-    { x: b[1].x, y: b[1].y, w: b[1].w, h: b[1].h, id: 'daily' },
-    { x: b[2].x, y: b[2].y, w: b[2].w, h: b[2].h, id: 'help' },
-    // stessi riquadri dei pulsanti disegnati in drawMenu (vol.x + 172 e vol.x + 216, 28x24), con 2px di margine
-    { x: vol.x + 170, y: vol.y + 2, w: 32, h: 26, id: 'voldown' },
-    { x: vol.x + 214, y: vol.y + 2, w: 32, h: 26, id: 'volup' },
-    { x: vol.x, y: vol.y, w: vol.w, h: vol.h, id: 'vol' },
-    { x: b[4].x, y: b[4].y, w: b[4].w, h: b[4].h, id: 'lang' },
-  ];
+    Object.assign({ id: 'start' }, b[0]),
+    Object.assign({ id: 'daily' }, b[1]),
+    Object.assign({ id: 'help' }, b[2]),
+  ].concat(volKeys(vol).map((k) => ({ x: k.x, y: vol.y + 2, w: 26, h: 24, id: k.id })), [
+    Object.assign({ id: 'vol' }, vol),
+    Object.assign({ id: 'lang' }, b[4]),
+  ]);
 }
 const MENU_IDS = { start: 0, daily: 1, help: 2, vol: 3, lang: 4 };
 function menuHover() {
@@ -1150,57 +1151,37 @@ function drawMenu(g, t) {
   else drawMenuCode(g, t);
   const items = menuItems(), boxes = menuBoxes();
   for (let i = 0; i < items.length; i++) {
-    const b = boxes[i], sel = menu.sel === i;
-    const isPrimary = i === 0;
-    const fill = sel ? (isPrimary ? UI_STYLE.wineBright : UI_STYLE.panelLift) : UI_STYLE.panel;
-    const edge = sel ? UI_STYLE.brassBright : '#675039';
+    const b = boxes[i], sel = menu.sel === i, main = i === 0;
+    const col = sel ? UI_STYLE.paperBright : UI_STYLE.paper;
     ART.rect(g, b.x + 2, b.y + 3, b.w, b.h, 'rgba(0,0,0,0.30)');
     if (!woodButton(g, b.x, b.y, b.w, b.h, sel)) {
-    ART.rect(g, b.x, b.y, b.w, b.h, UI_STYLE.ink);
-    ART.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, fill);
-    ART.rect(g, b.x + 1, b.y, b.w - 2, 1, edge);
-    ART.rect(g, b.x + 1, b.y + b.h - 1, b.w - 2, 1, '#110c09');
-    ART.rect(g, b.x, b.y + 1, sel ? 4 : 2, b.h - 2, sel ? UI_STYLE.brassBright : '#6b5034');
+      ART.rect(g, b.x, b.y, b.w, b.h, sel ? UI_STYLE.panelLift : UI_STYLE.panel);
+      ART.rect(g, b.x, b.y, b.w, 1, sel ? UI_STYLE.brassBright : '#675039');
     }
-    if (sel) ART.diamond(g, b.x + 13, b.y + Math.floor(b.h / 2), 3, UI_STYLE.brassBright);
-    if (i < 3) {
-      ART.displayText(g, items[i], b.x + 25, b.y + 6, {
-        size: i === 0 ? 15 : 14, weight: sel ? 700 : 500,
-        col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
-      });
-      if (i === 1) {
-        const doneToday = SAVE.daily && SAVE.daily.dateKey === dailyKey() && SAVE.daily.won;
-        ART.uiText(g, doneToday ? T('FATTA') : dailyKey().slice(5), b.x + b.w - 26, b.y + 9, doneToday ? '#9be08a' : UI_STYLE.muted, { size: 9, weight: 600, align: 'right' });
-      }
-      if (sel) ART.displayText(g, '›', b.x + b.w - 16, b.y + 5, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
-    } else if (i === 4) {
-      ART.displayText(g, items[i], b.x + 25, b.y + 6, {
-        size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
-      });
-      ART.uiText(g, I18N.getLang() === 'it' ? 'IT' : 'EN', b.x + b.w - 14, b.y + 9, sel ? UI_STYLE.brassBright : UI_STYLE.muted, { size: 10, weight: 600, align: 'right' });
-      if (sel) ART.displayText(g, '›', b.x + b.w - 40, b.y + 5, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
-    } else {
-      ART.displayText(g, items[i], b.x + 25, b.y + 6, {
-        size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
-      });
-      ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 98, b.y + 9,
-        G.muted ? UI_STYLE.muted : UI_STYLE.brassBright, { size: 9, weight: 600, align: 'right' });
-      const meterX = b.x + 108, meterY = b.y + 19, meterW = 56;
-      ART.rect(g, meterX, meterY, meterW, 3, '#4b3828');
-      if (!G.muted) ART.rect(g, meterX, meterY, Math.round(meterW * G.volVal), 3, UI_STYLE.brassBright);
-      for (let j = 1; j < 10; j++) ART.rect(g, meterX + Math.round(meterW * j / 10), meterY - 2, 1, 7, UI_STYLE.ink);
-      const minusSelected = menu.hover === 'voldown';
-      const plusSelected = menu.hover === 'volup';
-      const minusX = b.x + 172, plusX = b.x + 216;
-      for (const ctl of [{ x: minusX, symbol: '−', hot: minusSelected }, { x: plusX, symbol: '+', hot: plusSelected }]) {
-        if (!woodButton(g, ctl.x, b.y + 3, 28, 24, ctl.hot)) ART.rect(g, ctl.x, b.y + 3, 28, 24, '#1a120e');
-        ART.displayText(g, ctl.symbol, ctl.x + 14, b.y + 4, { size: 16, weight: 700, col: UI_STYLE.paperBright, align: 'center' });
+    // un solo segno per la voce scelta: la stella da sceriffo del logo
+    if (sel) ART.star(g, b.x - 10, b.y + b.h / 2, main ? 7 : 6, UI_STYLE.brassBright);
+    const tx = b.x + (i < 3 ? 18 : 12);
+    ART.displayText(g, items[i], tx, b.y + (main ? 10 : i < 3 ? 7 : 6), { size: main ? 21 : 13, weight: main ? 700 : 500, col: col });
+    if (i === 1) {
+      const doneToday = SAVE.daily && SAVE.daily.dateKey === dailyKey() && SAVE.daily.won;
+      ART.uiText(g, doneToday ? T('FATTA') : menuDate(), b.x + b.w - 16, b.y + 9, doneToday ? '#9be08a' : UI_STYLE.muted, { size: 10, align: 'right' });
+    } else if (i === 3) {
+      ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 84, b.y + 9, G.muted ? UI_STYLE.muted : UI_STYLE.brassBright, { size: 10, align: 'right' });
+      for (const k of volKeys(b)) {
+        if (!woodButton(g, k.x, b.y + 3, 26, 22, menu.hover === k.id)) ART.rect(g, k.x, b.y + 3, 26, 22, '#1a120e');
+        ART.uiText(g, k.symbol, k.x + 13, b.y + 7, UI_STYLE.paperBright, { size: 12, align: 'center' });
       }
     }
   }
-  ART.rect(g, 44, 334, 250, 24, 'rgba(18,9,5,0.72)');
-  ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 169, 338, UI_STYLE.paper, { align: 'center', size: 9, weight: 600, shadow: '#0d0807' });
-  ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO   ·   L: LINGUA', 169, 349, UI_STYLE.paper, { align: 'center', size: 8, weight: 600, shadow: '#0d0807' });
+  ART.uiText(g, 'Invio: conferma · M: audio · L: lingua', 169, 338, UI_STYLE.paperBright, { align: 'center', size: 10, shadow: '#140804', outline: '#2a150a' });
+}
+// data di oggi come si legge: "24 dic"
+function menuDate() {
+  const parts = dailyKey().split('-');
+  const months = I18N.getLang() === 'it'
+    ? ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return Number(parts[2]) + ' ' + months[Number(parts[1]) - 1];
 }
 function drawHelp(g, t) {
   if (!menu.bg) menu.bg = ART.buildMenuBackground();
