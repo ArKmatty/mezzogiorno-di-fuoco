@@ -349,7 +349,7 @@ test('potenziamenti: fuoco, lazo, candelotto', function () {
   const g = loadGame();
   g.run(HELPERS);
   g.run('goCombat(); G.state = "playing"; applyUpgrade("fuoco"); applyUpgrade("lazo"); applyUpgrade("dinamite");');
-  g.run('var e = G.enemies[0]; e.state = "chase"; e.hp = e.maxHp = 50; delete e.shieldHp; var v = e.speed; e.kx = 0; hitEnemy(e, { dmg: 1, vx: 100, vy: 0, x: e.x, y: e.y, r: 2 });');
+  g.run('var e = G.enemies[0]; e.state = "chase"; e.hp = e.maxHp = 50; delete e.shieldHp; e.speed = 60; var v = e.speed; e.kx = 0; hitEnemy(e, { dmg: 1, vx: 100, vy: 0, x: e.x, y: e.y, r: 2 });');
   assert.ok(g.run('e.kx < 0 && e.speed < v'), 'il lazo tira e rallenta');
   g.run('for (let i = 0; i < 30; i++) updateBurn(0.05);');
   assert.strictEqual(g.run('e.hp'), 47, 'colpo 1 piu fuoco 2 (sinergia Rogo), una volta sola');

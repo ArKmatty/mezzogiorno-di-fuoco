@@ -682,7 +682,7 @@ function warp(floor, node, opts) {
   if (node !== undefined && node !== null) nid = node;
   else if (opts.type) { let tn = G.floorPlan.nodes.find(function (n) { return n.type === opts.type; });
     // le stanze evento non ci sono in ogni mappa: se ne ricava una da una stanza normale
-    if (!tn && FloorGen.EVENT_TYPES.indexOf(opts.type) >= 0) { tn = G.floorPlan.nodes.find(function (n) { return n.type === 'combat' && !n.secret; }); if (tn) tn.type = opts.type; }
+    if (!tn && FloorGen.EVENT_TYPES.indexOf(opts.type) >= 0) { tn = G.floorPlan.nodes.find(function (n) { return n.type === 'combat' && !n.secret; }) || G.floorPlan.nodes.find(function (n) { return n.type !== 'start' && n.type !== 'boss' && FloorGen.EVENT_TYPES.indexOf(n.type) < 0; }); if (tn) { tn.type = opts.type; tn.secret = false; } }
     nid = tn ? tn.id : G.floorPlan.startId; }
   else nid = G.floorPlan.startId;
   G.node = nid;

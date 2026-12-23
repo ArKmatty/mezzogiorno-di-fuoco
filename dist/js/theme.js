@@ -36,6 +36,13 @@ function woodTag(g, x, y, w, h) {
 }
 flatPanel = function (g, x, y, w, h, accent) {
   ART.rect(g, x + 3, y + 4, w, h, 'rgba(0,0,0,0.40)');
+  if (w >= 100 && h >= 24 && typeof SCENERY !== 'undefined') {
+    const big = w >= 240 && h >= 140;
+    if (SCENERY.nine(g, big ? 'ui_panel' : 'ui_button', big ? x - 8 : x, big ? y - 8 : y, big ? w + 16 : w, big ? h + 16 : h, big ? 22 : 9)) {
+      ART.rect(g, x + 7, y + 6, w - 14, h - 12, big ? 'rgba(18,9,5,0.55)' : 'rgba(18,9,5,0.45)');
+      return;
+    }
+  }
   ART.rect(g, x, y, w, h, WOOD.edge);
   woodFill(g, x + 1, y + 1, w - 2, h - 2);
   ART.rect(g, x + 1, y + 1, w - 2, 1, BRASS.light);
@@ -60,19 +67,12 @@ drawKeyPill = function (g, label, x, y, opt) {
 // la gente del rifugio e' disarmata e riconoscibile
 Object.keys(HUB_NPC_PALS).forEach((id) => (HUB_NPC_PALS[id] = Object.assign({}, HUB_NPC_PALS[id], { kind: id })));
 
-// menu: insegna di legno dietro il titolo e listello dietro i comandi
-(function () {
-  const menu = drawMenu;
-  drawMenu = function (g, t) {
-    const title = ART.displayText, text = ART.uiText;
-    ART.displayText = (c, s, x, y, o) => {
-      if (s === 'MEZZOGIORNO') flatPanel(c, 170, 6, 300, 100);
-      return title(c, s, x, y, o);
-    };
-    ART.uiText = (c, s, x, y, col, o) => {
-      if (y === 280) flatPanel(c, 140, 274, 360, 30);
-      return text(c, s, x, y, col, o);
-    };
-    try { menu(g, t); } finally { ART.displayText = title; ART.uiText = text; }
-  };
-})();
+// un solo carattere in tutto il gioco: anche i titoli usano le lettere a pixel
+ART.displayText = function (g, str, x, y, opt) {
+  opt = opt || {};
+  const size = opt.size || 18, scale = size >= 20 ? 3 : size >= 11 ? 2 : 1;
+  return ART.uiText(g, str, x, y + 1, opt.col || '#f0dfbd', {
+    scale, align: opt.align, weight: scale > 1 && size >= 14 ? 700 : 500,
+    shadow: opt.shadow || 'rgba(0,0,0,0.55)', outline: opt.outline,
+  });
+};

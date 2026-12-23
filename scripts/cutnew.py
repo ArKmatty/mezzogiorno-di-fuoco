@@ -103,7 +103,7 @@ def main(folder):
     rgba = rgba.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
     save([shrink(rgba, rgba.width / 900)], 'ui_logo')
 
-    bg = Image.open(find('Gemini_Generated_Image_7692')).convert('RGB').resize((1920, 1080), Image.Resampling.LANCZOS)
+    bg = Image.open(find('Gunslinger_standing_in_frontier')).convert('RGB').resize((1920, 1080), Image.Resampling.LANCZOS)
     bg.quantize(160, dither=Image.Dither.NONE).convert('RGBA').save(os.path.join(OUT, 'ui_bg.png'), optimize=True)
 
 

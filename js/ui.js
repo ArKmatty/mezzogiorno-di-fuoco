@@ -26,11 +26,6 @@ function panel(g, x, y, w, h) {
 function flatPanel(g, x, y, w, h, accent) {
   const edge = accent || UI_STYLE.brass;
   ART.rect(g, x + 2, y + 3, w, h, 'rgba(0,0,0,0.25)');
-  if (w >= 240 && h >= 140 && typeof SCENERY !== 'undefined' && SCENERY.nine(g, 'ui_panel', x - 8, y - 8, w + 16, h + 16, 22)) {
-    // velo scuro: le scritte chiare restano leggibili sulle assi
-    ART.rect(g, x + 8, y + 8, w - 16, h - 16, 'rgba(18,9,5,0.55)');
-    return;
-  }
   ART.rect(g, x, y, w, h, UI_STYLE.ink);
   ART.rect(g, x + 1, y + 1, w - 2, h - 2, UI_STYLE.panel);
   ART.rect(g, x + 1, y, w - 2, 1, edge);
@@ -1144,17 +1139,14 @@ function drawMenu(g, t) {
       const plusSelected = menu.hover === 'volup';
       const minusX = b.x + 172, plusX = b.x + 216;
       for (const ctl of [{ x: minusX, symbol: '−', hot: minusSelected }, { x: plusX, symbol: '+', hot: plusSelected }]) {
-        ART.rect(g, ctl.x, b.y + 2, 28, 24, ctl.hot ? '#76542e' : '#1a120e');
-        ART.rect(g, ctl.x, b.y + 2, 28, 1, ctl.hot ? UI_STYLE.brassBright : '#53402b');
-        ART.rect(g, ctl.x, b.y + 25, 28, 1, '#100b09');
+        if (!woodButton(g, ctl.x, b.y + 3, 28, 24, ctl.hot)) ART.rect(g, ctl.x, b.y + 3, 28, 24, '#1a120e');
         ART.displayText(g, ctl.symbol, ctl.x + 14, b.y + 4, { size: 16, weight: 700, col: UI_STYLE.paperBright, align: 'center' });
       }
     }
   }
+  ART.rect(g, 44, 334, 250, 24, 'rgba(18,9,5,0.72)');
   ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 169, 338, UI_STYLE.paper, { align: 'center', size: 9, weight: 600, shadow: '#0d0807' });
   ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO   ·   L: LINGUA', 169, 349, UI_STYLE.paper, { align: 'center', size: 8, weight: 600, shadow: '#0d0807' });
-  flatPanel(g, 12, 10, 42, 18, '#786044');
-  ART.uiText(g, 'V3.8', 20, 15, UI_STYLE.paper, { size: 8, weight: 600 });
 }
 function drawHelp(g, t) {
   if (!menu.bg) menu.bg = ART.buildMenuBackground();
@@ -1282,6 +1274,7 @@ function drawLoot(g, t) {
     } else {
       ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#0d0706');
     }
+    if (typeof SCENERY !== 'undefined') SCENERY.nine(g, 'ui_panel', x - 7, y - 7, w + 14, h + 14, 16);
     // carta pergamena calda, armonizzata col tema legno/ottone
     ART.rect(g, x, y, w, h, '#ebd5ad');
     ART.rect(g, x, y, w, 2, '#fff0cb');
@@ -1302,18 +1295,20 @@ function drawLoot(g, t) {
     const kind = sentence(c.title || (c.type === 'weapon' ? 'Arma secondaria' : 'Potenziamento'));
     ART.uiText(g, kind, x + 26, y + 7, '#ffe9c0', { size: 10, weight: 600 });
     // medaglione con l'icona, con l'alone del colore del potenziamento
-    const iy = y + 53;
-    ART.ell(g, ix, iy, 29, 29, '#0d0706');
-    ART.ell(g, ix, iy, 27.5, 27.5, '#c9913c');
-    ART.ell(g, ix, iy, 25, 25, '#2a1712');
+    const iy = y + 63;
+    ART.ell(g, ix, iy, 39, 39, '#0d0706');
+    ART.ell(g, ix, iy, 37.5, 37.5, '#c9913c');
+    ART.ell(g, ix, iy, 34, 34, '#2a1712');
     g.save(); g.globalAlpha = sel ? 0.34 : 0.2;
-    ART.ell(g, ix, iy, 21, 21, c.col || '#ffd24a');
+    ART.ell(g, ix, iy, 29, 29, c.col || '#ffd24a');
     g.restore();
-    if (c.type === 'weapon') {
-      g.save(); g.translate(ix - 22, iy - 8); g.scale(3.5, 3.5);
+    if (c.type === 'weapon' && typeof SCENERY !== 'undefined' && SCENERY.has('arma_' + c.id)) {
+      SCENERY.centred(g, 'arma_' + c.id, ix, iy, 58);
+    } else if (c.type === 'weapon') {
+      g.save(); g.translate(ix - 28, iy - 10); g.scale(4.5, 4.5);
       ART.icons.weapon(g, c.id, 0, 0, true);
       g.restore();
-    } else if (!drawUpIcon(g, c.icon || c.id, ix, iy, 3)) {
+    } else if (!drawUpIcon(g, c.icon || c.id, ix, iy, 4.2)) {
       ART.diamond(g, ix, iy, 11, '#0d0706');
       ART.diamond(g, ix, iy, 9, c.col || '#ffd24a');
       ART.diamond(g, ix, iy - 1, 5, '#fff3c4');
@@ -1336,7 +1331,7 @@ function drawLoot(g, t) {
     const nlines = uiWrap(sentence(c.name), w - 16, 13, 700);
     const shownNames = nlines.slice(0, 2);
     if (nlines.length > 2) shownNames[1] = uiTruncate(shownNames[1] + ' ' + nlines.slice(2).join(' '), w - 16, 13, 700);
-    const nameY = y + 87;
+    const nameY = y + 108;
     for (let k = 0; k < shownNames.length; k++) {
       ART.uiText(g, shownNames[k], ix, nameY + k * 16, '#6d1a1c', { align: 'center', size: 13, weight: 700 });
     }
@@ -1382,7 +1377,7 @@ function drawLoot(g, t) {
       curY = divY + 7;
     }
     // descrizione
-    const maxDl = hasSyn ? 3 : (c.type === 'weapon' ? (statRows > 1 ? 2 : 3) : 5);
+    const maxDl = hasSyn ? 3 : (c.type === 'weapon' ? (statRows > 1 ? 1 : 2) : 4);
     let dl = uiWrap(sentence(c.desc), w - 18, 10, 500);
     if (dl.length > maxDl) {
       const rest = dl.slice(maxDl - 1).join(' ');
