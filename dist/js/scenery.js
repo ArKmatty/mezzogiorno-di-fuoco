@@ -36,8 +36,8 @@ var SCENERY = (function () {
         return f;
       }) : c;
       if (typeof hub !== 'undefined') hub.bg = null;
-      // stanze gia' disegnate prima che pavimento o muri fossero pronti
-      if (/^(floor|wall)_/.test(id) && typeof G !== 'undefined' && G) {
+      // stanze gia' disegnate prima che pavimento, muri o pianoforte fossero pronti
+      if (/^(floor_|wall_|prop_pianoforte)/.test(id) && typeof G !== 'undefined' && G) {
         new Set([G.room, ...Object.values(G.rooms || {}), ...Object.values(G.secretRooms || {})])
           .forEach((r) => { if (r && r.bg) r.bg = ART.buildBackground(r); });
       }
@@ -179,6 +179,20 @@ var SCENERY = (function () {
     const cx = p.x + p.w / 2, by = p.y + p.h + 1;
     ART.ell(g, cx, by - 1, p.w / 2 + 1, 3.5, 'rgba(0,0,0,0.24)');
     stand(g, 'prop_staccionata', cx, by);
+  };
+
+  // tavolino e pianoforte delle arene (il tavolo rovesciato resta a codice)
+  const table = ART.PROP_PAINTERS.table, piano = ART.PROP_PAINTERS.piano;
+  ART.PROP_PAINTERS.table = function (g, p) {
+    if (!art.prop_tavolino) return table.apply(this, arguments);
+    ART.ell(g, p.x + 1, p.y + p.r * 0.6, p.r + 2, p.r * 0.45, 'rgba(0,0,0,0.26)');
+    stand(g, 'prop_tavolino', p.x, p.y + p.r * 0.85, p.r * 2.6);
+  };
+  ART.PROP_PAINTERS.piano = function (g, p) {
+    if (!art.prop_pianoforte) return piano.apply(this, arguments);
+    const cx = p.x + p.w / 2, by = p.y + p.h + 2;
+    ART.ell(g, cx + 1, by - 2, p.w / 2 + 4, 5, 'rgba(0,0,0,0.3)');
+    stand(g, 'prop_pianoforte', cx, by, p.w + 4);
   };
 
   // cappello caduto: mappa di pixel colorata con la palette di chi lo portava
