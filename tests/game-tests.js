@@ -101,13 +101,15 @@ test('stanza segreta: si rientra finché il forziere è chiuso', function () {
   g.run(leave); g.run(nearCrack);
   assert.ok(g.run('!G.interact || G.interact.type !== "crack"'), 'la crepa resta attiva a forziere aperto');
 });
-test('stanza segreta: la crepa c\'è in ogni mappa', function () {
+test('stanza segreta: se la crepa non si raggiunge, la stanza si rigenera', function () {
   const g = loadGame();
   g.run(HELPERS);
-  // semi fissi: senza, il caso difettoso (circa 3 su 1000) capiterebbe solo a volte
-  g.run('var seme = ART.rng(1); Math.random = function () { return seme(); };');
-  const senza = g.run('var k = 0; for (var i = 0; i < 1500; i++) { goCombat({ secret: true }); if (!G.room.crack) k++; } k');
-  assert.strictEqual(senza, 0, senza + ' stanze su 1500 senza crepa');
+  // il caso capita circa 3 volte su 1000: qui lo si provoca al primo tentativo, con una crepa dentro il muro
+  g.run('var vera = placeCrackCandidate, chiamate = 0; placeCrackCandidate = function () {'
+    + ' return chiamate++ ? vera.apply(this, arguments) : { side: "L", y: 9999, broken: false, px: 0, py: 9999 }; };');
+  g.run('goCombat({ secret: true });');
+  assert.ok(g.run('chiamate > 1'), 'la stanza non è stata rigenerata');
+  assert.ok(g.run('!!G.room.crack && G.room.crack.y < 9999'), 'nessuna crepa raggiungibile');
 });
 test('salvataggio illeggibile: viene conservata una copia', function () {
   const g = loadGame({ mdf_save_v3: '{"credits":500' });
