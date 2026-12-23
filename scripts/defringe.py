@@ -4,7 +4,7 @@ Un pixel di bordo molto piu' chiaro dell'interno vicino prende il colore
 dell'interno. Le parti sottili (scintille, fulmini) non hanno interno e restano
 come sono. L'alpha non cambia.
 
-Uso: python scripts/defringe.py file.png [...]   (da rilanciare dopo un nuovo ritaglio)
+Uso: python scripts/defringe.py [--depth=1] file.png [...]   (da rilanciare dopo un nuovo ritaglio)
 """
 import sys
 import numpy as np
@@ -19,16 +19,16 @@ def shrink(m):
     return m & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
 
 
-def defringe(path):
+def defringe(path, depth=DEPTH):
     a = np.array(Image.open(path).convert('RGBA'))
     op = a[..., 3] > 40
     inner = op
-    for _ in range(DEPTH):
+    for _ in range(depth):
         inner = shrink(inner)
     rgb = a[..., :3].astype(float)
     lum = rgb @ np.array([0.299, 0.587, 0.114])
     out, n = a.copy(), 0
-    r = DEPTH + 1
+    r = depth + 1
     for y, x in zip(*np.nonzero((a[..., 3] > 0) & ~inner)):
         y0, x0 = max(0, y - r), max(0, x - r)
         near = inner[y0:y + r + 1, x0:x + r + 1]
@@ -43,5 +43,9 @@ def defringe(path):
     return n
 
 
-for f in sys.argv[1:]:
-    print(f, defringe(f))
+args = sys.argv[1:]
+depth = DEPTH
+if args and args[0].startswith("--depth="):
+    depth = int(args.pop(0).split("=")[1])
+for f in args:
+    print(f, defringe(f, depth))
