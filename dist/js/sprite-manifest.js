@@ -1,6 +1,17 @@
 /* Generato da scripts/sprites.js a partire da assets/sprites/ - non modificare a mano.
    Vuoto = nessun PNG: il gioco usa i disegni a codice. */
 var SPRITE_MANIFEST = {
+ "arma_machete": {
+  "file": "assets/sprites/arma_machete.png",
+  "rects": [
+   [
+    2,
+    2,
+    52,
+    8
+   ]
+  ]
+ },
  "bandolero": {
   "file": "assets/sprites/bandolero.png",
   "rects": [
