@@ -276,15 +276,23 @@ function drawRubble(g, pr) {
     for (let i = 0; i < 6; i++) { const a = rr() * TAU, r = 2 + rr() * 7; ART.rect(g, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.6), 2, 1, i % 2 ? (pr.hi || '#bfe0e8') : (pr.col || '#3f7a4a')); }
     return;
   }
-  const n = big ? 9 : 5;
-  ART.ell(g, cx, cy + 2, big ? 12 : 7, big ? 5 : 3, 'rgba(0,0,0,0.18)');
+  const n = big ? 7 : 4;
+  ART.ell(g, cx, cy + 2, big ? 13 : 8, big ? 5 : 3, 'rgba(0,0,0,0.20)');
   for (let i = 0; i < n; i++) {
-    const x = Math.round(cx + (rr() - 0.5) * (big ? 20 : 10)), y = Math.round(cy + (rr() - 0.5) * (big ? 12 : 7));
-    const w = 4 + Math.floor(rr() * 6), h = 2 + Math.floor(rr() * 2);
-    ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#1d110b');
-    ART.rect(g, x, y, w, h, i % 2 ? '#8a5530' : '#b5793a');
-    if (h > 2) ART.rect(g, x, y, w, 1, '#d9a55c');
+    const x = cx + (rr() - 0.5) * (big ? 18 : 9), y = cy + (rr() - 0.5) * (big ? 9 : 5);
+    const a = rr() * Math.PI, len = (big ? 6 : 4) + rr() * 6, th = 1.2 + rr();
+    g.save(); g.translate(x, y); g.scale(1, 0.65); g.rotate(a);
+    const shard = (grow, col) => {
+      const l = len / 2 + grow, h = th + grow;
+      g.fillStyle = col; g.beginPath();
+      g.moveTo(-l, -h); g.lineTo(l - 2, -h); g.lineTo(l + 1.5, -h * 0.1); g.lineTo(l - 1, h * 0.2); g.lineTo(l, h);
+      g.lineTo(-l + 1, h); g.lineTo(-l - 1.5, h * 0.1); g.closePath(); g.fill();
+    };
+    shard(1, '#1d110b'); shard(0, i % 3 ? '#8a5a2e' : '#a8743c');
+    g.fillStyle = '#d3a466'; g.fillRect(-len / 2 + 1, -th, len - 4, 0.7);
+    g.restore();
   }
+  for (let i = 0; i < n; i++) ART.rect(g, Math.round(cx + (rr() - 0.5) * (big ? 30 : 18)), Math.round(cy + (rr() - 0.5) * (big ? 16 : 10)), 2, 1, i % 2 ? '#b98a4a' : '#5a3a1e');
 }
 function drawCrack(g, ck, t) {
   if (ck.broken) return;
@@ -1330,15 +1338,12 @@ function drawDoors(g, t) {
   for (let i = 0; i < room.doors.length; i++) {
     const d = room.doors[i];
     const shake = d.knockT > 0 ? Math.round(Math.sin(t * 52) * 1.8) : 0;
+    if (d.dir === 'W' || d.dir === 'E') { ART.drawSideDoor(g, d.x, d.y + shake, d.dir === 'W' ? -1 : 1, open); continue; }
     g.save();
     if (d.dir === 'N') {
       g.translate(d.x - 320 + shake, 0);
     } else if (d.dir === 'S') {
       g.translate(d.x + shake, d.y); g.rotate(Math.PI); g.translate(-320, -44);
-    } else if (d.dir === 'W') {
-      g.translate(d.x, d.y + shake); g.rotate(-Math.PI / 2); g.translate(-320, -44);
-    } else {
-      g.translate(d.x, d.y + shake); g.rotate(Math.PI / 2); g.translate(-320, -44);
     }
     ART.drawDoor(g, { openT: open }, t);
     g.restore();

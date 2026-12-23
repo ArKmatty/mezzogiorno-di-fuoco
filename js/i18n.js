@@ -264,6 +264,7 @@
     'VITE': 'HEALTH',
     '+1 VITA': '+1 HEALTH',
     'TROPPO STRETTO': 'TOO TIGHT',
+    'Via libera': 'All clear',
     'E rovescia i tavoli e calcia casse e botti.': 'E flips tables and kicks crates and barrels.',
     'Prendine una': 'Take one',
     'Vita piena': 'Full health',

@@ -355,16 +355,16 @@ function drawBanner(g, t) {
   if (k <= 0) return;
   g.save();
   g.globalAlpha = k;
-  const y = 104;
-  ART.ribbon(g, 320, y, 236, 30, { col: '#7c1c22', hi: '#c23a2e', dk: '#4a0e14', edge: '#f2b134' });
-  ART.title(g, 'VIA LIBERA!', 320, y + 4, 2, { align: 'center' });
-  ART.star(g, 214, y + 15, 6, '#ffd76a'); ART.star(g, 426, y + 15, 6, '#ffd76a');
-  {
-    const sub = T('La porta è aperta'), sw = uiMeasure(sub, 11, 700) + 18;
-    ART.rect(g, 320 - sw / 2, y + 33, sw, 17, 'rgba(18,10,8,0.82)');
-    ART.rect(g, 320 - sw / 2, y + 33, sw, 1, 'rgba(242,177,52,0.55)');
-    ART.uiText(g, 'La porta è aperta', 320, y + 36, '#fff2d0', { align: 'center', size: 11, weight: 700, outline: '#140b08' });
+  // scritta sobria in alto: due filetti d'ottone, nessun nastro
+  const y = 66, head = T('Via libera'), sub = T('La porta è aperta');
+  const hw = uiMeasure(head, 18, 700);
+  for (const dir of [-1, 1]) {
+    const x0 = 320 + dir * (hw / 2 + 10);
+    ART.rect(g, Math.min(x0, x0 + dir * 46), y + 9, 46, 1, 'rgba(226,184,95,0.75)');
+    ART.rect(g, x0 + dir * 46 - 1, y + 8, 3, 3, '#e2b85f');
   }
+  ART.uiText(g, head, 320, y, '#fff0cd', { align: 'center', size: 18, weight: 700, outline: '#140b08', shadow: '#140b08' });
+  ART.uiText(g, sub, 320, y + 23, '#e8d6b0', { align: 'center', size: 10, outline: '#140b08' });
   g.restore();
 }
 function drawToast(g, t) {
@@ -749,12 +749,17 @@ function drawHub(g, t) {
   const tro = [['jefe', '#ffd24a', 'sombrero'], ['toro', '#e0a040', 'corna'], ['reverendo', '#d9d0e8', 'libro'], ['verdugo', '#e04a3c', 'ascia'], ['cuervo', '#8fd0e0', 'piuma']];
   const won = (id) => (id === 'cuervo' ? SAVE.secretBoss : SAVE.bossKills.indexOf(id) >= 0);
   if (SCENERY.has('hub_rastrelliera')) {
+    // ombra sul muro: la sagoma della mensola, scurita e spostata in basso
+    g.save(); g.globalAlpha = 0.4; g.filter = 'brightness(0)';
+    SCENERY.stand(g, 'hub_rastrelliera', 167, 95);
+    g.restore();
     SCENERY.stand(g, 'hub_rastrelliera', 164, 90);
     tro.forEach((v, i) => {
       if (!SCENERY.has('trofeo_' + v[2])) return;
       g.save();
       // i trofei mancanti restano un'ombra sulla mensola
       if (!won(v[0])) g.globalAlpha = 0.22;
+      ART.ell(g, 139 + i * 13, 65, 6, 1.6, 'rgba(0,0,0,0.45)');
       SCENERY.stand(g, 'trofeo_' + v[2], 138 + i * 13, 65);
       g.restore();
     });
@@ -799,7 +804,11 @@ function drawHub(g, t) {
   for (let i = 0; i < people.length; i++) {
     const q = people[i];
     if (q.prop) {
-      ART.ell(g, q.x + 1, q.base - 2, q.prop === 'prop_bancone' ? 50 : q.prop === 'prop_pianoforte' ? 27 : 20, 5, 'rgba(0,0,0,0.35)');
+      // ombra sotto l'oggetto, sfumata in due passate; i tavoli poggiano sulle gambe, piu' in alto
+      const table = q.prop === 'prop_tavolino';
+      const sw = q.prop === 'prop_bancone' ? 50 : q.prop === 'prop_pianoforte' ? 27 : 18, sy = q.base - (table ? 5 : 2);
+      ART.ell(g, q.x + 1, sy, sw + 3, table ? 8 : 6, 'rgba(0,0,0,0.20)');
+      ART.ell(g, q.x + 1, sy, sw - 3, table ? 5 : 4, 'rgba(0,0,0,0.28)');
       SCENERY.stand(g, q.prop, q.x, q.base); continue;
     }
     if (q.art && SCENERY.has(q.art)) {

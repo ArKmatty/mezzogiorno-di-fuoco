@@ -2355,6 +2355,37 @@ const ART = (function () {
     }
   }
 
+  /* porta sui lati, vista dall'alto: x e' il filo del muro, out = -1 a sinistra, +1 a destra */
+  function drawSideDoor(g, x, y, out, openT) {
+    const o = openT, at = (dx, w) => (out < 0 ? x - dx - w : x + dx); // dx misurato verso l'esterno
+    const box = (dx, yy, w, h, col) => rect(g, at(dx, w), yy, w, h, col);
+    box(-2, y - 27, 18, 54, '#140c08'); // vano nel muro
+    if (o > 0.01) {
+      g.save(); g.globalAlpha = Math.min(1, o);
+      box(0, y - 22, 14, 44, '#b8732e'); box(6, y - 22, 8, 44, '#f4b452'); box(11, y - 22, 3, 44, '#ffe9a8');
+      g.restore();
+      for (let i = 0; i < 20; i++) box(-3 - i * 2, y - 22 - i, 2, 44 + i * 2, 'rgba(255,196,96,' + (0.26 * o * (1 - i / 22)).toFixed(3) + ')');
+    }
+    // due ante che si ritirano verso gli stipiti
+    const lh = Math.round(22 - o * 17);
+    for (const top of [y - 22, y + 22 - lh]) {
+      box(0, top, 7, lh, '#1d110b'); box(1, top + 1, 5, Math.max(0, lh - 2), '#8a5a2e');
+      box(1, top + 1, 1, Math.max(0, lh - 2), '#b98a4a');
+      for (let yy = top + 5; yy < top + lh - 2; yy += 6) box(1, yy, 5, 1, '#4a2c16');
+    }
+    // stipiti
+    for (const yy of [y - 29, y + 21]) {
+      box(-4, yy, 20, 8, '#120a08'); box(-3, yy + 1, 18, 6, '#a9743a'); box(-3, yy + 1, 18, 2, '#dcae66');
+    }
+    // asse di traverso finche' la porta e' chiusa
+    if (o < 0.55) {
+      g.save(); g.globalAlpha = 1 - o / 0.55;
+      box(-4, y - 19, 7, 38, '#1d110b'); box(-3, y - 18, 5, 36, '#b07c3c'); box(-3, y - 18, 1, 36, '#d9a55c');
+      box(-2, y - 15, 2, 2, '#3a2214'); box(-2, y + 13, 2, 2, '#3a2214');
+      g.restore();
+    }
+  }
+
   // ---------------- effetti pre-renderizzati ----------------
   function makeFlashFrames() {
     const frames = [];
@@ -2716,7 +2747,7 @@ const ART = (function () {
     rng, rect, ell, diamond, line, text, uiText, textWidth, uiTextWidth, drawMap,
     title, displayText, star, ribbon, frame, vignette, heroSil,
     icons, flashes, tumble,
-    drawGunslinger, drawLooseHat, drawDog, drawBrute, drawRider, drawDoor,
+    drawGunslinger, drawLooseHat, drawDog, drawBrute, drawRider, drawSideDoor: drawSideDoor, drawDoor,
     buildBackground, buildMenuBackground, propCenter, paintProp, PROP_PAINTERS,
     HERO_SET, BANDIT_SETS, BANDIT_DEFS, BOSS_SET, BOSS_SETS, HERO_PAL, BOSS_PAL, REVERENDO_PAL, CUERVO_PAL, TORO_PAL, BRUTE_PAL, DOG_PAL, WOLF_PAL, WHITE_PAL, GHOST_PAL,
     makeHeroSet: function (pal) { return { pal: pal, arm: buildArmSet('revolver', armPalette(pal, 'hero')) }; },
