@@ -1194,12 +1194,18 @@ function startRoll(p, ix, iy) {
   p.canDodge = true;
   return true;
 }
-// angolo del giro della capriola: da 0 a un giro completo nella direzione del tuffo
-function rollSpin(p) { return p.rollSign * TAU * (1 - clamp(p.rollT / CFG.player.rollTime, 0, 1)); }
+// avanzamento della capriola (0 = partenza, 1 = fine)
+function rollProgress(p) { return clamp(1 - p.rollT / CFG.player.rollTime, 0, 1); }
+// quanto il corpo e' accucciato a palla: massimo a meta' capriola
+function rollTuck(p) { return Math.sin(rollProgress(p) * Math.PI); }
+// angolo del giro della capriola: giro completo con partenza e chiusura morbide (smoothstep)
+function rollSpin(p) {
+  const k = rollProgress(p);
+  return p.rollSign * TAU * k * k * (3 - 2 * k);
+}
 function addGhost(p) {
   // la scia conserva il giro: ogni ombra resta inclinata come il corpo in quel punto del tuffo
-  const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
-  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true, spin: rollSpin(p), tuck: Math.sin(k * Math.PI) });
+  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true, spin: rollSpin(p), tuck: rollTuck(p) });
 }
 function collectDodge(p) {
   if (p.dead || !p.canDodge) return;
@@ -1338,6 +1344,7 @@ function updatePlayer(dt) {
       p.rollT = 0; p.rollRecT = CFG.player.rollRecover;
       p.vx *= 0.3; p.vy *= 0.3;
       spawnDust(p.x, p.y + 4, 5, 'dash');
+      spawnRing(p.x, p.y + 4, 4, 34, 0.16, '240,214,170', 0.32);
     }
   } else {
     const rec = p.rollRecT > 0 ? 0.68 : 1;

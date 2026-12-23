@@ -9,6 +9,8 @@
 // sprite disegnati su canvas offscreen alla risoluzione dello schermo, senza sfocatura
 const SPR = { S: 112, O: 56, pool: {} };
 const HERO_S = 1.4, FOE_S = 1.35;
+// capriola: quanto si stringe in palla e quanto salta al culmine del tuck
+const ROLL_TUCK_BALL = 0.30, ROLL_TUCK_HOP = 5.6;
 // versione bianca di una palette: serve per il lampo quando un nemico viene colpito
 const flashPalCache = new WeakMap();
 function flashPal(pal) {
@@ -463,7 +465,9 @@ function drawAim(g, t) {
 // sprite dell'ombra della capriola: si disegna una volta per direzione e si riusa per tutte le scie
 const ghostSpriteCache = {};
 function ghostSprite(aim) {
-  const key = aim.toFixed(3);
+  // quantizza la direzione: la scia non ha bisogno di un canvas per ogni angolo
+  const q = Math.round(aim * 50) / 50;
+  const key = q.toFixed(2);
   let e = ghostSpriteCache[key];
   if (e) return e;
   const k = HERO_S * ART.RS;
@@ -474,11 +478,11 @@ function ghostSprite(aim) {
   og.setTransform(k, 0, 0, k, size / 2, size / 2);
   const prev = ART.setSnap(k);
   try {
-    ART.drawGunslinger(og, { aim: aim, moving: false, moveAng: aim, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: 0 }, ART.GHOST_PAL);
+    ART.drawGunslinger(og, { aim: q, moving: false, moveAng: q, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: 0 }, ART.GHOST_PAL);
   } finally { ART.setSnap(prev); }
   e = { c: c, d: size / ART.RS };
   const keys = Object.keys(ghostSpriteCache);
-  if (keys.length >= 24) for (let i = 0; i < keys.length; i++) delete ghostSpriteCache[keys[i]];
+  if (keys.length >= 24) delete ghostSpriteCache[keys[0]];
   ghostSpriteCache[key] = e;
   return e;
 }
@@ -511,13 +515,14 @@ function drawGroundFx(g, t) {
   g.globalAlpha = 1;
   for (let i = 0; i < G.ghosts.length; i++) {
     const gh = G.ghosts[i];
+    const a = clamp(gh.life / gh.max, 0, 1);
     g.save();
-    g.globalAlpha = clamp(gh.life / gh.max, 0, 1) * 0.26;
+    g.globalAlpha = a * (0.14 + 0.34 * a);
     g.translate(Math.round(gh.x), Math.round(gh.y));
     if (gh.roll) {
-      g.translate(0, -3.5 * gh.tuck);
+      g.translate(0, -ROLL_TUCK_HOP * gh.tuck);
       g.rotate(gh.spin);
-      const sc = 1 - 0.14 * gh.tuck;
+      const sc = (1 - ROLL_TUCK_BALL * gh.tuck) * (0.93 + 0.07 * a);
       if (sc !== 1) g.scale(sc, sc);
     }
     const gs = ghostSprite(gh.roll ? gh.moveAng : gh.aim);
@@ -544,9 +549,9 @@ function drawPlayer(g, t) {
     return;
   }
   const rolling = p.rollT > 0;
-  const tuck = rolling ? Math.sin((1 - clamp(p.rollT / CFG.player.rollTime, 0, 1)) * Math.PI) : 0;
-  ART.ell(g, x + 1, y + 7, 11, 5.5 - tuck * 1.6, 'rgba(0,0,0,0.30)');
-  ART.ell(g, x, y, 17 - tuck * 3, 16 - tuck * 3, 'rgba(16,7,10,0.14)');
+  const tuck = rolling ? rollTuck(p) : 0;
+  ART.ell(g, x + 1, y + 7, 11 - 2 * tuck, 5.5 - 1.8 * tuck, 'rgba(0,0,0,0.30)');
+  ART.ell(g, x, y, 17 - 4.2 * tuck, 16 - 4.2 * tuck, 'rgba(16,7,10,0.14)');
   if (rolling) {
     // scia di polvere dietro la capriola
     const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
@@ -560,20 +565,38 @@ function drawPlayer(g, t) {
   g.save();
   g.translate(x, y);
   if (rolling) {
-    // capriola: il corpo si stringe in una palla, salta appena e compie un giro completo nella direzione del tuffo
-    const ball = 1 - 0.14 * tuck;
-    g.translate(0, -3.5 * tuck);
-    g.rotate(rollSpin(p));
+    const spin = rollSpin(p);
+    // scia calda del giro: puntini che inseguono il corpo nella direzione della rotazione
+    const dir = p.rollSign, cy = -ROLL_TUCK_HOP * tuck;
+    // scia calda del giro: trattini tangenti che rincorrono il bordo del corpo nella direzione della rotazione
+    const R = 16.5 - 4.0 * tuck;
+    for (let i = 0; i < 6; i++) {
+      const fade = 1 - i / 6;
+      const a1 = spin - dir * (0.24 + i * 0.22), a0 = a1 - dir * (0.20 + 0.10 * fade);
+      g.globalAlpha = 0.6 * tuck * fade;
+      ART.line(g,
+        Math.cos(a0) * R, cy + Math.sin(a0) * R * 0.92,
+        Math.cos(a1) * R, cy + Math.sin(a1) * R * 0.92,
+        i < 2 ? '#fff3d0' : '#ffcf7a', 1.7 * fade + 0.5);
+    }
+    g.globalAlpha = 1;
+    // capriola: il corpo si accuccia in una palla, salta e compie un giro completo nella direzione del tuffo
+    const ball = 1 - ROLL_TUCK_BALL * tuck;
+    g.translate(0, cy);
+    g.rotate(spin);
     g.scale(ball, ball);
     if (p.rollIF > 0) g.globalAlpha = 0.88;
-    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
+    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, tuck: tuck, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
-      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, flashPal(heroSet().pal)); });
+      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, tuck: tuck, t: t }, flashPal(heroSet().pal)); });
     }
   } else {
     if (blink) g.globalAlpha = 0.45;
-    if (p.rollRecT > 0) g.scale(1, 0.92 + 0.08 * (1 - p.rollRecT / CFG.player.rollRecover));
+    if (p.rollRecT > 0) {
+      const rk = clamp(p.rollRecT / CFG.player.rollRecover, 0, 1);
+      g.scale(1 + 0.04 * rk, 1 - 0.10 * rk);
+    }
     procTransform(g, {
       t: t, phase: 0.4, moving: p.moving, walk: p.walk || 0,
       attack: clamp((p.recoil || 0) / 4.5, 0, 1), hit: p.hitFlash || 0, kx: p.kx || 0, ky: p.ky || 0

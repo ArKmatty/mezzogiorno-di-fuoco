@@ -922,13 +922,15 @@ const ART = (function () {
     }
   }
 
-  /* s: { aim, moving, moveAng, walk, recoil, arm, bowler, flaps, hero, t } */
+  /* s: { aim, moving, moveAng, walk, recoil, arm, bowler, flaps, hero, tuck, t } */
   function drawGunslinger(g, s, P) {
     const aim = s.aim, ax = Math.cos(aim), ay = Math.sin(aim);
     const moving = !!s.moving;
     const mx = moving ? Math.cos(s.moveAng) : 0, my = moving ? Math.sin(s.moveAng) : 0;
     const pxx = -my, pyy = mx;
     const stride = moving ? Math.sin(s.walk) * 3.4 : 0;
+    // 0 = eretto, 1 = accucciato nella capriola: gambe e mano rientrano nel corpo
+    const tuck = s.tuck ? Math.max(0, Math.min(1, s.tuck)) : 0;
     const r = s.recoil || 0;
     const bx = -ax * r - mx * 0.6, by = -ay * r - my * 0.6;
     const bob = moving ? (Math.sin(s.walk * 2) > 0.2 ? 1 : 0) : 0;
@@ -936,9 +938,10 @@ const ART = (function () {
     const qx = -ay, qy = ax; // perpendicolare al mirino (lato destro)
     const anim = moving ? s.walk : (s.t || 0) * 2.2;
 
-    // stivali (passo alternato)
-    drawBoot(g, P, pxx * 3.1 - mx * stride, 3.2 + pyy * 3.1 - my * stride);
-    drawBoot(g, P, -pxx * 3.1 + mx * stride, 3.2 - pyy * 3.1 + my * stride);
+    // stivali (passo alternato; durante la capriola si stringono sotto il corpo)
+    const bootSpread = 1 - 0.72 * tuck, bootY = 3.2 - 2.0 * tuck;
+    drawBoot(g, P, (pxx * 3.1 - mx * stride) * bootSpread, bootY + (pyy * 3.1 - my * stride) * bootSpread);
+    drawBoot(g, P, (-pxx * 3.1 + mx * stride) * bootSpread, bootY + (-pyy * 3.1 + my * stride) * bootSpread);
 
     // fazzoletti svolazzanti dietro la schiena
     if (s.flaps) {
@@ -957,13 +960,15 @@ const ART = (function () {
     // sciarpa cremisi: due code sottili che svolazzano dietro l'eroe
     if (hero) {
       const n = 12;
+      // in capriola la sciarpa si avvolge piu' stretta attorno al corpo
+      const scarfK = 1 - 0.42 * tuck;
       for (let pass = 0; pass < 2; pass++) {
         for (let side = 0; side < 2; side++) {
           const sgn = side === 0 ? 1 : -1;
           for (let k = 0; k < n; k++) {
             const t = k / (n - 1);
-            const d = 4.2 + t * 12.2;
-            const off = sgn * (1.2 + t * 1.9) + Math.sin(anim * 2.4 - t * 2.8 + side * 1.3) * (0.1 + t * 0.85);
+            const d = (4.2 + t * 12.2) * scarfK;
+            const off = (sgn * (1.2 + t * 1.9) + Math.sin(anim * 2.4 - t * 2.8 + side * 1.3) * (0.1 + t * 0.85)) * scarfK;
             const sx = bx - ax * d + qx * off, sy = by - ay * d + qy * off;
             const rr = 1.55 - t * 0.75;
             if (pass === 0) ell(g, sx, sy, rr + 0.7, rr + 0.7, P.out);
@@ -975,9 +980,11 @@ const ART = (function () {
 
     if (hero) {
       // corpo / poncho: spalle larghe di traverso alla mira, coda dietro
+      const bodyKx = 1 - 0.05 * tuck, bodyKy = 1 - 0.17 * tuck;
       g.save();
       g.translate(bx, by);
       g.rotate(aim);
+      if (tuck > 0) g.scale(bodyKx, bodyKy);
       ell(g, -1.8, 0, 5.8, 7.4, P.out);
       ell(g, 1.8, 0, 4.2, 6.6, P.out);
       ell(g, -1.6, 0, 5.1, 6.6, P.cloth);
@@ -992,8 +999,8 @@ const ART = (function () {
       rect(g, -7.8, -2.8, 0.8, 5.6, P.clothDk);
       g.restore();
       // tracolla di cuoio con cartucce incrociata sul petto
-      const b0x = bx + qx * 6.9 - ax * 0.8, b0y = by + qy * 6.9 - ay * 0.8;
-      const b1x = bx - qx * 6.9 - ax * 0.8, b1y = by - qy * 6.9 - ay * 0.8;
+      const b0x = bx + qx * 6.9 * bodyKy - ax * 0.8 * bodyKx, b0y = by + qy * 6.9 * bodyKy - ay * 0.8 * bodyKx;
+      const b1x = bx - qx * 6.9 * bodyKy - ax * 0.8 * bodyKx, b1y = by - qy * 6.9 * bodyKy - ay * 0.8 * bodyKx;
       line(g, b0x, b0y, b1x, b1y, P.out, 2.4);
       line(g, b0x, b0y, b1x, b1y, '#6b4224', 1.1);
       for (let k = 0; k < 2; k++) {
@@ -1002,13 +1009,16 @@ const ART = (function () {
         rect(g, sx - 1, sy - 1, 3, 3, P.out); rect(g, sx, sy, 1, 2, P.gold);
       }
       // fermaglio d'oro sul bordo del poncho, davanti
-      const kx = Math.round(bx + ax * 6.6), ky = Math.round(by + ay * 6.6);
+      const kx = Math.round(bx + ax * 6.6 * bodyKx), ky = Math.round(by + ay * 6.6 * bodyKx);
       diamond(g, kx, ky, 2, P.out);
       diamond(g, kx, ky, 1, '#fff3c4');
       rect(g, kx, ky, 1, 1, P.gold);
-      // speroni: punte d'oro ai lati degli stivali
-      const r1x = Math.round(pxx * 5.0 - mx * (stride + 1.0)), r1y = Math.round(8.4 + pyy * 4.6 - my * (stride + 1.0));
-      const r2x = Math.round(-pxx * 5.0 + mx * (stride + 1.0)), r2y = Math.round(8.4 - pyy * 4.6 + my * (stride + 1.0));
+      // speroni: punte d'oro ai lati degli stivali (seguono gli stivali anche nella capriola)
+      const extK = 0.45 + 0.55 * bootSpread;
+      const r1Bx = (pxx * 3.1 - mx * stride) * bootSpread, r1By = bootY + (pyy * 3.1 - my * stride) * bootSpread;
+      const r2Bx = (-pxx * 3.1 + mx * stride) * bootSpread, r2By = bootY + (-pyy * 3.1 + my * stride) * bootSpread;
+      const r1x = Math.round(r1Bx + (pxx * 1.9 - mx * 1.0) * extK), r1y = Math.round(r1By + (5.2 + pyy * 1.5 - my * 1.0) * extK);
+      const r2x = Math.round(r2Bx + (-pxx * 1.9 + mx * 1.0) * extK), r2y = Math.round(r2By + (5.2 - pyy * 1.5 + my * 1.0) * extK);
       rect(g, r1x - 1, r1y - 1, 3, 3, P.out); rect(g, r1x, r1y, 1, 1, P.gold);
       rect(g, r2x - 1, r2y - 1, 3, 3, P.out); rect(g, r2x, r2y, 1, 1, P.gold);
     } else {
@@ -1027,7 +1037,7 @@ const ART = (function () {
 
     // mano sinistra
     const sway = moving ? Math.sin(s.walk) * 1.0 : 0;
-    const handR = hero ? 6.9 : 6.0;
+    const handR = (hero ? 6.9 : 6.0) * (1 - 0.45 * tuck);
     const hx = bx + ay * handR - ax * 0.9 - ax * sway;
     const hy = by - ax * handR - ay * 0.9 - ay * sway;
     ell(g, hx, hy, 2.5, 2.3, P.out);
@@ -1046,17 +1056,18 @@ const ART = (function () {
     }
 
     // cappello
-    const htx = bx - mx * 0.7, hty = by - 0.8 - my * 0.7 - bob * 0.5;
+    const htx = bx - mx * 0.7, hty = by - 0.8 - my * 0.7 - bob * 0.5 + 1.6 * tuck;
     if (hero) {
       const hxr = Math.round(htx), hyr = Math.round(hty);
       const lx = ay, ly = -ax; // lato sinistro del cappello
       // piuma cremisi: nastro sottile e appuntito, piegato all'indietro
       {
         const n = 16;
+        const featherK = 1 - 0.42 * tuck; // in capriola la piuma si accorcia contro il cappello
         for (let k = 0; k < n; k++) {
           const t = k / (n - 1);
-          const along = t * 11.5;
-          const bend = t * t * 4.8 + Math.sin(anim * 2.6 - t * 2.2) * t * 0.9;
+          const along = t * 11.5 * featherK;
+          const bend = (t * t * 4.8 + Math.sin(anim * 2.6 - t * 2.2) * t * 0.9) * featherK;
           const fx = htx + lx * (5.4 + bend) - ax * (0.2 + along);
           const fy = hty + ly * (5.4 + bend) - ay * (0.2 + along);
           const er = 1.75 - t * 1.05;
@@ -1064,8 +1075,8 @@ const ART = (function () {
         }
         for (let k = 0; k < n; k++) {
           const t = k / (n - 1);
-          const along = t * 11.5;
-          const bend = t * t * 4.8 + Math.sin(anim * 2.6 - t * 2.2) * t * 0.9;
+          const along = t * 11.5 * featherK;
+          const bend = (t * t * 4.8 + Math.sin(anim * 2.6 - t * 2.2) * t * 0.9) * featherK;
           const fx = htx + lx * (5.4 + bend) - ax * (0.2 + along);
           const fy = hty + ly * (5.4 + bend) - ay * (0.2 + along);
           const er = 1.75 - t * 1.05;
