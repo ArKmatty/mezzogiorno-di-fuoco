@@ -47,7 +47,14 @@ function hitEnemy(e, b) {
   Sfx.play('hit');
   // fermo immagine brevissimo + anello bianco + scintille e polvere
   G.hitstop = Math.max(G.hitstop, 0.045);
-  spawnRing(b.x, b.y, 4, 72, 0.14, '255,240,200', 0.55);
+  if (pierceExtra > 0) {
+    // feedback dedicato per i colpi potenziati da Traforo
+    spawnRing(b.x, b.y, 5, 88, 0.18, '120,235,255', 0.78);
+    for (let i = 0; i < 6; i++) { const a = ang + (Math.random() - 0.5) * 1.1, sp = 55 + Math.random() * 95; spawnSpark(b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp - 10, i % 2 ? '#78ebff' : '#fff6d0', 0.28, 2); }
+    addText(e.x, e.y - 24, '+' + pierceExtra, '#78ebff', 0.9);
+  } else {
+    spawnRing(b.x, b.y, 4, 72, 0.14, '255,240,200', 0.55);
+  }
   for (let i = 0; i < 6; i++) { const a = ang + Math.PI + (Math.random() - 0.5) * 2.4, sp = 34 + Math.random() * 80; spawnSpark(b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp - 16, i % 2 ? '#ffe36a' : '#e07a4a', 0.25, 2); }
   spawnDust(b.x, b.y, 1, 'dash');
   addShake(CFG.shake.enemyHit, CFG.shake.enemyHitT);
