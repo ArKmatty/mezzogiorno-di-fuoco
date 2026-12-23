@@ -10,6 +10,7 @@ var SCENERY = (function () {
     eroe_roll_davanti: { strip: true }, eroe_roll_lato: { strip: true }, eroe_roll_dietro: { strip: true },
     proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
     floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
+    wall_saloon: {}, wall_strada: {}, door_leaf: {},
   };
   const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
   const art = {}; // id -> canvas ritagliato
@@ -35,8 +36,8 @@ var SCENERY = (function () {
         return f;
       }) : c;
       if (typeof hub !== 'undefined') hub.bg = null;
-      // stanze gia' disegnate prima che il pavimento fosse pronto
-      if (id.startsWith('floor_') && typeof G !== 'undefined' && G) {
+      // stanze gia' disegnate prima che pavimento o muri fossero pronti
+      if (/^(floor|wall)_/.test(id) && typeof G !== 'undefined' && G) {
         new Set([G.room, ...Object.values(G.rooms || {}), ...Object.values(G.secretRooms || {})])
           .forEach((r) => { if (r && r.bg) r.bg = ART.buildBackground(r); });
       }
@@ -134,6 +135,30 @@ var SCENERY = (function () {
     return true;
   }
 
+  // muri: la tessera e' ancorata all'angolo (0, 0), cosi' i pezzi vicini combaciano
+  function wall(g, theme, x, y, w, h) {
+    const img = art[theme === 'street' ? 'wall_strada' : 'wall_saloon'];
+    if (!img) return false;
+    const tw = img.width * 2, th = img.height * 2, R = ART.RS;
+    onFloor(g, x, y, w, h, (cw, ch) => {
+      for (let py = -((y * R) % th); py < ch; py += th) {
+        for (let px = -((x * R) % tw); px < cw; px += tw) g.drawImage(img, px, py, tw, th);
+      }
+    });
+    return true;
+  }
+  // anta della porta: il file ha le cerniere a sinistra, la destra e' specchiata
+  function leaf(g, x, y, w, h, mirror) {
+    if (!art.door_leaf) return false;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(mirror ? x + w : x, y);
+    if (mirror) g.scale(-1, 1);
+    g.drawImage(art.door_leaf, 0, 0, w, h);
+    g.restore();
+    return true;
+  }
+
   // veranda: poggia sul bordo basso del blocco solido che gia' esisteva
   function porch(g, s) {
     if (!art.prop_veranda) return false;
@@ -226,5 +251,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand };
+  return { roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand, wall, leaf };
 })();

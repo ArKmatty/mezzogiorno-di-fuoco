@@ -1811,7 +1811,7 @@ const ART = (function () {
     const trimHi = st ? '#f0cf92' : '#ffe2a0';
     const trimDk = '#24120c';
     // assi verticali
-    for (let x = 0; x < rw; x += 16) {
+    for (let x = 0; !wallTex(g, theme, 0, 0, rw, 40) && x < rw; x += 16) {
       rect(g, x, 0, 16, 40, planks[Math.floor(rand() * planks.length)]);
       rect(g, x + 15, 0, 1, 40, seam);
       rect(g, x, 0, 1, 40, 'rgba(255,220,170,0.07)');
@@ -1870,6 +1870,10 @@ const ART = (function () {
     if (dx) g.restore();
   }
 
+  function wallTex(g, theme, x, y, w, h) {
+    return typeof SCENERY !== 'undefined' && SCENERY.wall(g, theme, x, y, w, h);
+  }
+
   function paintWalls(g, theme, rand, rw, rh, hints) {
     rw = rw || W; rh = rh || H;
     const st = theme === 'street';
@@ -1881,7 +1885,9 @@ const ART = (function () {
     const trimHi = st ? '#d4b074' : '#e6aa5c';
     rect(g, 0, y0, 16, spanH, wall);
     rect(g, rx, y0, 16, spanH, wall);
-    for (let y = y0; y < y1; y += 9) {
+    const texL = wallTex(g, theme, 0, y0, 16, spanH), texR = wallTex(g, theme, rx, y0, 16, spanH);
+    if (texL && texR) { rect(g, 0, y0, 16, spanH, 'rgba(12,6,4,0.3)'); rect(g, rx, y0, 16, spanH, 'rgba(12,6,4,0.3)'); }
+    for (let y = y0; !(texL && texR) && y < y1; y += 9) {
       rect(g, 0, y, 16, 1, wallSeam); rect(g, rx, y, 16, 1, wallSeam);
       rect(g, 1, y + 1, 10, 1, 'rgba(255,220,170,0.08)');
       rect(g, rx + 1, y + 1, 10, 1, 'rgba(255,220,170,0.08)');
@@ -1902,6 +1908,7 @@ const ART = (function () {
     const bot = st ? '#1e1712' : '#1b0e0a';
     const by = rh - 22;
     rect(g, 0, by, rw, 22, bot);
+    if (wallTex(g, theme, 0, by, rw, 22)) rect(g, 0, by, rw, 22, 'rgba(12,6,4,0.62)');
     rect(g, 0, by, rw, 1, '#8a5e2e');
     rect(g, 0, by + 1, rw, 1, '#5a3a20');
     rect(g, 0, by + 2, rw, 4, 'rgba(0,0,0,0.25)');
@@ -1915,8 +1922,10 @@ const ART = (function () {
     const st = theme === 'street';
     const planks = st ? ['#6e4a32', '#684430', '#76503a', '#62402c'] : ['#8c3c2c', '#843528', '#944230', '#7e3328'];
     rect(g, 282, 19, 76, 25, '#120a08');
-    for (let i = 0; i < 5; i++) rect(g, 285 + i * 14, 19, 14, 25, planks[Math.floor(rand() * planks.length)]);
-    for (let i = 1; i < 5; i++) rect(g, 285 + i * 14, 19, 1, 25, '#2a140e');
+    if (!wallTex(g, theme, 282, 19, 76, 25)) {
+      for (let i = 0; i < 5; i++) rect(g, 285 + i * 14, 19, 14, 25, planks[Math.floor(rand() * planks.length)]);
+      for (let i = 1; i < 5; i++) rect(g, 285 + i * 14, 19, 1, 25, '#2a140e');
+    }
     rect(g, 282, 14, 76, 5, '#120a08');
     rect(g, 284, 15, 72, 3, st ? '#c2924e' : '#d9a04a');
     rect(g, 284, 15, 72, 1, st ? '#f0cf92' : '#ffe2a0');
@@ -1991,7 +2000,11 @@ const ART = (function () {
     // muro interno (ala, corridoio, angolo cieco)
     rect(g, x + 4, y + h, w, 5, 'rgba(0,0,0,0.22)');
     rect(g, x - 2, y - 2, w + 4, h + 4, '#150b07');
-    if (st) {
+    if (wallTex(g, theme, x, y, w, h)) {
+      rect(g, x, y + h - 6, w, 6, 'rgba(12,6,4,0.45)');
+      rect(g, x + w - 6, y, 6, h, 'rgba(12,6,4,0.3)');
+      rect(g, x, y, w, 3, st ? '#8a6a44' : '#6e4024');
+    } else if (st) {
       rect(g, x, y, w, h, '#5c422c');
       rect(g, x, y + h - 6, w, 6, '#3e2c1c');
       rect(g, x + w - 6, y, 6, h, '#4c3622');
@@ -2268,6 +2281,10 @@ const ART = (function () {
     rect(g, x, y, w, h, '#1d110b');
     if (w <= 4) return;
     const open = o > 0.5;
+    if (typeof SCENERY !== 'undefined' && SCENERY.leaf(g, x, y, w, h, !leftSide)) {
+      if (open) rect(g, x, y, w, h, 'rgba(40,18,8,0.28)');
+      return;
+    }
     const base = open ? '#a06e3c' : '#cf9450';
     const hi = open ? '#bd8a54' : '#eab870';
     rect(g, x + 1, y + 1, w - 2, h - 2, base);

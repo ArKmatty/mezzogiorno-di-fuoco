@@ -138,6 +138,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "door_leaf": {
+  "file": "assets/sprites/door_leaf.png",
+  "rects": [
+   [
+    0,
+    0,
+    42,
+    36
+   ]
+  ]
+ },
  "eroe_roll_davanti": {
   "file": "assets/sprites/eroe_roll_davanti.png",
   "rects": [
@@ -773,6 +784,28 @@ var SPRITE_MANIFEST = {
     2,
     37,
     63
+   ]
+  ]
+ },
+ "wall_saloon": {
+  "file": "assets/sprites/wall_saloon.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    320
+   ]
+  ]
+ },
+ "wall_strada": {
+  "file": "assets/sprites/wall_strada.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    320
    ]
   ]
  }

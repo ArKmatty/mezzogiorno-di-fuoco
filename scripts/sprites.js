@@ -13,7 +13,8 @@ const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli
 // asset del rework: un riquadro per file (NPC del rifugio, arredi, props della strada, proiettili, effetti)
 const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte prop_tavolino prop_bacheca prop_bancone prop_tappeto prop_carro prop_staccionata prop_veranda proj_player proj_enemy proj_pellet proj_boss_bomb fx_dust_puff'.split(' ');
 // pavimenti (scripts/floors.py): il file intero; floor_sassi e' una striscia di sassi
-const FLOOR = ['floor_saloon', 'floor_strada'];
+// muri e anta della porta (scripts/walls.py): anche questi a file intero
+const FLOOR = ['floor_saloon', 'floor_strada', 'wall_saloon', 'wall_strada', 'door_leaf'];
 // animazioni facoltative: <id>_<nome>.png, dove <id> e' un nemico o un boss
 const ANIM = /^(.+?)_(walk|attack|carica|charge_windup|charge_lunge|charge_skid)$/;
 
