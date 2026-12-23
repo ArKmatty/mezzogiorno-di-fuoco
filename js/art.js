@@ -1741,6 +1741,7 @@ const ART = (function () {
     const shHi = street ? '#4e9088' : '#549a86';
     const shDk = street ? '#183634' : '#1a3a32';
     g.save(); g.globalAlpha = 0.14; ell(g, cx, y + 14, 35, 23, '#ffd27a'); g.restore();
+    if (facade(g, 'fac_finestra', cx, y + 29)) return;
     for (const sx of [cx - 28, cx + 21]) {
       rect(g, sx, y + 1, 7, 23, '#120a08');
       rect(g, sx + 1, y + 2, 5, 21, shCol);
@@ -1765,7 +1766,15 @@ const ART = (function () {
     rect(g, cx - 22, y + 27, 44, 1, trimDk);
   }
 
+  function facade(g, id, cx, by) {
+    if (typeof SCENERY === 'undefined' || !SCENERY.has(id)) return false;
+    SCENERY.stand(g, id, cx, by);
+    return true;
+  }
+
   function drawPoster(g, x, y, rand) {
+    // lo sprite e' piu' largo del disegno: si scosta dalla lanterna
+    if (facade(g, 'fac_manifesto', x + 7 + (x < 320 ? -6 : 6), y + 19)) return;
     rect(g, x - 1, y - 1, 16, 19, '#120a08');
     rect(g, x, y, 14, 17, '#f2e2bc');
     rect(g, x, y, 14, 4, '#9a2226');
@@ -1786,6 +1795,7 @@ const ART = (function () {
   function drawLantern(g, x, y) {
     g.save(); g.globalAlpha = 0.16; ell(g, x, y + 12, 16, 14, '#ffd27a'); g.restore();
     g.save(); g.globalAlpha = 0.11; ell(g, x, y + 12, 25, 20, '#ffb84a'); g.restore();
+    if (facade(g, 'fac_lanterna', x - 2, y + 23)) return;
     rect(g, x - 12, y, 12, 2, '#120a08');
     rect(g, x - 12, y, 11, 1, '#c9913c');
     rect(g, x - 2, y + 2, 2, 4, '#120a08');

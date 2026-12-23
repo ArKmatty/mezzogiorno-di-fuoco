@@ -748,7 +748,7 @@ function updateDinamitardo(e, dt, p, d, ta, los) {
     if (e.stateT <= 0) {
       const lead = 0.24;
       const tx = p.x + p.vx * lead + (Math.random() - 0.5) * 26, ty = p.y + p.vy * lead + (Math.random() - 0.5) * 26;
-      spawnBomb(e.x + Math.cos(e.aim) * 12, e.y - 6 + Math.sin(e.aim) * 12, tx, ty, def.bombT, 44, def.bombR);
+      spawnBomb(e.x + Math.cos(e.aim) * 12, e.y - 6 + Math.sin(e.aim) * 12, tx, ty, def.bombT, 44, def.bombR, 'dinamite');
       Sfx.play('bombThrow');
       e.recoil = 2; e.aimT = 0;
       e.shootCD = def.throwCDMin + Math.random() * (def.throwCDMax - def.throwCDMin);

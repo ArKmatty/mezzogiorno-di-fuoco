@@ -1,6 +1,50 @@
 /* Generato da scripts/sprites.js a partire da assets/sprites/ - non modificare a mano.
    Vuoto = nessun PNG: il gioco usa i disegni a codice. */
 var SPRITE_MANIFEST = {
+ "arma_cannotto": {
+  "file": "assets/sprites/arma_cannotto.png",
+  "rects": [
+   [
+    2,
+    2,
+    50,
+    25
+   ]
+  ]
+ },
+ "arma_doppietta": {
+  "file": "assets/sprites/arma_doppietta.png",
+  "rects": [
+   [
+    2,
+    2,
+    69,
+    15
+   ]
+  ]
+ },
+ "arma_gemelli": {
+  "file": "assets/sprites/arma_gemelli.png",
+  "rects": [
+   [
+    2,
+    2,
+    42,
+    21
+   ]
+  ]
+ },
+ "arma_longcolt": {
+  "file": "assets/sprites/arma_longcolt.png",
+  "rects": [
+   [
+    2,
+    2,
+    50,
+    17
+   ]
+  ]
+ },
  "arma_machete": {
   "file": "assets/sprites/arma_machete.png",
   "rects": [
@@ -11,6 +55,48 @@ var SPRITE_MANIFEST = {
     8
    ]
   ]
+ },
+ "arma_winchester": {
+  "file": "assets/sprites/arma_winchester.png",
+  "rects": [
+   [
+    2,
+    2,
+    69,
+    16
+   ]
+  ]
+ },
+ "bandito_walk": {
+  "file": "assets/sprites/bandito_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    32,
+    63
+   ],
+   [
+    46,
+    2,
+    31,
+    63
+   ],
+   [
+    89,
+    2,
+    31,
+    63
+   ],
+   [
+    132,
+    2,
+    31,
+    63
+   ]
+  ],
+  "base": "bandito",
+  "anim": "walk"
  },
  "bandolero": {
   "file": "assets/sprites/bandolero.png",
@@ -35,6 +121,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "bandolero_walk": {
+  "file": "assets/sprites/bandolero_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    36,
+    64
+   ],
+   [
+    50,
+    2,
+    35,
+    64
+   ],
+   [
+    97,
+    2,
+    35,
+    64
+   ],
+   [
+    144,
+    2,
+    35,
+    64
+   ]
+  ],
+  "base": "bandolero",
+  "anim": "walk"
+ },
  "cane": {
   "file": "assets/sprites/cane.png",
   "rects": [
@@ -58,6 +175,60 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "cane_walk": {
+  "file": "assets/sprites/cane_walk.png",
+  "rects": [
+   [
+    2,
+    7,
+    79,
+    50
+   ],
+   [
+    93,
+    7,
+    80,
+    50
+   ],
+   [
+    185,
+    12,
+    78,
+    45
+   ],
+   [
+    276,
+    2,
+    78,
+    55
+   ]
+  ],
+  "base": "cane",
+  "anim": "walk"
+ },
+ "caricatore": {
+  "file": "assets/sprites/caricatore.png",
+  "rects": [
+   [
+    2,
+    3,
+    57,
+    75
+   ],
+   [
+    71,
+    4,
+    55,
+    74
+   ],
+   [
+    138,
+    2,
+    57,
+    76
+   ]
+  ]
+ },
  "cavaliere": {
   "file": "assets/sprites/cavaliere.png",
   "rects": [
@@ -68,6 +239,37 @@ var SPRITE_MANIFEST = {
     123
    ]
   ]
+ },
+ "cavaliere_walk": {
+  "file": "assets/sprites/cavaliere_walk.png",
+  "rects": [
+   [
+    3,
+    4,
+    129,
+    114
+   ],
+   [
+    144,
+    4,
+    119,
+    114
+   ],
+   [
+    276,
+    5,
+    123,
+    113
+   ],
+   [
+    411,
+    2,
+    130,
+    116
+   ]
+  ],
+  "base": "cavaliere",
+  "anim": "walk"
  },
  "cecchino": {
   "file": "assets/sprites/cecchino.png",
@@ -92,6 +294,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "cecchino_walk": {
+  "file": "assets/sprites/cecchino_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    37,
+    64
+   ],
+   [
+    51,
+    2,
+    31,
+    64
+   ],
+   [
+    94,
+    2,
+    37,
+    64
+   ],
+   [
+    143,
+    2,
+    31,
+    64
+   ]
+  ],
+  "base": "cecchino",
+  "anim": "walk"
+ },
  "cuervo": {
   "file": "assets/sprites/cuervo.png",
   "rects": [
@@ -115,6 +348,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "cuervo_walk": {
+  "file": "assets/sprites/cuervo_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    35,
+    64
+   ],
+   [
+    49,
+    2,
+    30,
+    64
+   ],
+   [
+    91,
+    3,
+    35,
+    63
+   ],
+   [
+    138,
+    2,
+    30,
+    64
+   ]
+  ],
+  "base": "cuervo",
+  "anim": "walk"
+ },
  "dinamitardo": {
   "file": "assets/sprites/dinamitardo.png",
   "rects": [
@@ -137,6 +401,37 @@ var SPRITE_MANIFEST = {
     64
    ]
   ]
+ },
+ "dinamitardo_walk": {
+  "file": "assets/sprites/dinamitardo_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    35,
+    64
+   ],
+   [
+    49,
+    2,
+    27,
+    64
+   ],
+   [
+    88,
+    2,
+    35,
+    64
+   ],
+   [
+    135,
+    2,
+    27,
+    64
+   ]
+  ],
+  "base": "dinamitardo",
+  "anim": "walk"
  },
  "door_leaf": {
   "file": "assets/sprites/door_leaf.png",
@@ -236,6 +531,39 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fac_finestra": {
+  "file": "assets/sprites/fac_finestra.png",
+  "rects": [
+   [
+    2,
+    2,
+    102,
+    90
+   ]
+  ]
+ },
+ "fac_lanterna": {
+  "file": "assets/sprites/fac_lanterna.png",
+  "rects": [
+   [
+    2,
+    2,
+    38,
+    69
+   ]
+  ]
+ },
+ "fac_manifesto": {
+  "file": "assets/sprites/fac_manifesto.png",
+  "rects": [
+   [
+    2,
+    2,
+    45,
+    57
+   ]
+  ]
+ },
  "floor_saloon": {
   "file": "assets/sprites/floor_saloon.png",
   "rects": [
@@ -323,6 +651,72 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "forziere_boss": {
+  "file": "assets/sprites/forziere_boss.png",
+  "rects": [
+   [
+    2,
+    2,
+    90,
+    88
+   ]
+  ]
+ },
+ "forziere_boss_aperto": {
+  "file": "assets/sprites/forziere_boss_aperto.png",
+  "rects": [
+   [
+    2,
+    2,
+    93,
+    104
+   ]
+  ]
+ },
+ "forziere_legno": {
+  "file": "assets/sprites/forziere_legno.png",
+  "rects": [
+   [
+    2,
+    2,
+    90,
+    85
+   ]
+  ]
+ },
+ "forziere_legno_aperto": {
+  "file": "assets/sprites/forziere_legno_aperto.png",
+  "rects": [
+   [
+    2,
+    2,
+    93,
+    102
+   ]
+  ]
+ },
+ "forziere_oro": {
+  "file": "assets/sprites/forziere_oro.png",
+  "rects": [
+   [
+    2,
+    2,
+    90,
+    89
+   ]
+  ]
+ },
+ "forziere_oro_aperto": {
+  "file": "assets/sprites/forziere_oro_aperto.png",
+  "rects": [
+   [
+    2,
+    2,
+    93,
+    108
+   ]
+  ]
+ },
  "fx_dust_puff": {
   "file": "assets/sprites/fx_dust_puff.png",
   "rects": [
@@ -331,6 +725,72 @@ var SPRITE_MANIFEST = {
     2,
     32,
     22
+   ]
+  ]
+ },
+ "hub_rastrelliera": {
+  "file": "assets/sprites/hub_rastrelliera.png",
+  "rects": [
+   [
+    2,
+    2,
+    198,
+    91
+   ]
+  ]
+ },
+ "item_cuore": {
+  "file": "assets/sprites/item_cuore.png",
+  "rects": [
+   [
+    2,
+    2,
+    36,
+    34
+   ]
+  ]
+ },
+ "item_dinamite": {
+  "file": "assets/sprites/item_dinamite.png",
+  "rects": [
+   [
+    2,
+    2,
+    33,
+    45
+   ]
+  ]
+ },
+ "item_molotov": {
+  "file": "assets/sprites/item_molotov.png",
+  "rects": [
+   [
+    2,
+    2,
+    39,
+    48
+   ]
+  ]
+ },
+ "item_munizioni": {
+  "file": "assets/sprites/item_munizioni.png",
+  "rects": [
+   [
+    2,
+    2,
+    39,
+    36
+   ]
+  ]
+ },
+ "item_rotolante": {
+  "file": "assets/sprites/item_rotolante.png",
+  "rects": [
+   [
+    2,
+    2,
+    62,
+    57
    ]
   ]
  },
@@ -357,6 +817,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "jefe_walk": {
+  "file": "assets/sprites/jefe_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    33,
+    64
+   ],
+   [
+    47,
+    2,
+    33,
+    64
+   ],
+   [
+    92,
+    2,
+    33,
+    64
+   ],
+   [
+    137,
+    2,
+    33,
+    64
+   ]
+  ],
+  "base": "jefe",
+  "anim": "walk"
+ },
  "lupo": {
   "file": "assets/sprites/lupo.png",
   "rects": [
@@ -379,6 +870,37 @@ var SPRITE_MANIFEST = {
     50
    ]
   ]
+ },
+ "lupo_walk": {
+  "file": "assets/sprites/lupo_walk.png",
+  "rects": [
+   [
+    2,
+    3,
+    79,
+    41
+   ],
+   [
+    93,
+    2,
+    77,
+    42
+   ],
+   [
+    182,
+    2,
+    77,
+    42
+   ],
+   [
+    271,
+    3,
+    80,
+    41
+   ]
+  ],
+  "base": "lupo",
+  "anim": "walk"
  },
  "melee": {
   "file": "assets/sprites/melee.png",
@@ -501,6 +1023,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "piromane_walk": {
+  "file": "assets/sprites/piromane_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    35,
+    61
+   ],
+   [
+    49,
+    2,
+    26,
+    61
+   ],
+   [
+    87,
+    3,
+    31,
+    60
+   ],
+   [
+    130,
+    2,
+    26,
+    61
+   ]
+  ],
+  "base": "piromane",
+  "anim": "walk"
+ },
  "proj_boss_bomb": {
   "file": "assets/sprites/proj_boss_bomb.png",
   "rects": [
@@ -545,6 +1098,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "prop_abbeveratoio": {
+  "file": "assets/sprites/prop_abbeveratoio.png",
+  "rects": [
+   [
+    2,
+    2,
+    132,
+    96
+   ]
+  ]
+ },
  "prop_bacheca": {
   "file": "assets/sprites/prop_bacheca.png",
   "rects": [
@@ -567,6 +1131,28 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "prop_bancone_v": {
+  "file": "assets/sprites/prop_bancone_v.png",
+  "rects": [
+   [
+    2,
+    2,
+    55,
+    390
+   ]
+  ]
+ },
+ "prop_bottiglia": {
+  "file": "assets/sprites/prop_bottiglia.png",
+  "rects": [
+   [
+    2,
+    2,
+    14,
+    36
+   ]
+  ]
+ },
  "prop_carro": {
   "file": "assets/sprites/prop_carro.png",
   "rects": [
@@ -578,6 +1164,28 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "prop_carro_giu": {
+  "file": "assets/sprites/prop_carro_giu.png",
+  "rects": [
+   [
+    2,
+    2,
+    162,
+    90
+   ]
+  ]
+ },
+ "prop_fieno": {
+  "file": "assets/sprites/prop_fieno.png",
+  "rects": [
+   [
+    2,
+    2,
+    108,
+    86
+   ]
+  ]
+ },
  "prop_pianoforte": {
   "file": "assets/sprites/prop_pianoforte.png",
   "rects": [
@@ -586,6 +1194,28 @@ var SPRITE_MANIFEST = {
     2,
     150,
     151
+   ]
+  ]
+ },
+ "prop_sedia": {
+  "file": "assets/sprites/prop_sedia.png",
+  "rects": [
+   [
+    2,
+    2,
+    42,
+    66
+   ]
+  ]
+ },
+ "prop_sgabello": {
+  "file": "assets/sprites/prop_sgabello.png",
+  "rects": [
+   [
+    2,
+    2,
+    34,
+    48
    ]
   ]
  },
@@ -619,6 +1249,28 @@ var SPRITE_MANIFEST = {
     2,
     126,
     118
+   ]
+  ]
+ },
+ "prop_tavolo_giu": {
+  "file": "assets/sprites/prop_tavolo_giu.png",
+  "rects": [
+   [
+    2,
+    2,
+    102,
+    88
+   ]
+  ]
+ },
+ "prop_tavolo_taglio": {
+  "file": "assets/sprites/prop_tavolo_taglio.png",
+  "rects": [
+   [
+    2,
+    2,
+    116,
+    138
    ]
   ]
  },
@@ -656,6 +1308,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "reverendo_walk": {
+  "file": "assets/sprites/reverendo_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    33,
+    64
+   ],
+   [
+    47,
+    2,
+    28,
+    64
+   ],
+   [
+    87,
+    2,
+    32,
+    64
+   ],
+   [
+    131,
+    2,
+    27,
+    64
+   ]
+  ],
+  "base": "reverendo",
+  "anim": "walk"
+ },
  "scudiero": {
   "file": "assets/sprites/scudiero.png",
   "rects": [
@@ -679,6 +1362,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "scudiero_walk": {
+  "file": "assets/sprites/scudiero_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    36,
+    63
+   ],
+   [
+    50,
+    2,
+    27,
+    63
+   ],
+   [
+    89,
+    2,
+    35,
+    63
+   ],
+   [
+    136,
+    2,
+    27,
+    63
+   ]
+  ],
+  "base": "scudiero",
+  "anim": "walk"
+ },
  "tiratore": {
   "file": "assets/sprites/tiratore.png",
   "rects": [
@@ -701,6 +1415,37 @@ var SPRITE_MANIFEST = {
     64
    ]
   ]
+ },
+ "tiratore_walk": {
+  "file": "assets/sprites/tiratore_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    34,
+    64
+   ],
+   [
+    48,
+    2,
+    27,
+    64
+   ],
+   [
+    87,
+    3,
+    33,
+    63
+   ],
+   [
+    132,
+    2,
+    27,
+    64
+   ]
+  ],
+  "base": "tiratore",
+  "anim": "walk"
  },
  "toro": {
   "file": "assets/sprites/toro.png",
@@ -764,6 +1509,92 @@ var SPRITE_MANIFEST = {
   "base": "toro",
   "anim": "charge_windup"
  },
+ "toro_walk": {
+  "file": "assets/sprites/toro_walk.png",
+  "rects": [
+   [
+    2,
+    3,
+    76,
+    127
+   ],
+   [
+    90,
+    2,
+    64,
+    128
+   ],
+   [
+    166,
+    2,
+    76,
+    128
+   ],
+   [
+    254,
+    2,
+    64,
+    128
+   ]
+  ],
+  "base": "toro",
+  "anim": "walk"
+ },
+ "trofeo_ascia": {
+  "file": "assets/sprites/trofeo_ascia.png",
+  "rects": [
+   [
+    2,
+    2,
+    36,
+    34
+   ]
+  ]
+ },
+ "trofeo_corna": {
+  "file": "assets/sprites/trofeo_corna.png",
+  "rects": [
+   [
+    2,
+    2,
+    39,
+    34
+   ]
+  ]
+ },
+ "trofeo_libro": {
+  "file": "assets/sprites/trofeo_libro.png",
+  "rects": [
+   [
+    2,
+    2,
+    33,
+    30
+   ]
+  ]
+ },
+ "trofeo_piuma": {
+  "file": "assets/sprites/trofeo_piuma.png",
+  "rects": [
+   [
+    2,
+    2,
+    32,
+    42
+   ]
+  ]
+ },
+ "trofeo_sombrero": {
+  "file": "assets/sprites/trofeo_sombrero.png",
+  "rects": [
+   [
+    2,
+    2,
+    39,
+    27
+   ]
+  ]
+ },
  "verdugo": {
   "file": "assets/sprites/verdugo.png",
   "rects": [
@@ -786,6 +1617,37 @@ var SPRITE_MANIFEST = {
     63
    ]
   ]
+ },
+ "verdugo_walk": {
+  "file": "assets/sprites/verdugo_walk.png",
+  "rects": [
+   [
+    2,
+    3,
+    38,
+    62
+   ],
+   [
+    52,
+    2,
+    26,
+    63
+   ],
+   [
+    90,
+    3,
+    38,
+    62
+   ],
+   [
+    140,
+    2,
+    26,
+    63
+   ]
+  ],
+  "base": "verdugo",
+  "anim": "walk"
  },
  "wall_saloon": {
   "file": "assets/sprites/wall_saloon.png",

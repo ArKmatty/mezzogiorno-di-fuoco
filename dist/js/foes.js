@@ -10,6 +10,7 @@
     jefe: { rows: 64, px: 2.25 }, reverendo: { rows: 64, px: 2.25 }, cuervo: { rows: 64, px: 2.25 },
     verdugo: { rows: 63, px: 2.375 }, toro: { rows: 128, px: 1.35 },
     cane: { rows: 60, px: 1.5 }, lupo: { rows: 54, px: 1.5 }, cavaliere: { rows: 123, px: 1.5 },
+    caricatore: { rows: 76, px: 2 },
     // armi facoltative: width = larghezza finale in pixel
     arma_doppietta: { width: 69 }, arma_longcolt: { width: 50 }, arma_winchester: { width: 69 },
     arma_gemelli: { width: 42 }, arma_cannotto: { width: 50 }, arma_machete: { width: 56 },
@@ -142,17 +143,17 @@
   const brute = ART.drawBrute;
   ART.drawBrute = function (g, s, P) {
     const id = P.kind;
-    if (id !== 'toro' || !views.toro || views.toro.length < 3) return brute(g, s, P);
+    if ((id !== 'toro' && id !== 'caricatore') || !views[id] || views[id].length < 3) return brute(g, s, P);
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim);
     const view = ay > 0.5 ? 0 : ay < -0.5 ? 2 : 1;
     // carica: toro_charge_windup / _lunge / _skid (oppure toro_carica.png con le tre pose)
-    const a = views.toro.anims || {}, step = s.chargeFrame;
+    const a = views[id].anims || {}, step = s.chargeFrame;
     const pose = step && (a['charge_' + step] ? a['charge_' + step][0] : a.carica && a.carica[{ windup: 0, lunge: 1, skid: 2 }[step]]);
     const walk = !step && view === 1 ? animFrame(id, s) : null;
     const left = step ? Math.cos(s.lockAng === undefined ? s.aim : s.lockAng) < 0 : ax < 0;
     g.save();
     if (s.windup && !pose) g.translate((ax < 0 ? -1 : 1) * 2, 0);
-    blit(g, id, pose || walk || view, tintOf(P), pose ? left : view === 1 && ax < 0, pose || walk ? 0 : bobOf(g, s, SPEC.toro.px));
+    blit(g, id, pose || walk || view, tintOf(P), pose ? left : view === 1 && ax < 0, pose || walk ? 0 : bobOf(g, s, SPEC[id].px));
     g.restore();
   };
 
@@ -162,7 +163,8 @@
     const id = P.kind;
     if (!SPEC[id] || !views[id]) return dog(g, s, P);
     const pose = s.state === 'windup' ? 1 : s.state === 'pounce' ? 2 : 0;
-    blit(g, id, Math.min(pose, views[id].length - 1), tintOf(P), Math.cos(s.aim) < 0, pose ? 0 : bobOf(g, s, SPEC[id].px));
+    const walk = pose ? null : animFrame(id, s);
+    blit(g, id, walk || Math.min(pose, views[id].length - 1), tintOf(P), Math.cos(s.aim) < 0, pose || walk ? 0 : bobOf(g, s, SPEC[id].px));
   };
 
   const rider = ART.drawRider;
@@ -170,7 +172,8 @@
     if (!views.cavaliere) return rider(g, s, P, HP);
     const dir = Math.cos(s.aim) < 0 ? -1 : 1, tc = tintOf(P), px = SPEC.cavaliere.px;
     const k = g.getTransform().a || 1, lift = bobOf(g, s, px * 2), im = views.cavaliere[0];
-    blit(g, 'cavaliere', 0, tc, dir < 0, lift, 10);
+    const walk = animFrame('cavaliere', s);
+    blit(g, 'cavaliere', walk || 0, tc, dir < 0, walk ? 0 : lift, 10);
     // le mani sulle redini stanno a circa (+17, -76) pixel veri dal centro della base
     hold(g, s, P, 'cavaliere', tc, (dir * 17 * px) / k, 10 - ((im.height - 47) * px) / k - lift);
   };
@@ -178,4 +181,5 @@
   ART.DOG_PAL.kind = 'cane';
   ART.WOLF_PAL.kind = 'lupo';
   ART.TORO_PAL.kind = 'toro';
+  ART.BRUTE_PAL.kind = 'caricatore';
 })();

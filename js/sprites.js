@@ -132,8 +132,16 @@
       g.restore();
     };
     const body = () => {
-      const im = src(name), w = (im.width * PX) / k, h = (im.height * PX) / k;
-      const bob = !walking && s.moving && Math.sin(s.walk * 2) > 0 ? PX / k : 0;
+      // pistolero in marcia vista di lato: fotogrammi della camminata (tinti come il corpo)
+      const steps = who === 'bandito' && s.moving && face === 'lato' && typeof SCENERY !== 'undefined' ? SCENERY.frames('bandito_walk') : null;
+      let im = src(name);
+      if (steps) {
+        im = steps[Math.floor(Math.abs(s.walk || 0) / (Math.PI * 2) * steps.length) % steps.length];
+      }
+      // nel lampo del colpo resta la sagoma ferma, gia' colorata
+      if (steps && color) im = src(name);
+      const w = (im.width * PX) / k, h = (im.height * PX) / k;
+      const bob = !walking && !steps && s.moving && Math.sin(s.walk * 2) > 0 ? PX / k : 0;
       g.save();
       // davanti e dietro si specchiano perche' la spalla libera stia dal lato della mira
       const flip = face === 'lato' ? ax < 0 : (face === 'davanti' ? ax > 0 : ax < 0);

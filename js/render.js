@@ -145,6 +145,13 @@ function drawCoverProp(g, pr, t) {
   const cx = Math.round(pr.x + pr.w / 2), cy = Math.round(pr.y + pr.h / 2);
   const hor = pr.w >= pr.h;
   ART.rect(g, pr.x + 2, pr.y + pr.h - 1, pr.w, 3, 'rgba(0,0,0,0.28)');
+  // tavolo e carro rovesciati hanno lo sprite; il bancone resta a codice
+  const id = pr.orig === 'wagon' ? 'prop_carro_giu' : pr.orig === 'table' ? (hor ? 'prop_tavolo_giu' : 'prop_tavolo_taglio') : null;
+  if (id && SCENERY.has(id)) {
+    SCENERY.stand(g, id, cx, pr.y + pr.h + 1, pr.orig === 'wagon' ? Math.max(pr.w, pr.h) + 8 : 0);
+    drawCoverBar(g, pr, cx);
+    return;
+  }
   if (pr.orig === 'wagon') {
     ART.rect(g, pr.x - 2, pr.y - 2, pr.w + 4, pr.h + 4, '#120a08');
     ART.rect(g, pr.x, pr.y, pr.w, pr.h, '#a06a38');
@@ -193,6 +200,9 @@ function drawCoverProp(g, pr, t) {
     }
     if (dmg > 0.6) { ART.rect(g, pr.x + pr.w * 0.3, pr.y + pr.h * 0.4, 4, 3, '#120a08'); ART.rect(g, pr.x + pr.w * 0.6, pr.y + pr.h * 0.5, 3, 4, '#120a08'); }
   }
+  drawCoverBar(g, pr, cx);
+}
+function drawCoverBar(g, pr, cx) {
   if (pr.hp < pr.maxHp) {
     const bw = 20, bx = cx - bw / 2, by = Math.round(pr.y) - 6;
     ART.rect(g, bx - 1, by - 1, bw + 2, 4, '#1d110b');
@@ -283,6 +293,14 @@ function drawChest(g, c, t) {
     g.restore();
   }
   const by = y - 7 + bob;
+  const chestId = 'forziere_' + (c.kind === 'gold' ? 'oro' : c.kind === 'boss' ? 'boss' : 'legno') + (c.open ? '_aperto' : '');
+  if (SCENERY.has(chestId)) {
+    SCENERY.stand(g, chestId, x, y + 9 + bob);
+    if (c.open) {
+      for (let i = 0; i < 6; i++) { const sx = x - 9 + i * 4 + Math.round(Math.sin(t * 5 + i * 1.7) * 2); const sy = by - 14 - Math.round((Math.sin(t * 3 + i) + 1) * 6); ART.rect(g, sx, sy, i % 2 ? 2 : 1, i % 2 ? 2 : 1, i % 2 ? '#ffe36a' : '#fff6d0'); }
+    } else if (Math.floor(t * 3 + c.x) % 5 === 0) ART.star(g, x + 8, by - 6, 3, '#fff6d0');
+    return;
+  }
   // coperchio
   if (c.open) {
     ART.rect(g, x - 12, by - 10, 24, 8, '#120a08');
@@ -345,7 +363,7 @@ function drawPickups(g, t) {
       g.save(); g.globalAlpha = 0.26 + 0.12 * Math.sin(t * 5 + pk.t);
       ART.ell(g, x, y + 1, 13, 12, '#ff6a6a');
       g.restore();
-      for (let pi = 0; pi < HEART_PIXELS.length; pi++) {
+      for (let pi = 0; !SCENERY.centred(g, 'item_cuore', x, y) && pi < HEART_PIXELS.length; pi++) {
         const hp = HEART_PIXELS[pi];
         ART.rect(g, x - 4 + hp[0], y - 4 + hp[1], 1, 1, hp[2]);
       }
@@ -355,6 +373,7 @@ function drawPickups(g, t) {
     g.save(); g.globalAlpha = 0.26 + 0.1 * Math.sin(t * 5 + pk.t);
     ART.ell(g, x, y + 1, 11, 10, '#8fd0e0');
     g.restore();
+    if (SCENERY.centred(g, 'item_munizioni', x, y)) continue;
     ART.rect(g, x - 6, y - 5, 12, 11, '#120a08');
     ART.rect(g, x - 5, y - 4, 10, 9, '#2f6a8c');
     ART.rect(g, x - 5, y - 4, 10, 2, '#5aa8c8');
@@ -541,9 +560,19 @@ function drawGroundFx(g, t) {
     g.restore();
   }
 }
+function drawSpun(g, id, x, y, ang) {
+  if (!SCENERY.has(id)) return false;
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  SCENERY.centred(g, id, 0, 0);
+  g.restore();
+  return true;
+}
 function drawTumble(g, t) {
   const tw = G.tumble; if (!tw) return;
   ART.ell(g, tw.x, tw.y + 8, 9, 3.5, 'rgba(0,0,0,0.25)');
+  if (drawSpun(g, 'item_rotolante', Math.round(tw.x), Math.round(tw.y - 4), (tw.ph * Math.PI) / 2)) return;
   const f = ((Math.floor(tw.ph) % 4) + 4) % 4;
   g.drawImage(ART.tumble[f], 0, 0, 22 * ART.RS, 22 * ART.RS, Math.round(tw.x) - 11, Math.round(tw.y - 4) - 11, 22, 22);
 }
@@ -984,6 +1013,8 @@ function drawBombs(g, t) {
     const b = G.bombs[i];
     ART.ell(g, b.x, b.y + 4, 5, 2.5, 'rgba(0,0,0,0.28)');
     const y = Math.round(b.y - b.h), x = Math.round(b.x);
+    if (b.kind === 'molotov' && drawSpun(g, 'item_molotov', x, y - 2, b.t * 9)) continue;
+    if (b.kind === 'dinamite' && drawSpun(g, 'item_dinamite', x, y - 2, b.t * 9)) continue;
     if (b.kind === 'molotov') {
       ART.rect(g, x - 3, y - 4, 6, 9, '#1d110b');
       ART.rect(g, x - 2, y - 3, 4, 7, '#7a9a4a');

@@ -11,7 +11,10 @@ var SCENERY = (function () {
     proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
     floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
     wall_saloon: {}, wall_strada: {}, door_leaf: {},
+    bandito_walk: { strip: true },
   };
+  // questi file sono gia' alla grandezza di schermo: 3 pixel per unita' di gioco
+  ('item_dinamite item_molotov item_rotolante item_cuore item_munizioni forziere_legno forziere_legno_aperto forziere_oro forziere_oro_aperto forziere_boss forziere_boss_aperto prop_sedia prop_sgabello prop_bottiglia prop_abbeveratoio prop_fieno prop_bancone_v prop_tavolo_giu prop_tavolo_taglio prop_carro_giu fac_finestra fac_lanterna fac_manifesto hub_rastrelliera trofeo_sombrero trofeo_corna trofeo_libro trofeo_ascia trofeo_piuma').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
   const art = {}; // id -> canvas ritagliato
   const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
@@ -36,8 +39,8 @@ var SCENERY = (function () {
         return f;
       }) : c;
       if (typeof hub !== 'undefined') hub.bg = null;
-      // stanze gia' disegnate prima che pavimento, muri o pianoforte fossero pronti
-      if (/^(floor_|wall_|prop_pianoforte)/.test(id) && typeof G !== 'undefined' && G) {
+      // stanze gia' disegnate prima che pavimento, muri, arredi o facciata fossero pronti
+      if (/^(floor_|wall_|prop_|fac_)/.test(id) && typeof G !== 'undefined' && G) {
         new Set([G.room, ...Object.values(G.rooms || {}), ...Object.values(G.secretRooms || {})])
           .forEach((r) => { if (r && r.bg) r.bg = ART.buildBackground(r); });
       }
@@ -48,6 +51,7 @@ var SCENERY = (function () {
   const has = (id) => !!art[id];
   function size(id, w) {
     const c = art[id], s = SPEC[id];
+    if (s.native && !w) return [c.width / 3, c.height / 3];
     const width = w || (s.rows ? (c.width * s.rows * UNIT) / c.height : s.w);
     return [width, (c.height * width) / c.width];
   }
@@ -195,6 +199,41 @@ var SCENERY = (function () {
     stand(g, 'prop_pianoforte', cx, by, p.w + 4);
   };
 
+  // sedie, sgabelli, bottiglie
+  [['chair', 'prop_sedia', 6], ['stool', 'prop_sgabello', 5.5], ['bottle', 'prop_bottiglia', 4]].forEach(([kind, id, rad]) => {
+    const code = ART.PROP_PAINTERS[kind];
+    ART.PROP_PAINTERS[kind] = function (g, p) {
+      if (!art[id]) return code.apply(this, arguments);
+      const r = p.r || rad;
+      ART.ell(g, p.x + 1, p.y + r * 0.7, r + 1, r * 0.5, 'rgba(0,0,0,0.24)');
+      stand(g, id, p.x, p.y + r);
+    };
+  });
+  // abbeveratoio e fieno: i file sono orizzontali, quelli verticali restano a codice
+  [['trough', 'prop_abbeveratoio'], ['hay', 'prop_fieno']].forEach(([kind, id]) => {
+    const code = ART.PROP_PAINTERS[kind];
+    ART.PROP_PAINTERS[kind] = function (g, p) {
+      if (!art[id] || p.h > p.w) return code.apply(this, arguments);
+      ART.ell(g, p.x + p.w / 2 + 2, p.y + p.h, p.w / 2 + 3, 5, 'rgba(0,0,0,0.25)');
+      stand(g, id, p.x + p.w / 2, p.y + p.h + 3, p.w + 8);
+    };
+  });
+  // bancone verticale: stirato sull'ingombro, sgabelli dal lato del cliente
+  const counter = ART.PROP_PAINTERS.counter;
+  ART.PROP_PAINTERS.counter = function (g, p) {
+    const img = art.prop_bancone_v;
+    if (!img || p.w > p.h) return counter.apply(this, arguments);
+    const right = (p.side || 'right') === 'right';
+    ART.rect(g, p.x + 2, p.y + p.h, p.w, 4, 'rgba(0,0,0,0.25)');
+    for (let sy = p.y + 16; sy < p.y + p.h - 8; sy += 28) ART.PROP_PAINTERS.stool(g, { x: right ? p.x + p.w + 7 : p.x - 7, y: sy, r: 5.5 });
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(p.x + p.w / 2, p.y - 4);
+    if (!right) g.scale(-1, 1);
+    g.drawImage(img, -p.w / 2 - 2, 0, p.w + 4, p.h + 8);
+    g.restore();
+  };
+
   // cappello caduto: mappa di pixel colorata con la palette di chi lo portava
   const HAT = [
     '.....kkkkkk.....',
@@ -265,5 +304,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand, wall, leaf };
+  return { roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

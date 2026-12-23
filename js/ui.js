@@ -692,16 +692,28 @@ function drawHub(g, t) {
     ART.rect(g, 377, 74, 2, 2, '#c23a30'); ART.rect(g, 398, 76, 2, 2, '#c23a30');
     if (SAVE.contract) { ART.rect(g, 374, 91, 6, 5, '#9be08a'); ART.rect(g, 375, 93, 4, 1, '#1d110b'); }
   }
+  const tro = [['jefe', '#ffd24a', 'sombrero'], ['toro', '#e0a040', 'corna'], ['reverendo', '#d9d0e8', 'libro'], ['verdugo', '#e04a3c', 'ascia'], ['cuervo', '#8fd0e0', 'piuma']];
+  const won = (id) => (id === 'cuervo' ? SAVE.secretBoss : SAVE.bossKills.indexOf(id) >= 0);
+  if (SCENERY.has('hub_rastrelliera')) {
+    SCENERY.stand(g, 'hub_rastrelliera', 164, 90);
+    tro.forEach((v, i) => {
+      if (!SCENERY.has('trofeo_' + v[2])) return;
+      g.save();
+      // i trofei mancanti restano un'ombra sulla mensola
+      if (!won(v[0])) g.globalAlpha = 0.22;
+      SCENERY.stand(g, 'trofeo_' + v[2], 138 + i * 13, 65);
+      g.restore();
+    });
+  } else {
   g.save(); g.translate(136 - 578, 60 - 152);
   ART.rect(g, 578, 152, 56, 26, '#1d110b');
   ART.rect(g, 580, 154, 52, 22, '#3a2416');
   ART.rect(g, 580, 154, 52, 3, '#8a5a30');
   ART.rect(g, 580, 172, 52, 4, '#6b4222');
   {
-    const tro = [['jefe', '#ffd24a'], ['toro', '#e0a040'], ['reverendo', '#d9d0e8'], ['verdugo', '#e04a3c'], ['cuervo', '#8fd0e0']];
     for (let i = 0; i < 5; i++) {
       const tx = 588 + i * 10, ty = 168;
-      const got = tro[i][0] === 'cuervo' ? SAVE.secretBoss : SAVE.bossKills.indexOf(tro[i][0]) >= 0;
+      const got = won(tro[i][0]);
       if (got) {
         ART.rect(g, tx - 3, ty - 6, 6, 2, '#1d110b'); ART.rect(g, tx - 2, ty - 5, 4, 2, tro[i][1]);
         ART.rect(g, tx - 4, ty - 3, 8, 6, '#1d110b'); ART.rect(g, tx - 3, ty - 2, 6, 4, tro[i][1]);
@@ -713,6 +725,7 @@ function drawHub(g, t) {
     }
   }
   g.restore();
+  }
   // abitanti, arredi ed eroe con la skin scelta, ordinati per profondita (y = base a terra)
   const people = [];
   const npc = (x, y, id, pal, aim, n, mirror) => people.push({ x: x, y: y, art: id, pal: pal, aim: aim, npc: n, mirror: mirror });
