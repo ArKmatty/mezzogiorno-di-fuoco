@@ -193,28 +193,11 @@ const ART = (function () {
   }
 
   function textWidth(str, scale) {
-    const s = scale || 1; str = String(str).toUpperCase();
-    let w = 0;
-    for (let i = 0; i < str.length; i++) w += charAdv(str[i]);
-    return Math.max(0, w - 1) * s;
+    return uiTextWidth(String(str).toUpperCase(), scale || 1, false);
   }
 
   function glyphPass(g, str, ox, oy, s, col) {
-    g.fillStyle = col;
-    let cx = ox;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i];
-      if (ch === ' ') { cx += 4 * s; continue; }
-      const gl = FONT[ch];
-      if (gl) {
-        const w = gl[0].length;
-        for (let r = 0; r < 7; r++) {
-          const row = gl[r];
-          for (let c = 0; c < w; c++) if (row[c] === '1') g.fillRect(cx + c * s, oy + r * s, s, s);
-        }
-        cx += (w + 1) * s;
-      } else cx += 6 * s;
-    }
+    uiGlyphPass(g, str, ox, oy, s, col, false);
   }
 
   const DIR4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -247,32 +230,25 @@ const ART = (function () {
     return FONT[ch] || FONT[ch.toUpperCase()] || null;
   }
 
+  // corpo del font per ogni "scala" usata dall'interfaccia
+  const FACE = (px) => px + 'px "Jersey 15", "Courier New", monospace';
+  const facePx = (scale) => (scale <= 1 ? 12 : scale * 9.5);
+  const ruler = typeof document !== 'undefined' && document.createElement ? document.createElement('canvas').getContext('2d') : null;
   function uiTextWidth(str, scale, bold) {
-    let width = 0, glyphs = 0;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i], glyph = uiGlyph(ch);
-      width += ch === ' ' ? 4 * scale : (glyph ? glyph[0].length + 1 : 6) * scale;
-      if (ch !== ' ' && bold) glyphs++;
-    }
-    return Math.max(0, width - scale) + (bold ? glyphs : 0);
+    if (!ruler || !ruler.measureText) return String(str).length * 6 * scale;
+    ruler.font = FACE(facePx(scale));
+    return Math.ceil(ruler.measureText(str).width) + (bold ? 1 : 0);
   }
 
   function uiGlyphPass(g, str, ox, oy, scale, col, bold) {
+    const px = facePx(scale);
+    g.font = FACE(px);
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
     g.fillStyle = col;
-    let cx = ox;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i], glyph = uiGlyph(ch);
-      if (ch === ' ') { cx += 4 * scale; continue; }
-      if (glyph) {
-        const gw = glyph[0].length;
-        for (let r = 0; r < glyph.length; r++) {
-          for (let c = 0; c < gw; c++) {
-            if (glyph[r][c] === '1') g.fillRect(cx + c * scale, oy + r * scale, scale + (bold ? 1 : 0), scale);
-          }
-        }
-        cx += (gw + 1) * scale;
-      } else cx += 6 * scale;
-    }
+    const by = oy + Math.round(px * 0.66);
+    g.fillText(str, ox, by);
+    if (bold) g.fillText(str, ox + 1, by);
   }
 
   // Interface lettering uses the same crisp pixel grid as the game art, with lowercase glyphs.
