@@ -78,6 +78,20 @@ var SCENERY = (function () {
     g.restore();
     return true;
   }
+  // passatoia lunga quanto serve: testa, trama centrale ripetuta e coda dello sprite
+  function runner(g, id, cx, top, len, w) {
+    const c = art[id];
+    if (!c) return false;
+    const k = w / c.width, cap = Math.round(c.height * 0.12), mid = c.height - cap * 2;
+    const x = cx - w / 2, end = top + len - cap * k;
+    g.drawImage(c, 0, 0, c.width, cap, x, top, w, cap * k);
+    for (let y = top + cap * k; y < end - 0.01; y += mid * k) {
+      const hh = Math.min(mid * k, end - y);
+      g.drawImage(c, 0, cap, c.width, hh / k, x, y, w, hh);
+    }
+    g.drawImage(c, 0, c.height - cap, c.width, cap, x, end, w, cap * k);
+    return true;
+  }
   function centred(g, id, x, y, w) {
     if (!art[id]) return false;
     const [dw, dh] = size(id, w);
@@ -320,5 +334,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { nine, roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
+  return { nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

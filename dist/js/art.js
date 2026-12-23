@@ -1199,6 +1199,7 @@ const ART = (function () {
     rect(g, A.x1 - 9, A.y0, 1, spanH, 'rgba(255,200,120,0.08)');
 
     if (noRug) return;
+    if (typeof SCENERY !== 'undefined' && SCENERY.runner(g, 'prop_tappeto', Math.round(rw / 2), 66, A.y1 - 72, 60)) return;
     // tappeto centrale: bordeaux profondo, bordo discreto, pochi medaglioni
     const cx = Math.round(rw / 2);
     const rx = cx - 30, ry = 66, cw = 60, ch = A.y1 - ry - 6;
@@ -1633,75 +1634,74 @@ const ART = (function () {
   }
 
   // tende e panni stesi: bloccano la vista ma si attraversano
+  function drapePost(g, x, y) {
+    ell(g, x, y + 1, 5, 2, 'rgba(14,8,5,0.35)');
+    rect(g, x - 3, y - 13, 6, 14, '#1d110b');
+    rect(g, x - 2, y - 12, 4, 12, '#6b4526');
+    rect(g, x - 2, y - 12, 1, 12, '#94663a');
+    rect(g, x - 2, y - 12, 4, 2, '#a8774a');
+  }
+  // stoffa tesa lungo il lato lungo: pieghe morbide e orlo irregolare
+  function cloth(g, x, y, len, thick, vert, pal, rand) {
+    const put = (u, v, lu, lv, col) => vert ? rect(g, x + v, y + u, lv, lu, col) : rect(g, x + u, y + v, lu, lv, col);
+    for (let u = 0; u < len; u++) {
+      const wave = Math.sin(u * 0.29) + Math.sin(u * 0.11 + 1.7) * 0.6;
+      const drop = thick + Math.round(wave);
+      put(u, -1, 1, drop + 2, '#24130d');
+      put(u, 0, 1, drop, wave > 0.55 ? pal[2] : wave < -0.55 ? pal[0] : pal[1]);
+      put(u, drop - 2, 1, 1, pal[0]);
+    }
+    put(-1, -1, 1, thick + 2, '#24130d'); put(len, -1, 1, thick + 2, '#24130d');
+    for (let i = 0; i < 2; i++) { // rammendi
+      const u = 6 + Math.floor(rand() * Math.max(1, len - 16));
+      put(u, 2 + Math.floor(rand() * Math.max(1, thick - 7)), 4, 3, pal[0]);
+    }
+  }
+  function paintLaundry(g, x, y, w, h, rand) {
+    const rope = (px) => y - 4 + Math.round(Math.sin((px - x) / w * Math.PI) * 3);
+    drapePost(g, x - 2, y + h - 2); drapePost(g, x + w + 2, y + h - 2);
+    for (const px of [x - 2, x + w + 1]) rect(g, px, y - 6, 2, h - 8, '#4a2f1a');
+    for (let px = x; px < x + w; px++) rect(g, px, rope(px), 1, 1, '#2a1a10');
+    const pals = [['#a99a7c', '#cfc0a0', '#e4d8bc'], ['#3d5368', '#56738c', '#7b97ab'], ['#6e2a26', '#94403a', '#b4605a'], ['#8a6a30', '#ab8a46', '#c9aa66']];
+    let px = x + 4;
+    while (px < x + w - 14) {
+      const pal = pals[Math.floor(rand() * pals.length)], kind = Math.floor(rand() * 3);
+      const cw = kind === 2 ? 18 : 12, top = rope(px + cw / 2) + 1, ch = h + 1;
+      if (kind === 0) { // camicia
+        rect(g, px - 3, top, cw + 6, 6, '#24130d'); rect(g, px - 2, top + 1, cw + 4, 4, pal[1]);
+        rect(g, px, top + 1, cw, ch, '#24130d'); rect(g, px + 1, top + 1, cw - 2, ch - 1, pal[1]);
+        rect(g, px + 1, top + 1, 2, ch - 1, pal[2]); rect(g, px + cw / 2, top + 3, 1, ch - 4, pal[0]);
+        rect(g, px + cw / 2 - 2, top + 1, 4, 2, '#24130d');
+      } else if (kind === 1) { // calzoni
+        rect(g, px, top, cw, ch + 2, '#24130d'); rect(g, px + 1, top + 1, cw - 2, ch, pal[0]);
+        rect(g, px + 1, top + 1, cw - 2, 3, pal[1]); rect(g, px + cw / 2 - 1, top + 5, 2, ch - 3, '#24130d');
+      } else { // lenzuolo
+        cloth(g, px, top + 1, cw, ch - 2, false, pal, rand);
+      }
+      rect(g, px + 1, top - 2, 2, 4, '#c98f4e'); rect(g, px + cw - 3, top - 2, 2, 4, '#c98f4e');
+      px += cw + 8;
+    }
+  }
   function paintDrapes(g, drapes, theme, rand) {
     if (!drapes || !drapes.length) return;
     const st = theme === 'street';
-    for (let di = 0; di < drapes.length; di++) {
-      const d = drapes[di];
+    for (const d of drapes) {
       const x = Math.round(d.x), y = Math.round(d.y), w = Math.round(d.w), h = Math.round(d.h);
-      if (d.kind === 'laundry') {
-        g.save(); g.globalAlpha = 0.2; rect(g, x + 1, y + 6, w, h, '#1a0f0a'); g.restore();
-        rect(g, x, y, w, 1, '#2e1c10');
-        rect(g, x, y + 1, w, 1, '#8a6a48');
-        const cols = [['#e8dcc0', '#c9b48a'], ['#6b8fb0', '#3f5f80'], ['#b8483a', '#7c2622'], ['#d4a23c', '#9a7424']];
-        let px = x + 3;
-        while (px < x + w - 10) {
-          const cw = 9 + Math.floor(rand() * 7);
-          const ch = h - 1 - Math.floor(rand() * 2);
-          const c = cols[Math.floor(rand() * cols.length)];
-          rect(g, px - 1, y + 1, cw + 2, ch + 2, '#1d110b');
-          rect(g, px, y + 2, cw, ch, c[0]);
-          rect(g, px, y + 2, cw, 2, '#fff6e0');
-          rect(g, px + Math.floor(cw / 2), y + 4, 1, ch - 3, c[1]);
-          rect(g, px, y + 2 + ch - 2, cw, 2, c[1]);
-          rect(g, px + 2, y, 1, 2, '#c98f4e'); rect(g, px + cw - 3, y, 1, 2, '#c98f4e');
-          px += cw + 6 + Math.floor(rand() * 4);
-        }
-        continue;
+      if (d.kind === 'laundry') { paintLaundry(g, x, y, w, h, rand); continue; }
+      const vert = h > w, len = vert ? h : w, thick = vert ? w : h;
+      // tela grezza in strada, velluto scuro nel saloon
+      const pal = st ? ['#8f7650', '#ab9268', '#c4ac80'] : ['#46121a', '#601b22', '#7a2a2e'];
+      g.save(); g.globalAlpha = 0.25; rect(g, x + 3, y + 5, w, h, '#140b07'); g.restore();
+      cloth(g, x, y, len, thick, vert, pal, rand);
+      if (!st) { // filo d'oro lungo l'orlo
+        if (vert) rect(g, x + w - 4, y + 2, 1, h - 4, '#a8803a'); else rect(g, x + 2, y + h - 4, w - 4, 1, '#a8803a');
       }
-      g.save(); g.globalAlpha = 0.2; rect(g, x + 2, y + 3, w, h, '#140b07'); g.restore();
-      const base = st ? '#6e4a2c' : '#7c2024';
-      const hi = st ? '#a3743f' : '#b8403a';
-      const dk = st ? '#3e2816' : '#4e1216';
-      const trim = st ? '#d4a23c' : '#e6ac3e';
-      if (w >= h) {
-        rect(g, x - 3, y - 1, w + 6, 2, '#150b07');
-        rect(g, x - 2, y - 1, w + 4, 1, '#c98f4e');
-        rect(g, x, y + 1, w, h, base);
-        for (let px = x; px < x + w; px += 6) {
-          const k = Math.floor((px - x) / 6) % 2;
-          rect(g, px, y + 1, 3, h, k ? hi : base);
-          rect(g, px + 3, y + 1, Math.min(3, x + w - px - 3), h, dk);
-        }
-        for (let px = x; px < x + w; px += 4) {
-          const drop = 2 + Math.round(Math.sin(px * 0.35) * 1.4 + 1.4);
-          rect(g, px, y + h, Math.min(4, x + w - px), drop, base);
-          rect(g, px, y + h, Math.min(4, x + w - px), 1, trim);
-        }
-        rect(g, x, y + 1, w, 2, trim);
-        rect(g, x, y + h, w, 1, dk);
+      if (vert) {
+        drapePost(g, x + Math.round(w / 2), y + 3); drapePost(g, x + Math.round(w / 2), y + h + 6);
       } else {
-        // tenda verticale appesa a un bastone
-        rect(g, x - 4, y - 4, w + 8, 3, '#120a08');
-        rect(g, x - 3, y - 4, w + 6, 1, '#c9913c');
-        rect(g, x - 6, y - 5, 3, 5, '#120a08'); rect(g, x + w + 3, y - 5, 3, 5, '#120a08');
-        rect(g, x - 6, y - 4, 2, 3, '#ffe08a'); rect(g, x + w + 4, y - 4, 2, 3, '#ffe08a');
-        rect(g, x - 1, y - 1, w + 2, h + 2, '#120a08');
-        rect(g, x, y, w, h, base);
-        for (let px = x; px < x + w; px += 5) {
-          const k = Math.floor((px - x) / 5) % 2;
-          rect(g, px, y, Math.min(3, x + w - px), h, k ? hi : base);
-          rect(g, px + 3, y, Math.min(2, x + w - px - 3), h, dk);
-        }
-        rect(g, x, y, w, 3, trim);
-        rect(g, x, y + 3, w, 1, dk);
-        rect(g, x, y + h - 8, w, 3, trim);
-        rect(g, x, y + h - 5, w, 1, dk);
-        for (let kx = x; kx < x + w; kx += 4) {
-          const drop = 2 + ((kx - x) / 4) % 2;
-          rect(g, kx, y + h, Math.min(4, x + w - kx), drop, base);
-          rect(g, kx, y + h, Math.min(4, x + w - kx), 1, trim);
-        }
+        rect(g, x - 4, y - 2, w + 8, 2, '#3a2414'); rect(g, x - 4, y - 2, w + 8, 1, '#8a6238');
+        drapePost(g, x - 5, y + h + 3); drapePost(g, x + w + 5, y + h + 3);
+        for (let px = x + 4; px < x + w - 2; px += 12) rect(g, px, y - 3, 2, 4, '#c9a05a');
       }
     }
   }
