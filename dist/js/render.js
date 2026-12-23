@@ -13,7 +13,7 @@ const HERO_S = 1.4, FOE_S = 1.35;
 const flashPalCache = new WeakMap();
 function flashPal(pal) {
   let w = flashPalCache.get(pal);
-  if (!w) { w = {}; for (const k in pal) w[k] = '#ffffff'; flashPalCache.set(pal, w); }
+  if (!w) { w = {}; for (const k in pal) w[k] = '#ffffff'; w.kind = pal.kind; flashPalCache.set(pal, w); }
   return w;
 }
 function drawScaled(g, s, fn) {
@@ -478,7 +478,7 @@ function drawPlayer(g, t) {
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
-      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, ART.WHITE_PAL); });
+      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: t }, flashPal(heroSet().pal)); });
     }
   } else {
     if (blink) g.globalAlpha = 0.45;
@@ -486,7 +486,7 @@ function drawPlayer(g, t) {
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
-      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: null, bowler: false, flaps: false, hero: true, t: t }, ART.WHITE_PAL); });
+      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: null, bowler: false, flaps: false, hero: true, t: t }, flashPal(heroSet().pal)); });
     }
   }
   g.restore();
@@ -630,7 +630,7 @@ function drawEntity(g, e, t) {
       drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); });
       if (e.flash > 0.05) {
         g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
-        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, ART.WHITE_PAL); });
+        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
         g.restore();
       }
       if (bcv.id === 'cuervo' && e.bp === 'blink') {
@@ -664,7 +664,7 @@ function drawEntity(g, e, t) {
         const hp = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
         drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: false, charge: false }, flashPal(set.pal), flashPal(hp)); });
       }
-      else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: e.t }, ART.WHITE_PAL); });
+      else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: e.t }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
       g.restore();
     }
     if (e.type === 'scudiero') {
@@ -1017,6 +1017,8 @@ function drawLighting(g, t) {
   pushLight(p.x, p.y - 6, 152, 0.95);
   for (let i = 0; i < G.chests.length; i++) { const c = G.chests[i]; pushLight(c.x, c.y - 4, c.open ? 34 : 52, c.open ? 0.4 : 0.62); }
   for (let i = 0; i < G.fires.length; i++) { const f = G.fires[i]; pushLight(f.x, f.y, f.r * 3.4, 0.75); }
+  // ogni bandito ha un alone, per non sparire nell'ombra
+  for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (!e.dead) pushLight(e.x, e.y - 6, 46, 0.7); }
   if (G.boss && !G.boss.dead) pushLight(G.boss.x, G.boss.y, 74, 0.5);
   lightCtx.setTransform(ART.RS, 0, 0, ART.RS, 0, 0);
   lightCtx.globalCompositeOperation = 'source-over';

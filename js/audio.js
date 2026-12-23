@@ -323,9 +323,10 @@ const Sfx = (function () {
       body: { f: 700, q: 0.9, decay: 0.14, vol: 2.6 },
       blast: { f0: 3600, f1: 320, hp: 80, decay: 0.14, sweep: 0.04, vol: 1.3, mix: 0.82 },
       thump: { f0: 175, f1: 54, tau: 0.02, decay: 0.08, vol: 0.8 },
+      zing: { f0: 3100, f1: 900, decay: 0.16, vol: 0.09, delay: 0.05 },
       echoes: [
-        { delay: 0.095, vol: 0.18, lp: 1150, decay: 0.2 },
-        { delay: 0.195, vol: 0.08, lp: 700, decay: 0.22 },
+        { delay: 0.143, vol: 0.225, lp: 1150, decay: 0.2 },
+        { delay: 0.292, vol: 0.100, lp: 700, decay: 0.22 },
       ],
       dust: { delay: 0.006, decay: 0.16, vol: 0.45, lp: 900 },
     },
@@ -339,8 +340,8 @@ const Sfx = (function () {
       thump: { f0: 140, f1: 42, tau: 0.026, decay: 0.11, vol: 0.95 },
       sub: { f0: 64, f1: 34, decay: 0.2, vol: 0.25, delay: 0.012 },
       echoes: [
-        { delay: 0.11, vol: 0.19, lp: 900, decay: 0.24 },
-        { delay: 0.23, vol: 0.09, lp: 540, decay: 0.26 },
+        { delay: 0.165, vol: 0.237, lp: 900, decay: 0.24 },
+        { delay: 0.345, vol: 0.112, lp: 540, decay: 0.26 },
       ],
       dust: { delay: 0.008, decay: 0.24, vol: 0.7, lp: 780 },
     },
@@ -352,8 +353,9 @@ const Sfx = (function () {
       body: { f: 900, q: 0.95, decay: 0.06, vol: 2.1 },
       blast: { f0: 4400, f1: 560, hp: 110, decay: 0.07, sweep: 0.032, vol: 1.1, mix: 0.72 },
       thump: { f0: 230, f1: 86, tau: 0.01, decay: 0.035, vol: 0.5 },
+      zing: { f0: 3100, f1: 900, decay: 0.16, vol: 0.09, delay: 0.05 },
       echoes: [
-        { delay: 0.055, vol: 0.075, lp: 1800, decay: 0.1 },
+        { delay: 0.083, vol: 0.094, lp: 1800, decay: 0.1 },
       ],
       dust: { delay: 0.004, decay: 0.08, vol: 0.22, lp: 1100 },
     },
@@ -368,9 +370,9 @@ const Sfx = (function () {
       sub: { f0: 56, f1: 32, decay: 0.16, vol: 0.2, delay: 0.01 },
       zing: { f0: 2550, f1: 1750, decay: 0.09, vol: 0.12, delay: 0.03 },
       echoes: [
-        { delay: 0.105, vol: 0.2, lp: 950, decay: 0.23 },
-        { delay: 0.22, vol: 0.1, lp: 540, decay: 0.25 },
-        { delay: 0.36, vol: 0.045, lp: 400, decay: 0.25 },
+        { delay: 0.158, vol: 0.250, lp: 950, decay: 0.23 },
+        { delay: 0.330, vol: 0.125, lp: 540, decay: 0.25 },
+        { delay: 0.540, vol: 0.056, lp: 400, decay: 0.25 },
       ],
       dust: { delay: 0.006, decay: 0.22, vol: 0.6, lp: 820 },
     },
@@ -382,9 +384,10 @@ const Sfx = (function () {
       body: { f: 800, q: 0.9, decay: 0.1, vol: 2.2 },
       blast: { f0: 4200, f1: 420, hp: 100, decay: 0.115, sweep: 0.034, vol: 1.2, mix: 0.78 },
       thump: { f0: 190, f1: 60, tau: 0.014, decay: 0.055, vol: 0.6 },
+      zing: { f0: 3100, f1: 900, decay: 0.16, vol: 0.09, delay: 0.05 },
       echoes: [
-        { delay: 0.09, vol: 0.16, lp: 1100, decay: 0.2 },
-        { delay: 0.19, vol: 0.07, lp: 660, decay: 0.22 },
+        { delay: 0.135, vol: 0.200, lp: 1100, decay: 0.2 },
+        { delay: 0.285, vol: 0.088, lp: 660, decay: 0.22 },
       ],
       dust: { delay: 0.005, decay: 0.14, vol: 0.35, lp: 950 },
     },
@@ -397,7 +400,7 @@ const Sfx = (function () {
       blast: { f0: 4600, f1: 620, hp: 130, decay: 0.06, sweep: 0.028, vol: 0.95, mix: 0.72 },
       thump: { f0: 220, f1: 90, tau: 0.008, decay: 0.026, vol: 0.36 },
       echoes: [
-        { delay: 0.052, vol: 0.06, lp: 1900, decay: 0.09 },
+        { delay: 0.078, vol: 0.075, lp: 1900, decay: 0.09 },
       ],
       dust: { delay: 0.004, decay: 0.07, vol: 0.16, lp: 1100 },
     },
@@ -411,9 +414,9 @@ const Sfx = (function () {
       thump: { f0: 125, f1: 36, tau: 0.03, decay: 0.13, vol: 1.0 },
       sub: { f0: 54, f1: 30, decay: 0.24, vol: 0.3, delay: 0.012 },
       echoes: [
-        { delay: 0.125, vol: 0.2, lp: 800, decay: 0.3 },
-        { delay: 0.26, vol: 0.11, lp: 460, decay: 0.32 },
-        { delay: 0.43, vol: 0.05, lp: 340, decay: 0.3 },
+        { delay: 0.188, vol: 0.250, lp: 800, decay: 0.3 },
+        { delay: 0.390, vol: 0.138, lp: 460, decay: 0.32 },
+        { delay: 0.645, vol: 0.062, lp: 340, decay: 0.3 },
       ],
       dust: { delay: 0.008, decay: 0.32, vol: 0.9, lp: 680 },
     },
@@ -426,7 +429,7 @@ const Sfx = (function () {
       blast: { f0: 3400, f1: 560, hp: 160, decay: 0.08, sweep: 0.035, vol: 1.0, mix: 0.7 },
       thump: { f0: 165, f1: 66, tau: 0.01, decay: 0.032, vol: 0.36 },
       echoes: [
-        { delay: 0.065, vol: 0.085, lp: 1250, decay: 0.13 },
+        { delay: 0.098, vol: 0.106, lp: 1250, decay: 0.13 },
       ],
       dust: { delay: 0.006, decay: 0.1, vol: 0.18, lp: 1000 },
     },
@@ -439,8 +442,8 @@ const Sfx = (function () {
       blast: { f0: 4500, f1: 520, hp: 140, decay: 0.1, sweep: 0.035, vol: 1.08, mix: 0.72 },
       thump: { f0: 185, f1: 64, tau: 0.012, decay: 0.05, vol: 0.45 },
       echoes: [
-        { delay: 0.1, vol: 0.15, lp: 1350, decay: 0.2 },
-        { delay: 0.22, vol: 0.075, lp: 800, decay: 0.22 },
+        { delay: 0.150, vol: 0.188, lp: 1350, decay: 0.2 },
+        { delay: 0.330, vol: 0.094, lp: 800, decay: 0.22 },
       ],
       dust: { delay: 0.005, decay: 0.13, vol: 0.25, lp: 950 },
     },
@@ -454,9 +457,9 @@ const Sfx = (function () {
       thump: { f0: 148, f1: 46, tau: 0.02, decay: 0.075, vol: 0.72 },
       zing: { f0: 3200, f1: 2100, decay: 0.085, vol: 0.09, delay: 0.03 },
       echoes: [
-        { delay: 0.12, vol: 0.2, lp: 1250, decay: 0.26 },
-        { delay: 0.25, vol: 0.11, lp: 700, decay: 0.28 },
-        { delay: 0.4, vol: 0.05, lp: 460, decay: 0.28 },
+        { delay: 0.180, vol: 0.250, lp: 1250, decay: 0.26 },
+        { delay: 0.375, vol: 0.138, lp: 700, decay: 0.28 },
+        { delay: 0.600, vol: 0.062, lp: 460, decay: 0.28 },
       ],
       dust: { delay: 0.006, decay: 0.24, vol: 0.4, lp: 850 },
     },
@@ -779,6 +782,43 @@ const Sfx = (function () {
     lfo.start(t); lfo.stop(t + dur + 0.05);
   }
 
+  // tromba mariachi: due denti di sega appena scordati, con vibrato che cresce
+  function playTrumpet(freq, t0, dur, vol) {
+    playSoft(freq * 0.997, t0, vol * 0.6, dur, 0.035, 'sawtooth', true);
+    playSoft(freq * 1.004, t0, vol * 0.4, dur, 0.05, 'sawtooth', true);
+    playSoft(freq * 2, t0, vol * 0.12, dur, 0.06, 'square');
+  }
+  // scacciapensieri: dente di sega in un filtro stretto che si apre e si chiude
+  function playJawHarp(freq, t0, vol) {
+    if (t0 < ctx.currentTime - 0.02) return;
+    const t = Math.max(t0, ctx.currentTime);
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq * 2;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 9;
+    f.frequency.setValueAtTime(420, t);
+    f.frequency.exponentialRampToValueAtTime(1800, t + 0.07);
+    f.frequency.exponentialRampToValueAtTime(500, t + 0.22);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(f); f.connect(g); g.connect(musicBus);
+    o.start(t); o.stop(t + 0.27);
+  }
+  // campana: parziali non armonici con code diverse
+  function playBell(freq, t0, vol) {
+    if (t0 < ctx.currentTime - 0.02) return;
+    const t = Math.max(t0, ctx.currentTime);
+    [[1, 1, 2.2], [2.76, 0.45, 1.3], [5.4, 0.2, 0.6]].forEach(([ratio, level, dur]) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * ratio;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * level, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(musicBus);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+
   // percussioni: cassa profonda, spazzola, legnetti, campanaccio
   function playPerc(kind, t0, vol) {
     if (t0 < ctx.currentTime - 0.02) return;
@@ -866,6 +906,9 @@ const Sfx = (function () {
     if (b === 2 || b === 6) { for (let i = 0; i < 3; i++) playMute(ch.chord[i], t0, i === 0 ? 0.11 : 0.085); }
     else if (b === 3 || b === 5 || b === 7) { for (let i = 0; i < 3; i++) playMute(ch.chord[i], t0, i === 0 ? (drive ? 0.08 : 0.07) : 0.055); }
     if (m === 'boss' && (b === 1 || b === 5)) { playMute(ch.chord[0] + 12, t0, 0.06); playMute(ch.chord[2] + 12, t0, 0.05); }
+    // scacciapensieri sul levare e campana a morto che apre il giro
+    if (b === 3 || (drive && b === 7)) playJawHarp(midi(ch.bass), t0, 0.06);
+    if (bar === 0 && b === 0 && (m === 'boss' || loop === 0)) playBell(midi(ch.bass + 24), t0, m === 'boss' ? 0.12 : 0.07);
     // percussioni
     if (b === 0) playPerc('boom', t0, 0.62);
     else if (b === 4) playPerc('boom', t0, drive ? 0.48 : 0.42);
@@ -888,7 +931,8 @@ const Sfx = (function () {
         const ev = evs[i], mt = t0 + ev[0] * sd, md = ev[2] * sd;
         playTwang(ev[1], mt, 0.26, Math.min(0.9, md + 0.12));
         if (m === 'boss') playTwang(ev[1] - 12, mt, 0.15, Math.min(0.8, md + 0.1));
-        if (bar >= 4 || loop === 1) playWhistle(midi(ev[1]), mt, md + 0.14, m === 'boss' ? 0.075 : 0.085);
+        if (m === 'boss') playTrumpet(midi(ev[1]), mt, md + 0.1, 0.07);
+        else playWhistle(midi(ev[1]), mt, md + 0.14, 0.095);
         if (loop === 1 && ev[2] >= 2) playTwang(ev[1] - 12, mt + sd * 0.5, 0.10, md);
         if (m === 'combat' && loop === 1 && i === 0) playTwang(ev[1] + 12, mt + sd, 0.09, md * 0.8);
       }
@@ -945,6 +989,7 @@ const Sfx = (function () {
       tone({ type: 'triangle', f0: 720, f1: 500, dur: 0.025, vol: 0.03, delay: 0.035 });
     },
     dash() {
+      noise({ type: 'highpass', f0: 1800, f1: 7000, dur: 0.09, vol: 0.09, attack: 0.07 }); // schiocco di frusta
       // scatto: frustata d'aria, fruscio di cuoio e spinta bassa
       const pan = (Math.random() * 2 - 1) * 0.15;
       noise({ type: 'bandpass', f0: 420, f1: 2100, dur: 0.15, vol: 0.28, q: 1.2, attack: 0.015, pan: pan });
