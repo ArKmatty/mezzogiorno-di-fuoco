@@ -87,7 +87,7 @@
 
     // braccio dalla spalla all'impugnatura, a quadretti grandi quanto i pixel del corpo
     const drawArm = (hx, hy) => {
-      const u = PX / k, sx = face === 'lato' ? -dir * 0.5 : dir * 4.5, sy = -5;
+      const u = PX / k, sx = face === 'lato' ? -dir * 0.5 : dir * 4.5, sy = -10;
       const sleeve = color || (isHero ? '#a82c2c' : '#5a2d6e'), skinCol = color || '#e59a62';
       const n = Math.ceil((Math.hypot(hx - sx, hy - sy) + 4) / u);
       const dot = (t, size, c) => {
@@ -103,10 +103,10 @@
     };
     const drawGun = () => {
       const im = src(gun), w = im.width / k, h = im.height / k;
-      const x = 5 - (s.recoil || 0), hx = Math.cos(s.aim) * x, hy = -4 + Math.sin(s.aim) * x;
+      const x = 5 - (s.recoil || 0), hx = Math.cos(s.aim) * x, hy = -10 + Math.sin(s.aim) * x;
       drawArm(hx, hy);
       g.save();
-      g.translate(0, -4);
+      g.translate(0, -10);
       g.rotate(s.aim);
       if (ax < 0) g.scale(1, -1);
       // l'impugnatura sta sulla mano
@@ -118,9 +118,9 @@
     const drawSpriteArm = () => {
       const arm = src(armName), im = src(gun);
       const aw = (arm.width * PX) / k, ah = (arm.height * PX) / k, w = im.width / k, h = im.height / k;
-      const sx = face === 'lato' ? -dir * 0.8 : dir * 3.6;
+      const sx = face === 'lato' ? -dir * 0.2 : dir * 3.2;
       g.save();
-      g.translate(sx, -5);
+      g.translate(sx, -10);
       g.rotate(s.aim);
       if (ax < 0) g.scale(1, -1);
       g.translate(-(s.recoil || 0), 0);
