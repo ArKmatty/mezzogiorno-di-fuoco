@@ -541,10 +541,11 @@ function buildRoom(cfg) {
     room.reach = reach;
     if (!reach[startCell]) continue;
     if (!reach[cellAt(grid, CFG.door.centerX, A.y0 + 34)]) continue;
-    if (room.crack) {
-      const cx = room.crack.side === 'L' ? A.x0 + 30 : A.x1 - 30;
-      const cc = cellAt(grid, cx, room.crack.y);
-      if (!reach[cc] || !grid.walk[cc]) room.crack = null;
+    // la mappa promette una stanza segreta: se la crepa manca o non si raggiunge, si ritenta
+    if (cfg.secret && cfg.kind !== 'secret' && cfg.kind !== 'boss') {
+      if (!room.crack) continue;
+      const cc = cellAt(grid, room.crack.side === 'L' ? A.x0 + 30 : A.x1 - 30, room.crack.y);
+      if (!reach[cc] || !grid.walk[cc]) continue;
     }
     let pts = null;
     if (room.enemyCount > 0) {

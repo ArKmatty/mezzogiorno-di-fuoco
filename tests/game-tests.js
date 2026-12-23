@@ -56,8 +56,8 @@ const HELPERS = `
   }
   function goCombat(opts) {
     toMenu(); startRun();
-    const n = G.floorPlan.nodes.find(function (n) { return n.type === 'combat'; });
-    warp(1, n.id, opts);
+    // warp rigenera la mappa: il nodo va cercato in quella nuova
+    warp(1, null, Object.assign({ type: 'combat' }, opts));
   }`;
 
 let passed = 0;
@@ -100,6 +100,14 @@ test('stanza segreta: si rientra finché il forziere è chiuso', function () {
   g.run('openChest(G.chests[0]); pickLootCard(0);');
   g.run(leave); g.run(nearCrack);
   assert.ok(g.run('!G.interact || G.interact.type !== "crack"'), 'la crepa resta attiva a forziere aperto');
+});
+test('stanza segreta: la crepa c\'è in ogni mappa', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  // semi fissi: senza, il caso difettoso (circa 3 su 1000) capiterebbe solo a volte
+  g.run('var seme = ART.rng(1); Math.random = function () { return seme(); };');
+  const senza = g.run('var k = 0; for (var i = 0; i < 1500; i++) { goCombat({ secret: true }); if (!G.room.crack) k++; } k');
+  assert.strictEqual(senza, 0, senza + ' stanze su 1500 senza crepa');
 });
 test('salvataggio illeggibile: viene conservata una copia', function () {
   const g = loadGame({ mdf_save_v3: '{"credits":500' });
