@@ -396,6 +396,14 @@
     'Ultimo colpo': 'Last Shot',
     "L'ultimo colpo: +2 danni, colpisce 3 banditi; copie extra: +1 danno e +1 bandito": 'Last shot: +2 damage, hits 3 bandits; extra copies: +1 damage and +1 bandit',
     'Tiro in tuffo': 'Dive Shot',
+    'Rogo': 'Blaze', 'Sinergia: il fuoco fa +1 danno': 'Synergy: fire deals +1 damage',
+    'Cappio stretto': 'Tight Noose', 'Sinergia: i banditi impastoiati sono ancora più lenti': 'Synergy: roped bandits are even slower',
+    'Palle infuocate': 'Flaming Rounds',
+    'I banditi colpiti prendono fuoco: +1 danno poco dopo, per livello': 'Bandits you hit catch fire: +1 damage shortly after, per level',
+    'Lazo': 'Lasso',
+    'I colpi tirano i banditi verso di te e li rallentano': 'Shots pull bandits toward you and slow them',
+    'Candelotto': 'Dynamite Stick',
+    'Ogni 10 colpi lanci anche un candelotto; con più livelli, più spesso': 'Every 10 shots you also throw dynamite; more often with levels',
     'Puoi sparare in capriola: i colpi in capriola fanno +1 danno per livello e non consumano munizioni': 'You can shoot while dodging: roll shots deal +1 damage per level and do not use ammo',
 
     // ---------- synergies ----------

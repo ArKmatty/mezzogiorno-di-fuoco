@@ -761,7 +761,7 @@ function updateBombs(dt) {
     const u = clamp(b.t / b.T, 0, 1);
     b.x = b.sx + (b.tx - b.sx) * u; b.y = b.sy + (b.ty - b.sy) * u;
     b.h = Math.sin(u * Math.PI) * b.hMax;
-    if (u >= 1) { G.bombs.splice(i, 1); if (b.kind === 'molotov') igniteMolotov(b); else explodeBomb(b); }
+    if (u >= 1) { G.bombs.splice(i, 1); if (b.friendly) boomStrike({ x: b.tx, y: b.ty, r: b.r, friendly: true }); else if (b.kind === 'molotov') igniteMolotov(b); else explodeBomb(b); }
   }
 }
 function explodeBomb(b) {
@@ -865,7 +865,7 @@ function boomStrike(s) {
   spawnDust(s.x, s.y, 6, 'big');
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 150; spawnSpark(s.x, s.y, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 2 ? '#ffd24a' : '#e8761e', 0.42, i % 3 === 0 ? 3 : 2); }
   const p = G.player;
-  if (p && !p.dead) {
+  if (p && !p.dead && !s.friendly) {
     const d = Math.hypot(p.x - s.x, p.y - s.y);
     if (d < s.r + p.r * 0.6) {
       if (p.rollIF > 0) collectDodge(p);
@@ -879,7 +879,7 @@ function boomStrike(s) {
     if (d > s.r + e.r) continue;
     if (e.type === 'boss' && e.bp === 'trans') continue;
     const dx = e.x - s.x, dy = e.y - s.y;
-    hitEnemy(e, { dmg: 2, vx: dx * 4, vy: dy * 4, knock: 120, x: s.x, y: s.y, r: 2, noShield: true, kind: 'heavy' });
+    hitEnemy(e, { dmg: 2, vx: dx * 4, vy: dy * 4, knock: 120, x: s.x, y: s.y, r: 2, noShield: true, kind: 'heavy', friendly: !!s.friendly });
   }
   const room = G.room;
   if (room) {
@@ -1127,6 +1127,17 @@ function tryFire(p) {
     else if (spreadDef) a += (Math.random() - 0.5) * spreadDef * spreadMul;
     const sp = def.speed * spdMul * (0.93 + Math.random() * 0.14);
     G.pb.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: def.r, dmg: (def.dmg || 1) + dmgAdd, life: def.life * (synOcchio ? 1.3 : 1), pierce: (def.pierce || 1) + pierceAdd, pierceMax: (def.pierce || 1) + pierceAdd, kind: (ultimo || slot.id === 'longcolt') ? 'heavy' : (n > 1 ? 'pellet' : 'bullet'), tuffo: rollShot, hit: [], hitProps: [], ang: a, knock: (def.knock || 80) * 0.5, bounce: bounce });
+  }
+  // Candelotto: ogni tot colpi ne parte uno verso la mira, innocuo per chi lo lancia
+  const din = p.ups.dinamite || 0;
+  if (din) {
+    p.shotN = (p.shotN || 0) + 1;
+    if (p.shotN >= Math.max(5, 12 - 2 * din)) {
+      p.shotN = 0;
+      spawnBomb(p.x, p.y - 6, p.x + Math.cos(baseA) * 110, p.y + Math.sin(baseA) * 110, 0.6, 30, 36, 'dinamite');
+      G.bombs[G.bombs.length - 1].friendly = true;
+      Sfx.play('bombThrow');
+    }
   }
   if (rollShot && tuffoN > 0) spawnRing(mx, my, 2, 15, 0.12, '155,224,138', 0.55);
   p.fireCD = def.fireDelay * modFire(p);

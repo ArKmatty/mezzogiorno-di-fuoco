@@ -95,13 +95,18 @@ const DATA = (function () {
     rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'Rimbalzano sui muri e puntano a un bandito: +1 danno per rimbalzo', col: '#8fd0e0' },
     ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo: +2 danni, colpisce 3 banditi; copie extra: +1 danno e +1 bandito", col: '#ff9a4a' },
     tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Puoi sparare in capriola: i colpi in capriola fanno +1 danno per livello e non consumano munizioni', col: '#9be08a' },
+    fuoco: { id: 'fuoco', name: 'Palle infuocate', desc: 'I banditi colpiti prendono fuoco: +1 danno poco dopo, per livello', col: '#ff7a2a' },
+    lazo: { id: 'lazo', name: 'Lazo', desc: 'I colpi tirano i banditi verso di te e li rallentano', col: '#c98f4e' },
+    dinamite: { id: 'dinamite', name: 'Candelotto', desc: 'Ogni 10 colpi lanci anche un candelotto; con più livelli, più spesso', col: '#e0433f' },
   };
-  const UPGRADE_IDS = ['cuore', 'grilletto', 'ricarica', 'stivali', 'schivata', 'calibro', 'perforante', 'mira', 'sangue', 'frenesia', 'riflesso', 'fortuna', 'rimbalzo', 'ultimo', 'tuffo'];
+  const UPGRADE_IDS = ['fuoco', 'lazo', 'dinamite', 'cuore', 'grilletto', 'ricarica', 'stivali', 'schivata', 'calibro', 'perforante', 'mira', 'sangue', 'frenesia', 'riflesso', 'fortuna', 'rimbalzo', 'ultimo', 'tuffo'];
 
   // ---------------- SINERGIE ----------------
   // due potenziamenti diversi attivano un bonus speciale (una volta per corsa)
   const SYNERGIES = [
     { id: 'fuoco', need: ['grilletto', 'ricarica'], name: 'Fuoco rapido', desc: 'Sinergia: cadenza e ricarica extra' },
+    { id: 'rogo', need: ['fuoco', 'dinamite'], name: 'Rogo', desc: 'Sinergia: il fuoco fa +1 danno' },
+    { id: 'cappio', need: ['lazo', 'stivali'], name: 'Cappio stretto', desc: 'Sinergia: i banditi impastoiati sono ancora più lenti' },
     { id: 'piombo', need: ['calibro', 'perforante'], name: 'Piombo grosso', desc: 'Sinergia: +1 danno e +1 nemico colpito' },
     { id: 'passo', need: ['stivali', 'schivata'], name: 'Passo leggero', desc: 'Sinergia: più veloce e capriola pronta' },
     { id: 'sangue', need: ['sangue', 'riflesso'], name: 'Non mi prendi', desc: 'Sinergia: ondata più ampia e più invulnerabile' },

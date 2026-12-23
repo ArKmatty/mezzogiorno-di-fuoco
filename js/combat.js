@@ -38,10 +38,16 @@ function hitEnemy(e, b) {
   // Traforo: ogni bandito dopo il primo in fila subisce +1 danno in più
   const pierceExtra = b.pierceMax ? Math.max(0, Math.min(2, b.pierceMax - (b.pierce || 1))) : 0;
   e.hp -= b.dmg + pierceExtra; e.flash = 1;
+  const pu = G.player.ups;
+  // Palle infuocate: il fuoco non si riattizza da solo
+  if (pu.fuoco && !b.burn && !b.friendly) e.burnT = e.burnT > 0 ? e.burnT : 1.1;
   const ang = Math.atan2(b.vy, b.vx);
   if (e.type !== 'boss' && e.type !== 'caricatore') {
     const kn = (b.knock || 55) * (e.ai === 'cane' ? 1.1 : 1) * (e.elite ? 0.5 : 1);
-    e.kx += Math.cos(ang) * kn; e.ky += Math.sin(ang) * kn;
+    // Lazo: invece di spingere via tira verso il tiratore, e il bandito resta impastoiato
+    const lazo = pu.lazo && !b.burn && !b.friendly ? -(1 + 0.35 * pu.lazo) : 1;
+    e.kx += Math.cos(ang) * kn * lazo; e.ky += Math.sin(ang) * kn * lazo;
+    if (lazo < 0 && !e.roped) { e.roped = true; e.speed *= (G.player.syn && G.player.syn.cappio) ? 0.6 : 0.75; }
   }
   if (e.state === 'idle') e.state = 'chase';
   Sfx.play('hit');
@@ -225,7 +231,19 @@ function spawnReinforcement(room, ri) {
   if (ri.elite) Sfx.play('eliteSpawn');
   Sfx.play('newRoom');
 }
+function updateBurn(dt) {
+  const lvl = G.player.ups.fuoco || 0;
+  if (!lvl) return;
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.dead || !(e.burnT > 0)) continue;
+    e.burnT -= dt;
+    if (Math.random() < dt * 14) spawnSpark(e.x + (Math.random() - 0.5) * 10, e.y - 6, 0, -30, '#ff9a2a', 0.3, 2);
+    if (e.burnT <= 0 && !(e.type === 'boss' && e.bp === 'trans')) hitEnemy(e, { dmg: lvl + ((G.player.syn && G.player.syn.rogo) ? 1 : 0), vx: 0, vy: -1, knock: 0.01, x: e.x, y: e.y, r: 2, noShield: true, kind: 'heavy', burn: true });
+  }
+}
 function updateWorld(dt) {
+  updateBurn(dt);
   if (G.door.state === 'open') G.door.openT = Math.min(1, G.door.openT + dt / CFG.door.openTime);
   const room = G.room;
   if (room) {

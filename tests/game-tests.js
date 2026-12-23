@@ -342,5 +342,20 @@ test('stanze evento: duello, prigioniero, poker e patto', function () {
   assert.strictEqual(g.run('G.player.maxHp'), 4);
 });
 
+test('potenziamenti: fuoco, lazo, candelotto', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); G.state = "playing"; applyUpgrade("fuoco"); applyUpgrade("lazo"); applyUpgrade("dinamite");');
+  g.run('var e = G.enemies[0]; e.state = "chase"; e.hp = e.maxHp = 50; delete e.shieldHp; var v = e.speed; e.kx = 0; hitEnemy(e, { dmg: 1, vx: 100, vy: 0, x: e.x, y: e.y, r: 2 });');
+  assert.ok(g.run('e.kx < 0 && e.speed < v'), 'il lazo tira e rallenta');
+  g.run('for (let i = 0; i < 30; i++) updateBurn(0.05);');
+  assert.strictEqual(g.run('e.hp'), 47, 'colpo 1 piu fuoco 2 (sinergia Rogo), una volta sola');
+  g.run('G.bombs = []; G.player.iframe = 0; for (let i = 0; i < 10; i++) { G.player.fireCD = 0; G.player.wep.primary.mag = 6; tryFire(G.player); }');
+  assert.strictEqual(g.run('G.bombs.filter(function (b) { return b.friendly; }).length'), 1);
+  const hp = g.run('G.player.hp');
+  g.run('var b = G.bombs[0]; b.tx = G.player.x; b.ty = G.player.y; updateBombs(1);');
+  assert.strictEqual(g.run('G.player.hp'), hp, 'il proprio candelotto non fa male');
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');
