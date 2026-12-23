@@ -508,19 +508,20 @@ function drawTelegraphs(g, t) {
 function drawAim(g, t) {
   const p = G.player; if (!p || p.dead) return;
   const ax = Math.cos(p.aim), ay = Math.sin(p.aim);
+  // dalla canna fino al mirino
   const sx = p.x + ax * 12, sy = p.y - 17.8 + ay * 12;
-  const targetLen = Math.max(0, (mouse.x + view.x - sx) * ax + (mouse.y + view.y - sy) * ay);
-  const len = rayEnd(sx, sy, p.aim, targetLen, 1.5);
+  const dx = mouse.x + view.x - sx, dy = mouse.y + view.y - sy, ang = Math.atan2(dy, dx);
+  const len = rayEnd(sx, sy, ang, Math.hypot(dx, dy), 1.5);
   const col = p.active === 'secondary' ? '#ffd24a' : '#fff2c8';
   if (len < 14) return;
   g.save();
   g.globalAlpha = 0.5;
   g.strokeStyle = col; g.lineWidth = 1;
   g.setLineDash([4, 4]); g.lineDashOffset = -((t * 26) % 8);
-  g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(p.aim) * (len - 4), sy + Math.sin(p.aim) * (len - 4)); g.stroke();
+  g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(ang) * (len - 4), sy + Math.sin(ang) * (len - 4)); g.stroke();
   g.setLineDash([]);
   g.globalAlpha = 0.85;
-  ART.rect(g, sx + Math.cos(p.aim) * (len - 5) - 1, sy + Math.sin(p.aim) * (len - 5) - 1, 3, 3, col);
+  ART.rect(g, sx + Math.cos(ang) * (len - 5) - 1, sy + Math.sin(ang) * (len - 5) - 1, 3, 3, col);
   g.restore();
 }
 
@@ -990,6 +991,9 @@ function drawEntity(g, e, t) {
 function drawBullets(g, t) {
   for (let i = 0; i < G.pb.length; i++) {
     const b = G.pb[i];
+    if (b.ox === undefined) { b.ox = b.px === undefined ? b.x : b.px; b.oy = b.py === undefined ? b.y : b.py; }
+    const lift = 12.8 * Math.max(0, 1 - Math.hypot(b.x - b.ox, b.y - b.oy) / 70);
+    g.save(); g.translate(0, -lift);
     const tx = b.x - b.vx * 0.016, ty = b.y - b.vy * 0.016;
     // scia del colpo in capriola e scia del rimbalzo
     if (b.tuffo) ART.line(g, b.x - b.vx * 0.045, b.y - b.vy * 0.045, b.x, b.y, 'rgba(155,224,138,0.55)', 2.5);
@@ -1012,6 +1016,7 @@ function drawBullets(g, t) {
       ART.line(g, b.x - b.vx * 0.02, b.y - b.vy * 0.02, b.x, b.y, '#ffd24a', 2.5);
       ART.rect(g, b.x - 1.5, b.y - 1.5, 3, 3, '#fff6d0');
     }
+    g.restore();
   }
   for (let i = 0; i < G.eb.length; i++) {
     const b = G.eb[i];

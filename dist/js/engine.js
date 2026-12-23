@@ -1387,7 +1387,7 @@ function updatePlayer(dt) {
   if (p.rollRecT > 0) p.rollRecT = Math.max(0, p.rollRecT - dt);
   p.recoil = Math.max(0, p.recoil - dt * 22);
   if (p.muzzleT > 0) p.muzzleT = Math.max(0, p.muzzleT - dt);
-  p.aim = Math.atan2(mouse.y + view.y - (p.y - 2), mouse.x + view.x - p.x);
+  p.aim = Math.atan2(mouse.y + view.y - (p.y - 5), mouse.x + view.x - p.x);
   if (wantWeapon) { switchWeapon(p, wantWeapon); wantWeapon = 0; }
   if (wantReload) {
     wantReload = 0;
