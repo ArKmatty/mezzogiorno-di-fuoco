@@ -326,12 +326,13 @@ function updateInteract() {
       }
     }
   }
-  G.interact = best;
+  G.interact = eventInteract(pl) || best;
 }
 function doInteract() {
   const it = G.interact; if (!it) return;
   const pl = G.player;
   if (it.type === 'chest') { openChest(it.ref); return; }
+  if (it.type === 'event') { startEvent(); return; }
   if (it.type === 'crack') { breakCrack(); return; }
   if (it.type === 'prop') {
     const pr = it.ref;
@@ -487,6 +488,7 @@ function buildLootChoices(kind, reward) {
 function pickLootCard(i) {
   const L = G.loot; if (!L || G.state !== 'loot') return null;
   const card = L.cards[i]; if (!card) return null;
+  if (card.type === 'event') { finishChoice(card.apply()); return card; }
   const p = G.player;
   const toast = card.type === 'weapon' ? giveSecondary(card.id) : applyUpgrade(card.id);
   if (card.title === 'ARMA SBLOCCATA') { toast.title = 'ARMA SBLOCCATA'; toast.desc = 'ORA È NEL TUO POOL PER SEMPRE'; }
@@ -533,6 +535,7 @@ function rerollLoot() {
 // salta il bottino: cura 1 vita se sei ferito, altrimenti crediti
 function skipLoot() {
   const L = G.loot; if (!L || G.state !== 'loot') return false;
+  if (L.event) { finishChoice(null); return true; }
   const p = G.player;
   let msg;
   if (p.hp < p.maxHp) { p.hp += 1; msg = '+1 ' + T('VITA'); Sfx.play('heal'); }

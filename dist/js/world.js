@@ -577,7 +577,7 @@ function isPreBossNode(node) {
   return G.floorPlan ? FloorGen.isPreBoss(G.floorPlan, node) : false;
 }
 function enemyCountFor(floor, kind, pnode, preBoss) {
-  if (kind === 'boss' || kind === 'secret' || kind === 'start') return 0;
+  if (kind === 'boss' || kind === 'secret' || kind === 'start' || kind === 'event') return 0;
   if (pnode && pnode.type === 'elite') {
     let c = floor >= 2 && Math.random() < 0.5 ? 3 : 2;
     if (preBoss) c = 2;
@@ -680,7 +680,8 @@ function makeEnemy(type, variant, x, y, rand, elite) {
 function enterNode(floor, node, opts) {
   opts = opts || {};
   const plan = G.floorPlan, pnode = FloorGen.nodeOf(plan, node) || { type: 'combat', layer: 1, doors: {}, theme: null };
-  const kind = pnode.type === 'boss' ? 'boss' : (pnode.type === 'start' ? 'start' : 'combat');
+  const isEvent = FloorGen.EVENT_TYPES.indexOf(pnode.type) >= 0;
+  const kind = pnode.type === 'boss' ? 'boss' : pnode.type === 'start' ? 'start' : isEvent ? 'event' : 'combat';
   const isStart = !!(plan && node === plan.startId);
   if (!G.rooms) G.rooms = {};
   let room = G.rooms[node];
@@ -713,6 +714,7 @@ function enterNode(floor, node, opts) {
       }
       room.defs.roster = roster; room.defs.eliteIdx = eliteIdx;
     }
+    if (isEvent) room.ev = setupEvent(room, pnode.type);
     G.rooms[node] = room;
   }
   applyRoomBounds(room.k);
@@ -744,12 +746,14 @@ function enterNode(floor, node, opts) {
   }
   if (p.active === 'secondary' && !p.wep.secondary) p.active = 'primary';
   // stanza gia ripulita: si entra con le porte aperte e senza nemici
+  if (room.ev && room.ev.phase === 'idle') room.cleared = true;
   const wasCleared = !!room.cleared;
   G.door.state = wasCleared ? 'open' : 'closed'; G.door.openT = wasCleared ? 1 : 0; G.door.bumpMsg = 0;
   G.clearDelay = -1; G.bannerT = 0; G.hitstop = 0; G.slowT = 0; G.emptyFlash = 0; G.hurtFlash = 0; G.hudFlash = 0;
   G.trans = null; G.fade = 0;
   wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0; mouse.down = false;
   let hasElite = false;
+  room.reinforce = room.reinforce || [];
   if (!wasCleared) {
     room.reinforce = [];
     if (room.kind === 'boss') {
@@ -788,7 +792,7 @@ function enterNode(floor, node, opts) {
   // forziere della stanza: se era gia apparso ma non e stato aperto, ricompare
   if (room.chestSpec && room.chestSpec.spawned && !room.chestSpec.taken) spawnChest(room.chestSpec.kind);
   Sfx.setWind(room.hazard === 'sabbia' ? 0.17 : (room.theme === 'street' ? 0.10 : 0.035));
-  Sfx.setMusicMood(room.kind === 'boss' ? 'boss' : (wasCleared || room.kind === 'start' ? 'explore' : 'combat'));
+  Sfx.setMusicMood(room.kind === 'boss' ? 'boss' : (wasCleared || room.kind === 'start' || room.kind === 'event' ? 'explore' : 'combat'));
   if (hasElite) Sfx.play('eliteSpawn');
   pnode.visited = true;
   G.mapOpen = false;
@@ -799,8 +803,9 @@ function enterNode(floor, node, opts) {
     G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
     if (firstVisit) G.roomsVisited = (G.roomsVisited || 0) + 1;
     let ti = null;
-    if (!wasCleared) {
+    if (!wasCleared || (room.ev && !room.ev.done)) {
       if (room.kind === 'boss') { const bc = DATA.BOSSES[room.defs.bossId] || DATA.BOSSES.jefe; ti = { main: bc.name, sub: bc.title, t: 0, life: 2.6 }; }
+      else if (room.ev) ti = { main: EVENTS[room.ev.type].main, sub: EVENTS[room.ev.type].sub, t: 0, life: 2.6 };
       else if (room.kind === 'secret') ti = { main: 'STANZA SEGRETA', sub: 'UN TESORO NASCOSTO', t: 0, life: 2.4 };
       else if (isStart && firstVisit) ti = { main: T('PIANO') + ' ' + floor + ' - ' + T(floorAreaName(floor)), sub: T('INGRESSO - TROVA IL BOSS'), t: 0, life: 2.4 };
       else ti = { main: T(themeLabel(room.theme)) + ' - ' + T(room.shapeName), sub: T(FloorGen.TYPE_DESC[pnode.type] || 'ELIMINA I BANDITI') + (room.hazard ? ' / ' + T(DATA.HAZARDS[room.hazard].short) : ''), t: 0, life: 2.0 };

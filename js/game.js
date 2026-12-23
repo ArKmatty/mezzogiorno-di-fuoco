@@ -10,6 +10,7 @@ function mapNodeLook(type, visited, isCurrent) {
   if (type === 'elite') { body = '#6a2226'; rim = '#e05a4a'; txt = '#ffd0b8'; }
   if (type === 'boss') { body = '#4e1216'; rim = '#ff5a4a'; txt = '#fff0c8'; }
   let ch = type === 'start' ? 'S' : type === 'treasure' ? 'T' : type === 'elite' ? 'E' : type === 'boss' ? 'B' : '+';
+  if (FloorGen.EVENT_TYPES.indexOf(type) >= 0) { body = '#2f4a6a'; rim = '#8fd0e0'; txt = '#e8f6ff'; ch = '!'; }
   let chCol = (type === 'combat' && visited) ? rim : txt;
   if (!visited) { body = '#2a2018'; rim = '#7a6a52'; txt = '#c9b48a'; ch = '?'; chCol = txt; }
   if (isCurrent) { body = '#ffd24a'; rim = '#ffe08a'; txt = '#2a120c'; ch = '+'; chCol = '#2a120c'; }
@@ -140,6 +141,7 @@ function drawFloorMap(g, t) {
     { label: 'Banditi', look: mapNodeLook('combat', true, false) },
     { label: 'Tesoro', look: mapNodeLook('treasure', true, false) },
     { label: 'Elite', look: mapNodeLook('elite', true, false) },
+    { label: 'Evento', look: mapNodeLook('duel', true, false) },
     { label: 'Boss', look: mapNodeLook('boss', true, false) },
   ], 234);
   legendRow([

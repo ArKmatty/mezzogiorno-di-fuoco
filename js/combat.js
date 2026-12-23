@@ -277,7 +277,8 @@ function updateWorld(dt) {
   if (p.dead) return;
   let pending = false;
   if (room) for (let i = 0; i < room.reinforce.length; i++) if (!room.reinforce[i].done) pending = true;
-  if (alive === 0 && !pending && G.door.state === 'closed') {
+  const dueling = room && room.ev && (room.ev.phase === 'wait' || room.ev.phase === 'draw' || (room.ev.phase === 'siege' && !room.ev.done));
+  if (alive === 0 && !pending && !dueling && G.door.state === 'closed') {
     if (G.clearDelay < 0) G.clearDelay = (room && room.kind === 'boss') ? 1.0 : 0.4;
     G.clearDelay -= dt;
     if (G.clearDelay <= 0) openDoor();
@@ -415,6 +416,7 @@ function update(dt) {
   // rallentatore breve sull'ultimo colpo (morte di un nemico)
   if (G.slowT > 0) { G.slowT = Math.max(0, G.slowT - dt); dt *= 0.45; }
   updatePlayer(dt);
+  updateEvent(dt);
   updateWorld(dt);
   updateDynProps(dt);
   updatePickups(dt);

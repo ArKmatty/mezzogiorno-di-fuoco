@@ -37,7 +37,7 @@ function loadGame(storage) {
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { info: function () {}, warn: function () {}, error: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'state', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat'].forEach(function (n) {
+  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'state', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -310,6 +310,36 @@ test('pausa: lo scuotimento cicla col click e con Invio', function () {
   assert.strictEqual(g.run('SAVE.shake'), 0, 'Invio sulla riga deve ciclare il livello');
   g.run('pauseKey("ArrowLeft");');
   assert.strictEqual(g.run('SAVE.shake'), 0, 'la freccia al minimo non deve scendere sotto 0');
+});
+
+test('stanze evento: duello, prigioniero, poker e patto', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('function goEvent(type) { toMenu(); startRun(); warp(1, null, { type: type, secret: false }); G.state = "playing"; G.player.iframe = 0; }');
+  g.run('goEvent("duel")');
+  assert.strictEqual(g.run('G.door.state'), 'open', 'prima di accettare si passa');
+  // vittoria: clic dopo il segnale
+  g.run('startEvent(); mouse.down = false; for (let i = 0; i < 200 && G.room.ev.phase === "wait"; i++) updateEvent(0.02); mouse.down = true; updateEvent(0.02);');
+  assert.strictEqual(g.run('G.chests.length'), 1);
+  // clic in anticipo: si combatte
+  g.run('mouse.down = false; goEvent("duel"); startEvent(); mouse.down = true; updateEvent(0.02);');
+  assert.strictEqual(g.run('G.enemies.length'), 1);
+  assert.strictEqual(g.run('G.door.state'), 'closed');
+  // prigioniero: porte chiuse, banda, poi premio
+  g.run('mouse.down = false; goEvent("prisoner"); startEvent(); update(0.05);');
+  assert.strictEqual(g.run('G.door.state'), 'closed');
+  g.run('settle()');
+  assert.strictEqual(g.run('G.chests.length'), 1);
+  assert.strictEqual(g.run('G.door.state'), 'open');
+  // poker: si paga e la scelta chiude la schermata
+  g.run('goEvent("poker"); SAVE.credits = 100; startEvent(); pickLootCard(0);');
+  assert.strictEqual(g.run('G.state'), 'playing');
+  assert.ok(g.run('G.room.ev.done'));
+  // patto: rifiutare non costa niente
+  g.run('goEvent("pact"); startEvent(); skipLoot();');
+  assert.strictEqual(g.run('G.state'), 'playing');
+  g.run('startEvent(); pickLootCard(0);');
+  assert.strictEqual(g.run('G.player.maxHp'), 4);
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');

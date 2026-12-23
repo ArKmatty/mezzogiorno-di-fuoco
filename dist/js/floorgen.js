@@ -17,7 +17,9 @@
   const DIR_LIST = ['N', 'E', 'S', 'W'];
   const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
   const GRID_LIMIT = 3;
+  const EVENT_TYPES = ['duel', 'poker', 'pact', 'prisoner'];
   const TYPE_DESC = {
+    duel: 'DUELLO', poker: 'POKER', pact: 'UN FORESTIERO', prisoner: 'PRIGIONIERO',
     start: 'PUNTO DI PARTENZA',
     combat: 'ELIMINA I BANDITI',
     treasure: 'FORZIERE GARANTITO',
@@ -171,6 +173,10 @@
       sn.secretSide = sn.doors.W == null ? 'L' : 'R';
       sn.secretY = [152, 208, 266][Math.floor(rng() * 3)];
     }
+    // stanze evento: una al primo piano, poi due diverse; mai dove c'e una crepa
+    const evPool = shuffle(nodes.filter(function (n) { return n.type === 'combat' && !n.secret && n !== start; }), rng);
+    const evTypes = shuffle(EVENT_TYPES.slice(), rng);
+    for (let i = 0; i < (floor === 1 ? 1 : 2) && i < evPool.length; i++) evPool[i].type = evTypes[i];
     // limiti della griglia per il disegno della mappa
     let minX = 9, maxX = -9, minY = 9, maxY = -9;
     for (let i = 0; i < nodes.length; i++) {
@@ -246,7 +252,7 @@
 
   return {
     FLOOR_ROOMS: FLOOR_ROOMS, DIRS: DIRS, DIR_LIST: DIR_LIST, OPP: OPP,
-    TYPE_DESC: TYPE_DESC,
+    TYPE_DESC: TYPE_DESC, EVENT_TYPES: EVENT_TYPES,
     generate: generate, nodeOf: nodeOf, neighborsOf: neighborsOf,
     parentsOf: parentsOf, isPreBoss: isPreBoss,
     layout: layout, reachableFrom: reachableFrom,

@@ -147,7 +147,7 @@ const DATA = (function () {
   const BOSSES = {
     jefe: {
       id: 'jefe', floor: 1, name: 'EL JEFE', title: 'IL SIGNORE DEL PALCOSCENICO',
-      hp: 56, r: 14, speed: 40, speed2: 52, speed3: 64, ringSpeed: 134, fanSpeed: 172, spiralSpeed: 146, chargeSpeed: 385, bombT: 0.95,
+      hp: 50, r: 14, speed: 40, speed2: 52, speed3: 64, ringSpeed: 134, fanSpeed: 172, spiralSpeed: 146, chargeSpeed: 385, bombT: 0.95,
       sprite: 'gunslinger', pal: 'BOSS_PAL', arena: 'duelo', hazard: null, credits: 60,
       phase2: 'FASE 2: LE BOMBE!', phase3: 'FASE 3: FURIA!',
       summon: { ph: 3, type: 'cane', n: 2, text: 'EVOCA I CANI!' },
@@ -156,7 +156,7 @@ const DATA = (function () {
     },
     toro: {
       id: 'toro', floor: 2, name: 'EL TORO', title: 'IL GIGANTE DELLA GOLA',
-      hp: 64, r: 15, speed: 34, speed2: 46, speed3: 58, ringSpeed: 126, fanSpeed: 166, spiralSpeed: 140, chargeSpeed: 430, bombT: 0.95,
+      hp: 56, r: 15, speed: 34, speed2: 46, speed3: 58, ringSpeed: 126, fanSpeed: 166, spiralSpeed: 140, chargeSpeed: 430, bombT: 0.95,
       sprite: 'brute', pal: 'TORO_PAL', arena: 'gola', hazard: 'sabbia', credits: 90,
       phase2: 'FASE 2: LA CARICA!', phase3: 'FASE 3: BRAMITO!',
       summon: { ph: 3, type: 'lupo', n: 2, text: 'EVOCA I LUPI!' },
@@ -165,7 +165,7 @@ const DATA = (function () {
     },
     reverendo: {
       id: 'reverendo', floor: 3, name: 'IL REVERENDO', title: 'IL PADRONE DEL CONFINE',
-      hp: 72, r: 14, speed: 44, speed2: 56, speed3: 68, ringSpeed: 140, fanSpeed: 178, spiralSpeed: 152, chargeSpeed: 400, bombT: 0.9,
+      hp: 63, r: 14, speed: 44, speed2: 56, speed3: 68, ringSpeed: 140, fanSpeed: 178, spiralSpeed: 152, chargeSpeed: 400, bombT: 0.9,
       sprite: 'gunslinger', pal: 'REVERENDO_PAL', arena: 'confine', hazard: null, credits: 140,
       phase2: 'FASE 2: LE FIAMME!', phase3: 'FASE 3: GIUDIZIO!',
       summon: { ph: 3, type: 'cane', n: 2, text: 'EVOCA I CANI!' },
@@ -174,7 +174,7 @@ const DATA = (function () {
     },
     verdugo: {
       id: 'verdugo', floor: 4, name: 'EL VERDUGO', title: 'IL CARNEFICE DELLA FRONTIERA',
-      hp: 80, r: 14, speed: 46, speed2: 58, speed3: 70, ringSpeed: 142, fanSpeed: 180, spiralSpeed: 154, chargeSpeed: 405, bombT: 0.9,
+      hp: 70, r: 14, speed: 46, speed2: 58, speed3: 70, ringSpeed: 142, fanSpeed: 180, spiralSpeed: 154, chargeSpeed: 405, bombT: 0.9,
       sprite: 'gunslinger', pal: 'VERDUGO_PAL', arena: 'confine', hazard: null, credits: 180,
       phase2: 'FASE 2: LA FALCE!', phase3: 'FASE 3: SENTENZA!',
       summon: { ph: 3, type: 'lupo', n: 2, text: 'EVOCA I LUPI!' },
@@ -183,7 +183,7 @@ const DATA = (function () {
     },
     cuervo: {
       id: 'cuervo', floor: 0, secret: true, name: 'EL CUERVO', title: 'IL GUARDIANO DEL TESORO',
-      hp: 48, r: 14, speed: 48, speed2: 58, speed3: 68, ringSpeed: 138, fanSpeed: 176, spiralSpeed: 150, chargeSpeed: 390, bombT: 0.9,
+      hp: 42, r: 14, speed: 48, speed2: 58, speed3: 68, ringSpeed: 138, fanSpeed: 176, spiralSpeed: 150, chargeSpeed: 390, bombT: 0.9,
       sprite: 'gunslinger', pal: 'CUERVO_PAL', arena: 'tesoro', hazard: null, credits: 120,
       phase2: 'FASE 2: LO SCIAME!', phase3: 'FASE 3: NOTTE!',
       summon: { ph: 2, type: 'cane', n: 2, text: 'EVOCA I CANI!' },

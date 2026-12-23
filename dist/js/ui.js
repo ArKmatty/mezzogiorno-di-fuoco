@@ -1228,11 +1228,11 @@ function drawLoot(g, t) {
   ART.vignette(g, '#000000', 1.5);
   // testata
   flatPanel(g, 190, 10, 260, 27, '#b58645');
-  uiHeading(g, L.bonusTitle ? 'Tesoro!' : 'Scegli il bottino', 320, 12, 19, { align: 'center', col: UI_STYLE.brassBright });
+  uiHeading(g, L.title || (L.bonusTitle ? 'Tesoro!' : 'Scegli il bottino'), 320, 12, 19, { align: 'center', col: UI_STYLE.brassBright });
   ART.star(g, 206, 23, 4, '#d5a954'); ART.star(g, 434, 23, 4, '#d5a954');
-  const sub = L.bonusTitle
+  const sub = L.sub || (L.bonusTitle
     ? "L'imboscata paga un potenziamento in più: scegli la seconda carta"
-    : 'Una carta sola: scegli quella giusta per la tua corsa';
+    : 'Una carta sola: scegli quella giusta per la tua corsa');
   ART.uiText(g, sub, 320, 47, '#f2dcae', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
   const rects = lootCardRects();
   for (let i = 0; i < L.cards.length && i < 3; i++) {

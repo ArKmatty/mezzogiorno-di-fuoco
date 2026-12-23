@@ -1342,6 +1342,7 @@ function drawScene(g, t) {
     else items.push({ y: (pr.rectMode ? pr.y + pr.h : pr.y + pr.r * 0.7), k: 2, ref: pr });
   }
   for (let i = 0; i < G.chests.length; i++) items.push({ y: G.chests[i].y + 7, k: 3, ref: G.chests[i] });
+  if (room.ev && !room.ev.npc.dead && room.ev.phase !== 'fight') items.push({ y: room.ev.npc.y + 5, k: 7, ref: room.ev.npc });
   if (G.player) items.push({ y: G.player.y + (G.player.dead ? -2 : 6), k: 4, ref: G.player });
   for (let i = 0; i < G.enemies.length; i++) {
     const e = G.enemies[i];
@@ -1357,6 +1358,7 @@ function drawScene(g, t) {
     else if (it.k === 3) drawChest(g, it.ref, t);
     else if (it.k === 4) drawPlayer(g, t);
     else if (it.k === 6) drawSpawnWarn(g, it.ref, t);
+    else if (it.k === 7) drawEntity(g, it.ref, t);
     else drawEntity(g, it.ref, t);
   }
   drawChamberPips(g, t);
