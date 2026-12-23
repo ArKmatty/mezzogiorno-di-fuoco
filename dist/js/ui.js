@@ -444,28 +444,28 @@ function drawVictory(g, t) {
 // postazioni del rifugio: il eroe ci cammina vicino e preme E (niente opzioni cliccabili)
 const HUB_POSTS = [
   { id: 'road', label: 'La strada', desc: 'Parti per la spedizione', x: 320, y: 46, w: 92, h: 50, npc: null, ax: 320, ay: 68, reach: 36, pmx: 320, pmy: 78 },
-  { id: 'bullets', label: 'Viejo', desc: 'Il bancone: storie e consigli', x: 74, y: 214, w: 96, h: 84, npc: 'Viejo', ax: 74, ay: 244, reach: 36, pmx: 74, pmy: 144 },
-  { id: 'arsenal', label: 'Arsenale', desc: 'Armi da sbloccare per il pool', x: 286, y: 268, w: 62, h: 64, npc: 'Roco', ax: 286, ay: 266, reach: 30, pmx: 286, pmy: 212 },
-  { id: 'tailor', label: 'Sarto', desc: 'Skin per il Forestiero', x: 556, y: 240, w: 76, h: 80, npc: 'Donna Rosa', ax: 556, ay: 238, reach: 30, pmx: 556, pmy: 184 },
-  { id: 'piano', label: 'El pianista', desc: 'Due parole e un motivetto', x: 470, y: 140, w: 66, h: 50, npc: 'El Pianista', ax: 444, ay: 148, reach: 32, pmx: 444, pmy: 94 },
-  { id: 'contracts', label: 'Contratti', desc: 'Firma un contratto: tre obiettivi, una ricompensa', x: 390, y: 88, w: 52, h: 36, npc: null, ax: 390, ay: 108, reach: 36, pmx: 390, pmy: 124 },
-  { id: 'trophies', label: 'Trofei', desc: 'La bacheca dei boss sconfitti', x: 606, y: 165, w: 56, h: 28, npc: null, ax: 574, ay: 178, reach: 34, pmx: 560, pmy: 182 },
+  { id: 'bullets', label: 'Viejo', desc: 'Il bancone: storie e consigli', x: 76, y: 140, w: 96, h: 60, npc: 'Viejo', ax: 76, ay: 164, reach: 36, pmx: 76, pmy: 54 },
+  { id: 'arsenal', label: 'Arsenale', desc: 'Armi da sbloccare per il pool', x: 500, y: 224, w: 62, h: 64, npc: 'Roco', ax: 498, ay: 228, reach: 34, pmx: 500, pmy: 166 },
+  { id: 'tailor', label: 'Sarto', desc: 'Skin per il Forestiero', x: 560, y: 294, w: 76, h: 80, npc: 'Donna Rosa', ax: 558, ay: 292, reach: 34, pmx: 560, pmy: 236 },
+  { id: 'piano', label: 'El pianista', desc: 'Due parole e un motivetto', x: 540, y: 90, w: 66, h: 50, npc: 'El Pianista', ax: 510, ay: 114, reach: 34, pmx: 510, pmy: 46 },
+  { id: 'contracts', label: 'Contratti', desc: 'Firma un contratto: tre obiettivi, una ricompensa', x: 404, y: 80, w: 52, h: 36, npc: null, ax: 404, ay: 108, reach: 34, pmx: 404, pmy: 32 },
+  { id: 'trophies', label: 'Trofei', desc: 'La bacheca dei boss sconfitti', x: 164, y: 73, w: 56, h: 28, npc: null, ax: 164, ay: 96, reach: 32, pmx: 164, pmy: 40 },
 ];
 // arredi solidi del saloon del rifugio (stessi del fondale)
 const HUB_COLLIDERS = [
-  { type: 'rect', x: 26, y: 190, w: 96, h: 46 },
-  { type: 'circle', x: 250, y: 140, r: 17 },
-  { type: 'circle', x: 196, y: 262, r: 17 },
-  { type: 'rect', x: 470, y: 122, w: 46, h: 26 },
-  { type: 'circle', x: 560, y: 300, r: 10 },
-  { type: 'circle', x: 590, y: 120, r: 10 },
-  { type: 'rect', x: 420, y: 270, w: 24, h: 24 },
-  { type: 'circle', x: 140, y: 300, r: 11 },
-  { type: 'circle', x: 286, y: 266, r: 7 },
-  { type: 'circle', x: 556, y: 238, r: 7 },
-  { type: 'circle', x: 444, y: 146, r: 7 },
-  { type: 'rect', x: 364, y: 70, w: 52, h: 34 },
-  { type: 'rect', x: 580, y: 152, w: 52, h: 26 },
+  { type: 'rect', x: 28, y: 100, w: 96, h: 50 },   // bancone e Viejo
+  { type: 'circle', x: 66, y: 206, r: 17 },
+  { type: 'circle', x: 134, y: 234, r: 17 },
+  { type: 'circle', x: 34, y: 172, r: 10 },
+  { type: 'rect', x: 136, y: 60, w: 56, h: 26 },   // trofei
+  { type: 'rect', x: 382, y: 66, w: 44, h: 30 },   // bacheca
+  { type: 'rect', x: 535, y: 70, w: 50, h: 26 },   // pianoforte
+  { type: 'circle', x: 510, y: 102, r: 7 },
+  { type: 'circle', x: 500, y: 222, r: 7 },
+  { type: 'rect', x: 528, y: 218, w: 24, h: 24 },
+  { type: 'circle', x: 586, y: 216, r: 10 },
+  { type: 'circle', x: 592, y: 246, r: 10 },
+  { type: 'circle', x: 560, y: 292, r: 7 },
 ];
 function hubPal(over) {
   const p = {};
@@ -665,12 +665,23 @@ function drawHubPerson(g, x, y, pal, aim, t, arm, moving, walk, moveAng, hero) {
 function drawHub(g, t) {
   if (!hub.bg) hub.bg = ART.buildMenuBackground(false);
   g.drawImage(hub.bg, 0, 0, W, H);
-  if (SCENERY.has('prop_tappeto')) SCENERY.stand(g, 'prop_tappeto', 320, 322);
+  if (SCENERY.has('prop_tappeto')) SCENERY.stand(g, 'prop_tappeto', 320, 336);
+  // luce calda su bancone, arsenale e pianoforte
+  for (const [lx, ly, lr] of [[78, 130, 100], [528, 224, 92], [540, 90, 96]]) {
+    const glow = g.createRadialGradient(lx, ly, 4, lx, ly, lr);
+    glow.addColorStop(0, 'rgba(255,170,70,0.20)'); glow.addColorStop(1, 'rgba(255,170,70,0)');
+    g.fillStyle = glow; g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
+  }
+  // vignettatura agli angoli e in basso
+  const vig = g.createRadialGradient(320, 170, 190, 320, 170, 410);
+  vig.addColorStop(0, 'rgba(8,4,3,0)'); vig.addColorStop(1, 'rgba(8,4,3,0.55)');
+  g.fillStyle = vig; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(14,8,5,0.14)'; g.fillRect(0, 0, W, H);
   // bacheca dei contratti (in alto al centro) e rastrelliera dei trofei (a destra)
   if (SCENERY.has('prop_bacheca')) {
-    SCENERY.stand(g, 'prop_bacheca', 390, 106);
-    if (SAVE.contract) { ART.rect(g, 402, 88, 7, 6, '#120a0a'); ART.rect(g, 403, 89, 5, 4, '#9be08a'); }
+    ART.ell(g, 404, 97, 22, 4, 'rgba(0,0,0,0.35)');
+    SCENERY.stand(g, 'prop_bacheca', 404, 98);
+    if (SAVE.contract) { ART.rect(g, 416, 80, 7, 6, '#120a0a'); ART.rect(g, 417, 81, 5, 4, '#9be08a'); }
   } else {
     ART.rect(g, 364, 70, 52, 34, '#1d110b');
     ART.rect(g, 366, 72, 48, 30, '#8a5a30');
@@ -681,6 +692,7 @@ function drawHub(g, t) {
     ART.rect(g, 377, 74, 2, 2, '#c23a30'); ART.rect(g, 398, 76, 2, 2, '#c23a30');
     if (SAVE.contract) { ART.rect(g, 374, 91, 6, 5, '#9be08a'); ART.rect(g, 375, 93, 4, 1, '#1d110b'); }
   }
+  g.save(); g.translate(136 - 578, 60 - 152);
   ART.rect(g, 578, 152, 56, 26, '#1d110b');
   ART.rect(g, 580, 154, 52, 22, '#3a2416');
   ART.rect(g, 580, 154, 52, 3, '#8a5a30');
@@ -700,27 +712,31 @@ function drawHub(g, t) {
       }
     }
   }
+  g.restore();
   // abitanti, arredi ed eroe con la skin scelta, ordinati per profondita (y = base a terra)
   const people = [];
   const npc = (x, y, id, pal, aim, n, mirror) => people.push({ x: x, y: y, art: id, pal: pal, aim: aim, npc: n, mirror: mirror });
-  npc(74, 193, 'npc_viejo', HUB_NPC_PALS.viejo, 0.15 + Math.sin(t * 0.8) * 0.05, 0);
-  npc(286, 266, 'npc_arsenale', HUB_NPC_PALS.roco, -1.25, 1);
-  npc(556, 238, 'npc_sarto', HUB_NPC_PALS.rosa, Math.PI - 0.2, 2, true);
-  npc(444, 146, 'npc_pianista', HUB_NPC_PALS.piano, 0.4, 3);
+  npc(76, 104, 'npc_viejo', HUB_NPC_PALS.viejo, 0.15 + Math.sin(t * 0.8) * 0.05, 0);
+  npc(500, 222, 'npc_arsenale', HUB_NPC_PALS.roco, -1.25, 1);
+  npc(560, 292, 'npc_sarto', HUB_NPC_PALS.rosa, Math.PI - 0.2, 2, true);
+  npc(510, 102, 'npc_pianista', HUB_NPC_PALS.piano, 0.4, 3);
   const prop = (id, x, base, y) => { if (SCENERY.has(id)) people.push({ x: x, y: y, prop: id, base: base }); };
-  prop('prop_bancone', 74, 238, 222);
-  prop('prop_tavolino', 250, 159, 146);
-  prop('prop_tavolino', 196, 281, 268);
-  prop('prop_pianoforte', 493, 150, 140);
+  prop('prop_bancone', 76, 150, 136);
+  prop('prop_tavolino', 66, 225, 212);
+  prop('prop_tavolino', 134, 253, 240);
+  prop('prop_pianoforte', 560, 98, 90);
   let heroAim = hub.aim;
   if (!hub.moving && hub.near >= 0) { const hp = HUB_POSTS[hub.near]; heroAim = Math.atan2(hp.ay - hub.py, hp.ax - hub.px); }
   people.push({ x: hub.px, y: hub.py, pal: heroSet().pal, arm: heroSet().arm, aim: heroAim, moving: hub.moving, walk: hub.walk, moveAng: hub.aim, hero: true });
   people.sort(function (a, b) { return a.y - b.y; });
   for (let i = 0; i < people.length; i++) {
     const q = people[i];
-    if (q.prop) { SCENERY.stand(g, q.prop, q.x, q.base); continue; }
+    if (q.prop) {
+      ART.ell(g, q.x + 1, q.base - 2, q.prop === 'prop_bancone' ? 50 : q.prop === 'prop_pianoforte' ? 27 : 20, 5, 'rgba(0,0,0,0.35)');
+      SCENERY.stand(g, q.prop, q.x, q.base); continue;
+    }
     if (q.art && SCENERY.has(q.art)) {
-      ART.ell(g, q.x + 1, q.y + 7, 11, 4.5, 'rgba(0,0,0,0.28)');
+      ART.ell(g, q.x + 1, q.y + 7, 12, 4.5, 'rgba(0,0,0,0.35)');
       // respiro lento, sfasato da un abitante all'altro
       SCENERY.stand(g, q.art, q.x, q.y + 8 + (Math.sin(t * 2.1 + q.npc * 1.9) > 0.6 ? 2 / 3 : 0), 0, q.mirror);
       continue;

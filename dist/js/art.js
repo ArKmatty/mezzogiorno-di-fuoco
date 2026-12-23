@@ -2233,15 +2233,17 @@ const ART = (function () {
     const rand = rng(20261218);
     const ready = (id) => typeof SCENERY !== 'undefined' && SCENERY.has(id);
     paintSaloonFloor(g, rand, W, H, ready('prop_tappeto'));
+    // velo sul pavimento: assi meno contrastate, cosi' staccano personaggi e arredi
+    rect(g, A.x0, A.y0, A.x1 - A.x0, A.y1 - A.y0, 'rgba(70,40,25,0.34)');
     paintProps(g, [
-      { kind: 'piano', x: 470, y: 122, w: 46, h: 26, seed: 11, art: 'prop_pianoforte' },
-      { kind: 'counter', x: 26, y: 206, w: 96, h: 30, side: 'right', seed: 22, art: 'prop_bancone' },
-      { kind: 'table', x: 250, y: 140, r: 17, seed: 33, art: 'prop_tavolino' },
-      { kind: 'table', x: 196, y: 262, r: 17, seed: 44, art: 'prop_tavolino' },
-      { kind: 'barrel', x: 560, y: 300, r: 10, seed: 55 },
-      { kind: 'barrel', x: 590, y: 120, r: 10, seed: 66 },
-      { kind: 'crate', x: 420, y: 270, w: 24, h: 24, seed: 77 },
-      { kind: 'cactus', x: 140, y: 300, r: 11, seed: 88 },
+      { kind: 'piano', x: 535, y: 70, w: 50, h: 26, seed: 11, art: 'prop_pianoforte' },
+      { kind: 'counter', x: 28, y: 120, w: 96, h: 30, side: 'right', seed: 22, art: 'prop_bancone' },
+      { kind: 'table', x: 66, y: 206, r: 17, seed: 33, art: 'prop_tavolino' },
+      { kind: 'table', x: 134, y: 234, r: 17, seed: 44, art: 'prop_tavolino' },
+      { kind: 'barrel', x: 586, y: 216, r: 10, seed: 55 },
+      { kind: 'barrel', x: 592, y: 246, r: 10, seed: 66 },
+      { kind: 'barrel', x: 34, y: 172, r: 10, seed: 88 },
+      { kind: 'crate', x: 528, y: 218, w: 24, h: 24, seed: 77 },
     ].filter((p) => !p.art || !ready(p.art)));
     paintFacade(g, 'saloon', rand);
     paintWalls(g, 'saloon', rand, W, H, false);

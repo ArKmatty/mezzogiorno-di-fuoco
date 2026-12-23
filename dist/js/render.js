@@ -581,7 +581,8 @@ function drawPlayer(g, t) {
     const dir = p.rollSign, cy = -ROLL_TUCK_HOP * tuck;
     // scia calda del giro: trattini tangenti che rincorrono il bordo del corpo nella direzione della rotazione
     const R = 16.5 - 4.0 * tuck;
-    for (let i = 0; i < 6; i++) {
+    // coi fotogrammi disegnati l'arco sembrava un difetto: resta solo per il disegno a codice
+    for (let i = 0; !SCENERY.hasRoll() && i < 6; i++) {
       const fade = 1 - i / 6;
       const a1 = spin - dir * (0.24 + i * 0.22), a0 = a1 - dir * (0.20 + 0.10 * fade);
       g.globalAlpha = 0.6 * tuck * fade;

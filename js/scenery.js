@@ -6,7 +6,7 @@ var SCENERY = (function () {
   const SPEC = {
     npc_viejo: { rows: 64 }, npc_arsenale: { rows: 64 }, npc_pianista: { rows: 64 }, npc_sarto: { rows: 64 },
     prop_pianoforte: { w: 50 }, prop_tavolino: { w: 42 }, prop_bacheca: { w: 46 }, prop_bancone: { w: 96 },
-    prop_tappeto: { w: 100 }, prop_carro: { w: 84 }, prop_staccionata: { w: 56 }, prop_veranda: { w: 138 },
+    prop_tappeto: { w: 64 }, prop_carro: { w: 84 }, prop_staccionata: { w: 56 }, prop_veranda: { w: 138 },
     eroe_roll_davanti: { strip: true }, eroe_roll_lato: { strip: true }, eroe_roll_dietro: { strip: true },
     proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
   };
@@ -20,9 +20,8 @@ var SCENERY = (function () {
     const img = new Image();
     img.onload = () => {
       const [x, y, w, h] = ent.rects[0], s = SPEC[id];
-      // riduce gli ingrandimenti alla grandezza finale; i file gia' piccoli restano come sono
-      const want = s.rows ? h / s.rows : s.w ? w / (s.w / UNIT) : 1;
-      const block = Math.max(1, want);
+      // il file si usa alla sua risoluzione: rimpicciolirlo qui creava bordi a scaletta
+      const block = 1;
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w / block)); c.height = Math.max(1, Math.round(h / block));
       const g = c.getContext('2d');
@@ -42,7 +41,7 @@ var SCENERY = (function () {
   const has = (id) => !!art[id];
   function size(id, w) {
     const c = art[id], s = SPEC[id];
-    const width = w || (s.rows ? c.width * UNIT : s.w);
+    const width = w || (s.rows ? (c.width * s.rows * UNIT) / c.height : s.w);
     return [width, (c.height * width) / c.width];
   }
   // disegna con la base centrata in (cx, by)
@@ -50,7 +49,7 @@ var SCENERY = (function () {
     const [dw, dh] = size(id, w);
     g.save();
     g.imageSmoothingEnabled = false;
-    g.translate(cx, by);
+    g.translate(Math.round(cx * 3) / 3, Math.round(by * 3) / 3); // allineato ai pixel del canvas
     if (mirror) g.scale(-1, 1);
     g.drawImage(art[id], -dw / 2, -dh, dw, dh);
     g.restore();
@@ -157,7 +156,8 @@ var SCENERY = (function () {
     const set = art['eroe_roll_' + (ay > 0.7 ? 'davanti' : ay < -0.7 ? 'dietro' : 'lato')];
     if (!set || (typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico')) return false;
     const c = set[Math.max(0, Math.min(set.length - 1, Math.floor(k * set.length)))];
-    const w = c.width * UNIT, h = c.height * UNIT;
+    // fotogrammi alla risoluzione di schermo: 3 pixel del file per unita' di gioco
+    const w = c.width / 3, h = c.height / 3;
     g.save();
     g.imageSmoothingEnabled = false;
     if (ax < 0 && Math.abs(ay) <= 0.7) g.scale(-1, 1);
@@ -166,5 +166,7 @@ var SCENERY = (function () {
     return true;
   }
 
-  return { roll, has, size, stand, shot, centred, porch };
+  const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
+
+  return { roll, hasRoll, has, size, stand, shot, centred, porch };
 })();
