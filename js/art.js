@@ -2679,7 +2679,7 @@ const ART = (function () {
     title, displayText, star, ribbon, frame, vignette, heroSil,
     icons, flashes, tumble,
     drawGunslinger, drawLooseHat, drawDog, drawBrute, drawRider, drawDoor,
-    buildBackground, buildMenuBackground, propCenter, paintProp,
+    buildBackground, buildMenuBackground, propCenter, paintProp, PROP_PAINTERS,
     HERO_SET, BANDIT_SETS, BANDIT_DEFS, BOSS_SET, BOSS_SETS, HERO_PAL, BOSS_PAL, REVERENDO_PAL, CUERVO_PAL, TORO_PAL, BRUTE_PAL, DOG_PAL, WOLF_PAL, WHITE_PAL, GHOST_PAL,
     makeHeroSet: function (pal) { return { pal: pal, arm: buildArmSet('revolver', armPalette(pal, 'hero')) }; },
   };
