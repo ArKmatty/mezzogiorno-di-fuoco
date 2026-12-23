@@ -10,6 +10,11 @@ const root = path.join(__dirname, '..');
 const dir = path.join(root, 'assets', 'sprites');
 const THREE = 'melee cecchino scudiero piromane dinamitardo bandolero tiratore jefe toro reverendo verdugo cuervo cane lupo'.split(' ');
 const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli arma_cannotto'.split(' ');
+// fogli multi-frame aggiuntivi: file <id>_<anim>.png con N figure affiancate; i frame si aggiungono
+// allo sprite base nel manifest (base.anims[anim] = [rect, ...]). Es. i 3 frame di carica di El Toro.
+const MULTI = {
+  toro_carica: { base: 'toro', anim: 'carica', frames: 3 },
+};
 
 function readAlpha(file) {
   const buf = fs.readFileSync(file);
@@ -78,10 +83,21 @@ let failed = false;
 const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(function (f) { return /\.png$/.test(f); }).sort() : [];
 files.forEach(function (f) {
   const id = f.slice(0, -4);
-  const expected = THREE.indexOf(id) >= 0 ? 3 : ONE.indexOf(id) >= 0 ? 1 : 0;
+  const multi = MULTI[id] || null;
+  const expected = multi ? multi.frames : THREE.indexOf(id) >= 0 ? 3 : ONE.indexOf(id) >= 0 ? 1 : 0;
   if (!expected) { console.warn('ignorato (nome non previsto): ' + f); return; }
-  try { out[id] = { file: 'assets/sprites/' + f, rects: findViews(readAlpha(path.join(dir, f)), expected) }; }
-  catch (e) { console.error(f + ': ' + e.message); failed = true; }
+  try {
+    const rects = findViews(readAlpha(path.join(dir, f)), expected);
+    out[id] = multi ? { file: 'assets/sprites/' + f, rects: rects, base: multi.base, anim: multi.anim } : { file: 'assets/sprites/' + f, rects: rects };
+  } catch (e) { console.error(f + ': ' + e.message); failed = true; }
+});
+// unisce i fogli multi-frame allo sprite base
+Object.keys(out).forEach(function (id) {
+  const e = out[id];
+  if (!e || !e.base) return;
+  if (!out[e.base]) { console.warn('animazione senza sprite base: ' + id); delete out[id]; return; }
+  (out[e.base].anims = out[e.base].anims || {})[e.anim] = e.rects;
+  delete out[id];
 });
 const target = path.join(root, 'js', 'sprite-manifest.js');
 const header = fs.readFileSync(target, 'utf8').split('var SPRITE_MANIFEST')[0];

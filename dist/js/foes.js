@@ -28,16 +28,37 @@
       return c;
     });
   }
+  // sprite multi-frame: un record del manifest puo' avere anims: { nome: [rect, ...] }
+  // (o essere un foglio separato { base, anim, rects }). I frame finiscono in views[base].anims[nome].
   const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
+  const pendingAnims = {};
+  function attachAnim(base, anim, frames) {
+    if (views[base]) (views[base].anims = views[base].anims || {})[anim] = frames;
+    else (pendingAnims[base] = pendingAnims[base] || {})[anim] = frames;
+  }
+  function flushAnims(base) {
+    const pend = pendingAnims[base]; if (!pend || !views[base]) return;
+    views[base].anims = Object.assign(views[base].anims || {}, pend);
+    delete pendingAnims[base];
+  }
   Object.keys(manifest).forEach((id) => {
-    if (!SPEC[id]) return;
+    const ent = manifest[id];
+    const base = ent.base && SPEC[ent.base] ? ent.base : null;
+    if (!SPEC[id] && !base) return;
     const img = new Image();
     img.onload = () => {
-      views[id] = bake(img, manifest[id].rects, SPEC[id]);
+      if (base) {
+        // foglio di animazione separato: si aggiunge allo sprite base (es. toro_carica -> toro.anims.carica)
+        attachAnim(base, ent.anim || 'default', bake(img, ent.rects, SPEC[base]));
+        return;
+      }
+      views[id] = bake(img, ent.rects, SPEC[id]);
+      if (ent.anims) Object.keys(ent.anims).forEach((a) => attachAnim(id, a, bake(img, ent.anims[a], SPEC[id])));
+      flushAnims(id);
       // le armi entrano nello stesso archivio di revolver e carabina
       if (SPEC[id].width) ART.SPRITE_IMG[id] = Object.assign(views[id][0], { complete: true, naturalWidth: views[id][0].width });
     };
-    img.src = manifest[id].file;
+    img.src = ent.file;
   });
 
   const tints = new WeakMap();
@@ -57,7 +78,7 @@
   // disegna una vista con i piedi su FEET e la base centrata sull'origine
   function blit(g, id, index, flash, mirror, lift, feet) {
     const k = g.getTransform().a || 1, px = SPEC[id].px;
-    const src = views[id][index], im = flash ? tint(src) : src;
+    const src = typeof index === 'number' ? views[id][index] : index, im = flash ? tint(src) : src;
     const w = (im.width * px) / k, h = (im.height * px) / k;
     g.save();
     g.imageSmoothingEnabled = false;
@@ -114,9 +135,17 @@
     if (id !== 'toro' || !views.toro || views.toro.length < 3) return brute(g, s, P);
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim);
     const view = ay > 0.5 ? 0 : ay < -0.5 ? 2 : 1;
+    // frame di carica (es. toro_carica.png, 3 pose): si scelgono in base al caricamento
+    const charge = views.toro.anims && views.toro.anims.carica;
+    let frame = view, anim = false;
+    if (charge && charge.length && s.windup) {
+      const k = Math.max(0, Math.min(0.999, s.windupK === undefined ? 0.5 : s.windupK));
+      frame = charge[Math.min(charge.length - 1, Math.floor(k * charge.length))];
+      anim = true;
+    }
     g.save();
-    if (s.windup) g.translate((ax < 0 ? -1 : 1) * 2, 0);
-    blit(g, id, view, isFlash(P.hide), view === 1 && ax < 0, bobOf(g, s, SPEC.toro.px));
+    if (s.windup && !anim) g.translate((ax < 0 ? -1 : 1) * 2, 0);
+    blit(g, id, frame, isFlash(P.hide), anim ? ax < 0 : (view === 1 && ax < 0), anim ? 0 : bobOf(g, s, SPEC.toro.px));
     g.restore();
   };
 

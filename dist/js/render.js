@@ -37,6 +37,76 @@ function drawScaled(g, s, fn) {
   const d = size / ART.RS, o = -size / (2 * ART.RS);
   g.drawImage(slot.c, 0, 0, size, size, o, o, d, d);
 }
+// ============================================================
+//  ANIMAZIONI PROCEDURALI (senza nuovi asset)
+//  Trasformazioni leggere attorno all'origine dell'entità (i piedi).
+//  phaseOffset diverso per entità: respiro e sobbalzo non sono mai sincroni.
+// ============================================================
+function procPhase(seed) {
+  const s = Math.abs(Number(seed) || 0);
+  return ((s * 0.6180339887) % 1) * Math.PI * 2;
+}
+function entityPhase(e) {
+  if (typeof e.phaseOffset === 'number') return e.phaseOffset;
+  return procPhase((e.x || 0) * 0.13 + (e.y || 0) * 0.07 + (e.variant || 0) * 1.7 + (e.r || 0) * 0.3);
+}
+// o: { t, phase, moving, walk, windup 0..1, attack 0..1, hit 0..1, kx, ky }
+function procTransform(g, o) {
+  const ph = o.phase || 0;
+  const wu = clamp(o.windup || 0, 0, 1), atk = clamp(o.attack || 0, 0, 1), hit = clamp(o.hit || 0, 0, 1);
+  const moving = !!o.moving;
+  const kbx = o.kx || 0, kby = o.ky || 0, kb = Math.hypot(kbx, kby);
+  // respiro da fermo: oscillazione verticale + scala appena percettibile, sfasata per entità
+  let br = 0;
+  if (!moving && wu <= 0 && hit <= 0.02) br = Math.sin((o.t || 0) * 2.1 + ph);
+  let sx = 1, sy = 1, dy = 0, rot = 0;
+  // camminata: sobbalzo e leggera inclinazione laterale
+  if (moving) {
+    const w = o.walk || 0;
+    dy -= Math.abs(Math.sin(w * 2)) * 1.25;
+    rot += Math.sin(w) * 0.055;
+  }
+  // caricamento: si abbassa e si allarga; attacco: si allunga e si assottiglia
+  if (wu > 0) { dy += wu * 1.5; sx *= 1 + 0.09 * wu; sy *= 1 - 0.10 * wu; }
+  if (atk > 0) { dy -= atk * 1.1; sx *= 1 - 0.05 * atk; sy *= 1 + 0.10 * atk; }
+  // colpo subito: spinta elastica e schiacciamento lungo la direzione del rinculo
+  if (kb > 1.5 || hit > 0.02) {
+    const ang = Math.atan2(kby, kbx);
+    const push = Math.min(2.4, kb * 0.011);
+    g.translate(Math.cos(ang) * push, Math.sin(ang) * push * 0.6);
+    g.rotate(ang);
+    const k = Math.min(1, hit + kb * 0.0012);
+    g.scale(1 + 0.16 * k, 1 - 0.12 * k);
+    g.rotate(-ang);
+  }
+  if (br) { sy *= 1 + 0.016 * br; sx *= 1 - 0.010 * br; dy += br * 0.9; }
+  if (sx !== 1 || sy !== 1) g.scale(sx, sy);
+  if (dy) g.translate(0, dy);
+  if (rot) g.rotate(rot);
+}
+// avanzamento del caricamento/attacco per i nemici (0 = fermo, 1 = massimo)
+function entityProc(g, e, t) {
+  const def = CFG.enemy[e.type] || {}, st = e.state, bp = e.bp;
+  let windup = 0, attack = 0;
+  if (st === 'windup') {
+    const total = def.windup || (e.ai === 'cane' ? 0.21 : 0.4);
+    windup = clamp(1 - (e.stateT || 0) / total, 0, 1);
+  } else if (e.type === 'caricatore' && st === 'charge') attack = 0.75;
+  else if (st === 'pounce' || st === 'strike' || st === 'throw' || st === 'charge') {
+    const total = def.strikeTime || def.pounceTime || def.chargeTime || def.windup || 0.3;
+    attack = clamp((e.stateT || 0) / total, 0, 1);
+  }
+  if (e.type === 'boss') {
+    if (bp === 'charge') windup = clamp(1 - (e.bpT || 0) / 0.62, 0, 1);
+    else if (bp === 'blink') windup = clamp(1 - (e.bpT || 0) / 0.62, 0, 1) * 0.8;
+    else if (bp === 'bcharge') attack = Math.max(attack, 0.8);
+  }
+  attack = Math.max(attack, clamp((e.recoil || 0) / 4.5, 0, 1));
+  procTransform(g, {
+    t: t, phase: entityPhase(e), moving: !!e.moving, walk: e.walk || 0,
+    windup: windup, attack: attack, hit: e.flash || 0, kx: e.kx || 0, ky: e.ky || 0
+  });
+}
 function drawCoverProp(g, pr, t) {
   const cx = Math.round(pr.x + pr.w / 2), cy = Math.round(pr.y + pr.h / 2);
   const hor = pr.w >= pr.h;
@@ -483,6 +553,10 @@ function drawPlayer(g, t) {
   } else {
     if (blink) g.globalAlpha = 0.45;
     if (p.rollRecT > 0) g.scale(1, 0.92 + 0.08 * (1 - p.rollRecT / CFG.player.rollRecover));
+    procTransform(g, {
+      t: t, phase: 0.4, moving: p.moving, walk: p.walk || 0,
+      attack: clamp((p.recoil || 0) / 4.5, 0, 1), hit: p.hitFlash || 0, kx: p.kx || 0, ky: p.ky || 0
+    });
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
@@ -557,6 +631,8 @@ function drawEntity(g, e, t) {
     const f = clamp(dt0 / 0.2, 0, 1);
     g.save(); g.globalAlpha = k;
     g.translate(x, y);
+    // rimbalzo elastico alla caduta: due piccoli salti che si spengono in fretta
+    if (dt0 < 0.5) g.translate(0, -Math.abs(Math.sin(dt0 * Math.PI * 2 / 0.24)) * 5.5 * (1 - dt0 / 0.5));
     if (e.type !== 'boss') { g.rotate((e.fallDir || 1) * f * 1.35); g.translate(0, f * 3); }
     const aim = e.aim;
     if (e.ai === 'cane') drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: aim, moving: false, walk: 0, t: e.t, mad: false }, e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL); });
@@ -593,6 +669,7 @@ function drawEntity(g, e, t) {
     g.restore();
   }
   g.translate(x, y);
+  entityProc(g, e, t);
   if (e.ai === 'cane') {
     const dp = e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL;
     drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce', state: e.state }, dp); });
@@ -602,7 +679,8 @@ function drawEntity(g, e, t) {
       g.restore();
     }
   } else if (e.type === 'caricatore') {
-    drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge' }, ART.BRUTE_PAL); });
+    const cwk = e.state === 'windup' ? clamp(1 - e.stateT / (CFG.enemy.caricatore.windup || 0.56), 0, 1) : 1;
+    drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge', windupK: cwk }, ART.BRUTE_PAL); });
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
       drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.BRUTE_PAL)); });
@@ -619,7 +697,8 @@ function drawEntity(g, e, t) {
     g.restore();
     const bcv = bossCfg(e);
     if (bcv.sprite === 'brute') {
-      drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge' }, ART.TORO_PAL); });
+      const twk = e.bp === 'charge' ? clamp(1 - (e.bpT || 0) / 0.62, 0, 1) : 1;
+      drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge', windupK: twk }, ART.TORO_PAL); });
       if (e.flash > 0.05) {
         g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
         drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.TORO_PAL)); });
