@@ -181,4 +181,5 @@ def main(folder):
             save([shrink(fig, (fig.height if axis == 'h' else fig.width) / size)], name)
 
 
-main(sys.argv[1])
+if __name__ == "__main__":
+    main(sys.argv[1])

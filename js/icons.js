@@ -32,6 +32,10 @@ const UP_ICONS = {
 };
 // cx,cy = centro; sc = lato di un punto. Restituisce false se l'icona non c'e.
 function drawUpIcon(g, id, cx, cy, sc) {
+  if (typeof SCENERY !== 'undefined' && SCENERY.has('icon_' + id)) {
+    const s = SCENERY.size('icon_' + id), side = 13 * sc;
+    return SCENERY.centred(g, 'icon_' + id, cx, cy, (s[0] * side) / Math.max(s[0], s[1]));
+  }
   const rows = UP_ICONS[id];
   if (!rows) return false;
   const x0 = Math.round(cx - 6.5 * sc), y0 = Math.round(cy - 6.5 * sc);

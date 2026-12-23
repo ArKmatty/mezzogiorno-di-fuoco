@@ -798,7 +798,7 @@ function enterNode(floor, node, opts) {
   G.mapOpen = false;
   if (opts.first) {
     G.state = 'playing'; G.fade = 0; G.runTime = 0; G.roomsVisited = 1;
-    G.title = { main: T(G.daily ? 'SFIDA DEL GIORNO' : 'MEZZOGIORNO DI FUOCO'), sub: T('PIANO') + ' 1 - ' + T(floorAreaName(1)) + (G.runMod ? ' / ' + T(G.runMod.name) : '') + (G.daily ? ' / ' + G.daily.dateKey : ''), big: true, t: 0, life: 3.4 };
+    G.title = { main: T(G.daily ? 'SFIDA DEL GIORNO' : 'NOONFIRE'), sub: T('PIANO') + ' 1 - ' + T(floorAreaName(1)) + (G.runMod ? ' / ' + T(G.runMod.name) : '') + (G.daily ? ' / ' + G.daily.dateKey : ''), big: true, t: 0, life: 3.4 };
   } else {
     G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
     if (firstVisit) G.roomsVisited = (G.roomsVisited || 0) + 1;

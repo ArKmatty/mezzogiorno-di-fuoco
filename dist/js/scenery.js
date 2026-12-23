@@ -15,6 +15,7 @@ var SCENERY = (function () {
   };
   // questi file sono gia' alla grandezza di schermo: 3 pixel per unita' di gioco
   ('item_dinamite item_molotov item_rotolante item_cuore item_munizioni forziere_legno forziere_legno_aperto forziere_oro forziere_oro_aperto forziere_boss forziere_boss_aperto prop_sedia prop_sgabello prop_bottiglia prop_abbeveratoio prop_fieno prop_bancone_v prop_tavolo_giu prop_tavolo_taglio prop_carro_giu fac_finestra fac_lanterna fac_manifesto hub_rastrelliera trofeo_sombrero trofeo_corna trofeo_libro trofeo_ascia trofeo_piuma').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
+  ('icon_cuore icon_grilletto icon_ricarica icon_stivali icon_schivata icon_calibro icon_perforante icon_mira icon_sangue icon_frenesia icon_riflesso icon_fortuna icon_rimbalzo icon_ultimo icon_tuffo icon_fuoco icon_lazo icon_dinamite icon_carta icon_goccia icon_moneta ui_bg ui_logo ui_panel ui_button ui_button_sel ui_ribbon').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
   const art = {}; // id -> canvas ritagliato
   const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
@@ -83,6 +84,21 @@ var SCENERY = (function () {
     g.save();
     g.imageSmoothingEnabled = false;
     g.drawImage(art[id], x - dw / 2, y - dh / 2, dw, dh);
+    g.restore();
+    return true;
+  }
+
+  function nine(g, id, x, y, w, h, corner) {
+    const c = art[id];
+    if (!c) return false;
+    const sw = c.width, sh = c.height;
+    // corner = larghezza dell'angolo a schermo; nel file e' in proporzione all'altezza
+    const sc = Math.round(Math.min(sh, sw) * 0.22), dc = corner;
+    const xs = [0, sc, sw - sc], ws = [sc, sw - 2 * sc, sc], ys = [0, sc, sh - sc], hs = [sc, sh - 2 * sc, sc];
+    const dx = [x, x + dc, x + w - dc], dw = [dc, w - 2 * dc, dc], dy = [y, y + dc, y + h - dc], dh = [dc, h - 2 * dc, dc];
+    g.save();
+    g.imageSmoothingEnabled = false;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) g.drawImage(c, xs[i], ys[j], ws[i], hs[j], dx[i], dy[j], dw[i], dh[j]);
     g.restore();
     return true;
   }
@@ -304,5 +320,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
+  return { nine, roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

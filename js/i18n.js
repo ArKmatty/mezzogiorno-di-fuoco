@@ -293,7 +293,7 @@
     'EVOCA I MOSTRI!': 'SUMMONS MONSTERS!',
     'BOMBE!': 'BOMBS!',
     'STORTO!': 'TWISTED!',
-    'MEZZOGIORNO DI FUOCO': 'MEZZOGIORNO DI FUOCO',
+    'NOONFIRE': 'NOONFIRE',
     'STANZA SEGRETA': 'SECRET ROOM',
     'UN TESORO NASCOSTO': 'A HIDDEN TREASURE',
     'INGRESSO - TROVA IL BOSS': 'ENTRANCE - FIND THE BOSS',
@@ -573,15 +573,15 @@
 
     // ---------- page (index.html) ----------
     'devTitle': 'Best on desktop',
-    'devText': 'Mezzogiorno di Fuoco is played with keyboard and mouse: use a bigger screen.',
+    'devText': 'Noonfire is played with keyboard and mouse: use a bigger screen.',
     'devBtn': 'Play anyway',
-    'canvasAria': 'Mezzogiorno di Fuoco - game arena'
+    'canvasAria': 'Noonfire - game arena'
   };
   const HTML_IT = {
     devTitle: 'Meglio su desktop',
-    devText: 'Mezzogiorno di Fuoco si gioca con tastiera e mouse: usa uno schermo più grande.',
+    devText: 'Noonfire si gioca con tastiera e mouse: usa uno schermo più grande.',
     devBtn: 'Gioca lo stesso',
-    canvasAria: 'Mezzogiorno di Fuoco - arena di gioco'
+    canvasAria: 'Noonfire - arena di gioco'
   };
 
   let lang = 'it';

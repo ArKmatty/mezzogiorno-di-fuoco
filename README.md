@@ -1,6 +1,6 @@
-# Mezzogiorno di Fuoco
+# Noonfire
 
-**Mezzogiorno di Fuoco** is a single-player, top-down western roguelite shooter that runs in the browser. The game and its interface are in Italian, with an English option. It renders on a 1920 × 1080 canvas (640 × 360 logical units), with original art drawn in canvas, keyboard and mouse controls, procedural room layouts, and fully procedural western music and sound effects synthesized with Web Audio.
+**Noonfire** is a single-player, top-down western roguelite shooter that runs in the browser. The game and its interface are in Italian, with an English option. It renders on a 1920 × 1080 canvas (640 × 360 logical units), with original art drawn in canvas, keyboard and mouse controls, procedural room layouts, and fully procedural western music and sound effects synthesized with Web Audio.
 
 ## The game
 

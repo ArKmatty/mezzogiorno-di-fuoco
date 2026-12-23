@@ -26,6 +26,11 @@ function panel(g, x, y, w, h) {
 function flatPanel(g, x, y, w, h, accent) {
   const edge = accent || UI_STYLE.brass;
   ART.rect(g, x + 2, y + 3, w, h, 'rgba(0,0,0,0.25)');
+  if (w >= 240 && h >= 140 && typeof SCENERY !== 'undefined' && SCENERY.nine(g, 'ui_panel', x - 8, y - 8, w + 16, h + 16, 22)) {
+    // velo scuro: le scritte chiare restano leggibili sulle assi
+    ART.rect(g, x + 8, y + 8, w - 16, h - 16, 'rgba(18,9,5,0.55)');
+    return;
+  }
   ART.rect(g, x, y, w, h, UI_STYLE.ink);
   ART.rect(g, x + 1, y + 1, w - 2, h - 2, UI_STYLE.panel);
   ART.rect(g, x + 1, y, w - 2, 1, edge);
@@ -33,6 +38,12 @@ function flatPanel(g, x, y, w, h, accent) {
   ART.rect(g, x, y + 1, 1, h - 2, '#6d5335');
   ART.rect(g, x + w - 1, y + 1, 1, h - 2, '#100b09');
   ART.rect(g, x, y, 3, h, edge);
+}
+function woodButton(g, x, y, w, h, sel) {
+  if (typeof SCENERY === 'undefined') return false;
+  if (!SCENERY.nine(g, sel ? 'ui_button_sel' : 'ui_button', x, y, w, h, 10)) return false;
+  if (!sel) ART.rect(g, x + 4, y + 4, w - 8, h - 8, 'rgba(14,7,4,0.30)');
+  return true;
 }
 function uiHeading(g, str, x, y, size, opt) {
   opt = Object.assign({ col: UI_STYLE.paperBright, weight: 700, shadow: 'rgba(0,0,0,0.55)' }, opt || {});
@@ -959,12 +970,77 @@ function drawHubDialog(g, t) {
 }
 
 // ---------------- menu principale ----------------
+function drawMenuArt(g, t) {
+  SCENERY.centred(g, 'ui_bg', W / 2, H / 2, W);
+  // ombra a sinistra: i pulsanti si staccano dalla strada
+  const shade = g.createLinearGradient(0, 0, 420, 0);
+  shade.addColorStop(0, 'rgba(24,10,8,0.62)'); shade.addColorStop(1, 'rgba(24,10,8,0)');
+  g.fillStyle = shade; g.fillRect(0, 0, 420, H);
+  // polvere che attraversa la strada
+  g.save();
+  for (let i = 0; i < 14; i++) {
+    const px = (i * 97 + t * (9 + (i % 3) * 4)) % (W + 20) - 10;
+    g.globalAlpha = 0.25 + 0.15 * Math.sin(t * 1.3 + i * 2);
+    ART.rect(g, px, 190 + ((i * 53) % 150) + Math.sin(t * 0.8 + i) * 5, 2, 1, '#fff0c8');
+  }
+  g.restore();
+  if (SCENERY.has('ui_logo')) {
+    // alone che pulsa dietro al titolo
+    const glow = g.createRadialGradient(170, 82, 10, 170, 82, 170);
+    glow.addColorStop(0, 'rgba(255,190,80,' + (0.34 + 0.12 * Math.sin(t * 2)) + ')'); glow.addColorStop(1, 'rgba(255,150,50,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, 360, 200);
+    SCENERY.centred(g, 'ui_logo', 170, 82 + Math.sin(t * 1.4) * 1.5, 270);
+  }
+}
+function drawMenuCode(g, t) {
+  if (!menu.bg) menu.bg = ART.buildMenuBackground();
+  g.drawImage(menu.bg, 0, 0, W, H);
+  // Pulviscolo discreto nella luce del tramonto.
+  g.save();
+  for (let i = 0; i < 8; i++) {
+    const px = (i * 97 + t * (7 + (i % 3) * 2)) % (W + 20) - 10;
+    const py = 126 + ((i * 53) % 130) + Math.sin(t * 0.8 + i) * 5;
+    g.globalAlpha = 0.13 + 0.08 * Math.sin(t * 1.3 + i * 2);
+    ART.rect(g, px, py, 2, 1, '#ffd9a0');
+  }
+  g.restore();
+  // Avvoltoi in silhouette.
+  for (let i = 0; i < 2; i++) {
+    const bx = 250 + i * 96 + Math.sin(t * 0.25 + i * 2) * 30, by = 64 + i * 14 + Math.sin(t * 0.6 + i) * 5;
+    const fl = Math.sin(t * 5 + i * 1.7) > 0 ? 2 : 0;
+    ART.rect(g, bx - 6, by - fl, 5, 1, '#140b12'); ART.rect(g, bx + 1, by - fl, 5, 1, '#140b12'); ART.rect(g, bx - 1, by, 3, 1, '#140b12');
+  }
+  // Eroe in controluce davanti al sole.
+  ART.ell(g, 122, 340, 44, 7, 'rgba(8,4,6,0.5)');
+  ART.heroSil(g, 122, 338, 1.28);
+  // Targhetta del personaggio, trattata come una piccola insegna smaltata.
+  {
+    const skinId = SAVE.skin || 'classico';
+    let skin = DATA.SKINS[0];
+    for (let i = 0; i < DATA.SKINS.length; i++) if (DATA.SKINS[i].id === skinId) skin = DATA.SKINS[i];
+    const nm = skin.id === 'classico' ? 'Il Forestiero' : sentence(skin.name);
+    flatPanel(g, 34, 157, 138, 32, UI_STYLE.brassBright);
+    ART.displayText(g, nm, 45, 161, { size: 12, weight: 700, col: UI_STYLE.brassBright, shadow: '#0d0807' });
+    ART.uiText(g, 'CACCIATORE DI TAGLIE', 45, 176, UI_STYLE.paper, { size: 8, weight: 600 });
+  }
+  // Wordmark in slab serif: una forma distintiva riservata al titolo.
+  ART.displayText(g, 'NOONFIRE', 320, 30, {
+    align: 'center', size: 31, weight: 900, col: '#f1d49a', hi: '#fff0cc', lo: '#b86835', gradient: true,
+    outline: '#24110e', outlineWidth: 2, shadow: '#17090d', shadowY: 3,
+  });
+  ART.rect(g, 224, 82, 192, 1, 'rgba(241,212,154,0.70)');
+  ART.diamond(g, 320, 82, 3, UI_STYLE.brassBright);
+  ART.displayText(g, 'Un western di frontiera, una corsa alla volta', 320, 88, {
+    align: 'center', size: 12, weight: 500, italic: true, family: 'Georgia, "Times New Roman", serif',
+    col: '#f4dfbc', shadow: '#24110e', shadowY: 1,
+  });
+}
 function menuItems() {
   return ['Entra nel rifugio', 'Sfida del giorno', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Lingua: Italiano' : 'Language: English'];
 }
 function menuBoxes() {
   const out = [];
-  for (let i = 0; i < 5; i++) out.push({ x: 176, y: 110 + i * 32, w: 288, h: 28 });
+  for (let i = 0; i < 5; i++) out.push({ x: 44, y: 162 + i * 34, w: 250, h: 30 });
   return out;
 }
 function menuRects() {
@@ -973,9 +1049,9 @@ function menuRects() {
     { x: b[0].x, y: b[0].y, w: b[0].w, h: b[0].h, id: 'start' },
     { x: b[1].x, y: b[1].y, w: b[1].w, h: b[1].h, id: 'daily' },
     { x: b[2].x, y: b[2].y, w: b[2].w, h: b[2].h, id: 'help' },
-    // stessi riquadri dei pulsanti disegnati in drawMenu (vol.x + 210 e vol.x + 254, 28x24), con 2px di margine
-    { x: vol.x + 208, y: vol.y + 2, w: 32, h: 26, id: 'voldown' },
-    { x: vol.x + 252, y: vol.y + 2, w: 32, h: 26, id: 'volup' },
+    // stessi riquadri dei pulsanti disegnati in drawMenu (vol.x + 172 e vol.x + 216, 28x24), con 2px di margine
+    { x: vol.x + 170, y: vol.y + 2, w: 32, h: 26, id: 'voldown' },
+    { x: vol.x + 214, y: vol.y + 2, w: 32, h: 26, id: 'volup' },
     { x: vol.x, y: vol.y, w: vol.w, h: vol.h, id: 'vol' },
     { x: b[4].x, y: b[4].y, w: b[4].w, h: b[4].h, id: 'lang' },
   ];
@@ -1021,51 +1097,8 @@ function menuClick() {
   }
 }
 function drawMenu(g, t) {
-  if (!menu.bg) menu.bg = ART.buildMenuBackground();
-  g.drawImage(menu.bg, 0, 0, W, H);
-  // Pulviscolo discreto nella luce del tramonto.
-  g.save();
-  for (let i = 0; i < 8; i++) {
-    const px = (i * 97 + t * (7 + (i % 3) * 2)) % (W + 20) - 10;
-    const py = 126 + ((i * 53) % 130) + Math.sin(t * 0.8 + i) * 5;
-    g.globalAlpha = 0.13 + 0.08 * Math.sin(t * 1.3 + i * 2);
-    ART.rect(g, px, py, 2, 1, '#ffd9a0');
-  }
-  g.restore();
-  // Avvoltoi in silhouette.
-  for (let i = 0; i < 2; i++) {
-    const bx = 250 + i * 96 + Math.sin(t * 0.25 + i * 2) * 30, by = 64 + i * 14 + Math.sin(t * 0.6 + i) * 5;
-    const fl = Math.sin(t * 5 + i * 1.7) > 0 ? 2 : 0;
-    ART.rect(g, bx - 6, by - fl, 5, 1, '#140b12'); ART.rect(g, bx + 1, by - fl, 5, 1, '#140b12'); ART.rect(g, bx - 1, by, 3, 1, '#140b12');
-  }
-  // Eroe in controluce davanti al sole.
-  ART.ell(g, 122, 340, 44, 7, 'rgba(8,4,6,0.5)');
-  ART.heroSil(g, 122, 338, 1.28);
-  // Targhetta del personaggio, trattata come una piccola insegna smaltata.
-  {
-    const skinId = SAVE.skin || 'classico';
-    let skin = DATA.SKINS[0];
-    for (let i = 0; i < DATA.SKINS.length; i++) if (DATA.SKINS[i].id === skinId) skin = DATA.SKINS[i];
-    const nm = skin.id === 'classico' ? 'Il Forestiero' : sentence(skin.name);
-    flatPanel(g, 34, 157, 138, 32, UI_STYLE.brassBright);
-    ART.displayText(g, nm, 45, 161, { size: 12, weight: 700, col: UI_STYLE.brassBright, shadow: '#0d0807' });
-    ART.uiText(g, 'CACCIATORE DI TAGLIE', 45, 176, UI_STYLE.paper, { size: 8, weight: 600 });
-  }
-  // Wordmark in slab serif: una forma distintiva riservata al titolo.
-  ART.displayText(g, 'MEZZOGIORNO', 320, 15, {
-    align: 'center', size: 31, weight: 900, col: '#f1d49a', hi: '#fff0cc', lo: '#b86835', gradient: true,
-    outline: '#24110e', outlineWidth: 2, shadow: '#17090d', shadowY: 3,
-  });
-  ART.displayText(g, 'DI FUOCO', 320, 47, {
-    align: 'center', size: 30, weight: 900, col: '#f1d49a', hi: '#fff0cc', lo: '#b86835', gradient: true,
-    outline: '#24110e', outlineWidth: 2, shadow: '#17090d', shadowY: 3,
-  });
-  ART.rect(g, 224, 82, 192, 1, 'rgba(241,212,154,0.70)');
-  ART.diamond(g, 320, 82, 3, UI_STYLE.brassBright);
-  ART.displayText(g, 'Un western di frontiera, una corsa alla volta', 320, 88, {
-    align: 'center', size: 12, weight: 500, italic: true, family: 'Georgia, "Times New Roman", serif',
-    col: '#f4dfbc', shadow: '#24110e', shadowY: 1,
-  });
+  if (typeof SCENERY !== 'undefined' && SCENERY.has('ui_bg')) drawMenuArt(g, t);
+  else drawMenuCode(g, t);
   const items = menuItems(), boxes = menuBoxes();
   for (let i = 0; i < items.length; i++) {
     const b = boxes[i], sel = menu.sel === i;
@@ -1073,11 +1106,13 @@ function drawMenu(g, t) {
     const fill = sel ? (isPrimary ? UI_STYLE.wineBright : UI_STYLE.panelLift) : UI_STYLE.panel;
     const edge = sel ? UI_STYLE.brassBright : '#675039';
     ART.rect(g, b.x + 2, b.y + 3, b.w, b.h, 'rgba(0,0,0,0.30)');
+    if (!woodButton(g, b.x, b.y, b.w, b.h, sel)) {
     ART.rect(g, b.x, b.y, b.w, b.h, UI_STYLE.ink);
     ART.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, fill);
     ART.rect(g, b.x + 1, b.y, b.w - 2, 1, edge);
     ART.rect(g, b.x + 1, b.y + b.h - 1, b.w - 2, 1, '#110c09');
     ART.rect(g, b.x, b.y + 1, sel ? 4 : 2, b.h - 2, sel ? UI_STYLE.brassBright : '#6b5034');
+    }
     if (sel) ART.diamond(g, b.x + 13, b.y + Math.floor(b.h / 2), 3, UI_STYLE.brassBright);
     if (i < 3) {
       ART.displayText(g, items[i], b.x + 25, b.y + 6, {
@@ -1088,7 +1123,7 @@ function drawMenu(g, t) {
         const doneToday = SAVE.daily && SAVE.daily.dateKey === dailyKey() && SAVE.daily.won;
         ART.uiText(g, doneToday ? T('FATTA') : dailyKey().slice(5), b.x + b.w - 26, b.y + 9, doneToday ? '#9be08a' : UI_STYLE.muted, { size: 9, weight: 600, align: 'right' });
       }
-      if (sel) ART.displayText(g, '›', b.x + b.w - 12, b.y + 5, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
+      if (sel) ART.displayText(g, '›', b.x + b.w - 16, b.y + 5, { size: 18, weight: 700, col: UI_STYLE.brassBright, align: 'right' });
     } else if (i === 4) {
       ART.displayText(g, items[i], b.x + 25, b.y + 6, {
         size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
@@ -1099,15 +1134,15 @@ function drawMenu(g, t) {
       ART.displayText(g, items[i], b.x + 25, b.y + 6, {
         size: 14, weight: sel ? 700 : 500, col: sel ? UI_STYLE.paperBright : UI_STYLE.paper,
       });
-      ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 123, b.y + 9,
+      ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 98, b.y + 9,
         G.muted ? UI_STYLE.muted : UI_STYLE.brassBright, { size: 9, weight: 600, align: 'right' });
-      const meterX = b.x + 136, meterY = b.y + 19, meterW = 66;
+      const meterX = b.x + 108, meterY = b.y + 19, meterW = 56;
       ART.rect(g, meterX, meterY, meterW, 3, '#4b3828');
       if (!G.muted) ART.rect(g, meterX, meterY, Math.round(meterW * G.volVal), 3, UI_STYLE.brassBright);
       for (let j = 1; j < 10; j++) ART.rect(g, meterX + Math.round(meterW * j / 10), meterY - 2, 1, 7, UI_STYLE.ink);
       const minusSelected = menu.hover === 'voldown';
       const plusSelected = menu.hover === 'volup';
-      const minusX = b.x + 210, plusX = b.x + 254;
+      const minusX = b.x + 172, plusX = b.x + 216;
       for (const ctl of [{ x: minusX, symbol: '−', hot: minusSelected }, { x: plusX, symbol: '+', hot: plusSelected }]) {
         ART.rect(g, ctl.x, b.y + 2, 28, 24, ctl.hot ? '#76542e' : '#1a120e');
         ART.rect(g, ctl.x, b.y + 2, 28, 1, ctl.hot ? UI_STYLE.brassBright : '#53402b');
@@ -1116,8 +1151,8 @@ function drawMenu(g, t) {
       }
     }
   }
-  ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 320, 280, UI_STYLE.paper, { align: 'center', size: 9, weight: 600, shadow: '#0d0807' });
-  ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO   ·   L: LINGUA', 320, 294, UI_STYLE.muted, { align: 'center', size: 8, weight: 600, shadow: '#0d0807' });
+  ART.uiText(g, 'SU / GIÙ: SCEGLI   ·   INVIO O CLIC: CONFERMA', 169, 338, UI_STYLE.paper, { align: 'center', size: 9, weight: 600, shadow: '#0d0807' });
+  ART.uiText(g, 'A / D: VOLUME   ·   M: AUDIO   ·   L: LINGUA', 169, 349, UI_STYLE.paper, { align: 'center', size: 8, weight: 600, shadow: '#0d0807' });
   flatPanel(g, 12, 10, 42, 18, '#786044');
   ART.uiText(g, 'V3.8', 20, 15, UI_STYLE.paper, { size: 8, weight: 600 });
 }
@@ -1474,14 +1509,16 @@ function drawPause(g) {
   ART.uiText(g, 'Il tempo si ferma qui', cx, 60, '#bca887', { align: 'center', size: 10 });
   for (let i = 0; i < PAUSE_ROWS.length; i++) {
     const row = PAUSE_ROWS[i], selected = pauseMenu.sel === i || pauseMenu.hover === row.id;
+    if (!woodButton(g, 72, row.y, 200, 25, selected)) {
     ART.rect(g, 72, row.y, 200, 25, selected ? '#3d3021' : '#211914');
     ART.rect(g, 72, row.y, selected ? 3 : 1, 25, selected ? '#e2b85f' : '#56412c');
     ART.rect(g, 72, row.y + 24, 200, 1, '#30231a');
+    }
     const label = T(row.label);
     ART.uiText(g, label, 86, row.y + 6, selected ? '#fff0cd' : '#d3c0a0', { size: 12, weight: selected ? 700 : 500 });
     if (row.id === 'shake') ART.uiText(g, shakeLabel(), 258, row.y + 6, selected ? '#ffe0a0' : '#bca887', { size: 10, weight: 600, align: 'right' });
-    else if (row.id === 'keys') ART.uiText(g, '›', 258, row.y + 2, selected ? '#e2b85f' : '#7d6d58', { size: 17, weight: 600, align: 'right' });
-    if (selected && row.id !== 'keys') ART.uiText(g, '›', 258, row.y + 2, '#e2b85f', { size: 17, weight: 600, align: 'right' });
+    else if (row.id === 'keys') ART.uiText(g, '›', 254, row.y + 2, selected ? '#e2b85f' : '#7d6d58', { size: 17, weight: 600, align: 'right' });
+    if (selected && row.id !== 'keys') ART.uiText(g, '›', 254, row.y + 2, '#e2b85f', { size: 17, weight: 600, align: 'right' });
   }
   const volSelected = pauseMenu.sel === 4 || pauseMenu.hover === 'voldown' || pauseMenu.hover === 'volume' || pauseMenu.hover === 'volup';
   const edge = volSelected ? '#e2b85f' : '#56412c';

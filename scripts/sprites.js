@@ -13,6 +13,7 @@ const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli
 // asset del rework: un riquadro per file (NPC del rifugio, arredi, props della strada, proiettili, effetti)
 const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte prop_tavolino prop_bacheca prop_bancone prop_tappeto prop_carro prop_staccionata prop_veranda proj_player proj_enemy proj_pellet proj_boss_bomb fx_dust_puff'.split(' ')
   // oggetti, forzieri, arredi, facciata e trofei (scripts/cutouts.py)
+  .concat('icon_cuore icon_grilletto icon_ricarica icon_stivali icon_schivata icon_calibro icon_perforante icon_mira icon_sangue icon_frenesia icon_riflesso icon_fortuna icon_rimbalzo icon_ultimo icon_tuffo icon_fuoco icon_lazo icon_dinamite icon_carta icon_goccia icon_moneta ui_bg ui_logo ui_panel ui_button ui_button_sel ui_ribbon'.split(' '))
   .concat('item_dinamite item_molotov item_rotolante item_cuore item_munizioni forziere_legno forziere_legno_aperto forziere_oro forziere_oro_aperto forziere_boss forziere_boss_aperto prop_sedia prop_sgabello prop_bottiglia prop_abbeveratoio prop_fieno prop_bancone_v prop_tavolo_giu prop_tavolo_taglio prop_carro_giu fac_finestra fac_lanterna fac_manifesto hub_rastrelliera trofeo_sombrero trofeo_corna trofeo_libro trofeo_ascia trofeo_piuma'.split(' '));
 // pavimenti (scripts/floors.py): il file intero; floor_sassi e' una striscia di sassi
 // muri e anta della porta (scripts/walls.py): anche questi a file intero

@@ -448,28 +448,28 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/eroe_roll_davanti.png",
   "rects": [
    [
-    0,
-    27,
-    93,
-    101
+    2,
+    4,
+    124,
+    121
    ],
    [
-    103,
-    34,
-    84,
-    94
+    138,
+    32,
+    105,
+    93
    ],
    [
-    197,
-    27,
-    77,
-    101
+    255,
+    2,
+    108,
+    123
    ],
    [
-    284,
-    0,
-    89,
-    128
+    375,
+    9,
+    99,
+    116
    ]
   ]
  },
@@ -477,28 +477,28 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/eroe_roll_dietro.png",
   "rects": [
    [
-    0,
-    16,
-    79,
-    118
+    2,
+    2,
+    128,
+    121
    ],
    [
-    89,
-    50,
-    84,
-    84
+    142,
+    27,
+    103,
+    96
    ],
    [
-    183,
-    35,
-    80,
-    99
+    257,
+    2,
+    101,
+    121
    ],
    [
-    273,
-    0,
-    80,
-    134
+    370,
+    9,
+    103,
+    114
    ]
   ]
  },
@@ -506,28 +506,28 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/eroe_roll_lato.png",
   "rects": [
    [
-    0,
-    13,
-    127,
-    115
+    2,
+    2,
+    124,
+    123
    ],
    [
-    137,
+    138,
     17,
-    115,
-    111
+    126,
+    108
    ],
    [
-    262,
-    29,
-    121,
-    99
+    276,
+    6,
+    108,
+    119
    ],
    [
-    393,
-    0,
-    89,
-    128
+    396,
+    10,
+    108,
+    115
    ]
   ]
  },
@@ -736,6 +736,237 @@ var SPRITE_MANIFEST = {
     2,
     198,
     91
+   ]
+  ]
+ },
+ "icon_calibro": {
+  "file": "assets/sprites/icon_calibro.png",
+  "rects": [
+   [
+    2,
+    2,
+    45,
+    126
+   ]
+  ]
+ },
+ "icon_carta": {
+  "file": "assets/sprites/icon_carta.png",
+  "rects": [
+   [
+    2,
+    2,
+    91,
+    126
+   ]
+  ]
+ },
+ "icon_cuore": {
+  "file": "assets/sprites/icon_cuore.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    115
+   ]
+  ]
+ },
+ "icon_dinamite": {
+  "file": "assets/sprites/icon_dinamite.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    123
+   ]
+  ]
+ },
+ "icon_fortuna": {
+  "file": "assets/sprites/icon_fortuna.png",
+  "rects": [
+   [
+    2,
+    2,
+    123,
+    126
+   ]
+  ]
+ },
+ "icon_frenesia": {
+  "file": "assets/sprites/icon_frenesia.png",
+  "rects": [
+   [
+    2,
+    2,
+    99,
+    126
+   ]
+  ]
+ },
+ "icon_fuoco": {
+  "file": "assets/sprites/icon_fuoco.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    67
+   ]
+  ]
+ },
+ "icon_goccia": {
+  "file": "assets/sprites/icon_goccia.png",
+  "rects": [
+   [
+    2,
+    2,
+    63,
+    126
+   ]
+  ]
+ },
+ "icon_grilletto": {
+  "file": "assets/sprites/icon_grilletto.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    125
+   ]
+  ]
+ },
+ "icon_lazo": {
+  "file": "assets/sprites/icon_lazo.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    115
+   ]
+  ]
+ },
+ "icon_mira": {
+  "file": "assets/sprites/icon_mira.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    126
+   ]
+  ]
+ },
+ "icon_moneta": {
+  "file": "assets/sprites/icon_moneta.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    123
+   ]
+  ]
+ },
+ "icon_perforante": {
+  "file": "assets/sprites/icon_perforante.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    116
+   ]
+  ]
+ },
+ "icon_ricarica": {
+  "file": "assets/sprites/icon_ricarica.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    126
+   ]
+  ]
+ },
+ "icon_riflesso": {
+  "file": "assets/sprites/icon_riflesso.png",
+  "rects": [
+   [
+    2,
+    2,
+    102,
+    126
+   ]
+  ]
+ },
+ "icon_rimbalzo": {
+  "file": "assets/sprites/icon_rimbalzo.png",
+  "rects": [
+   [
+    4,
+    2,
+    124,
+    123
+   ]
+  ]
+ },
+ "icon_sangue": {
+  "file": "assets/sprites/icon_sangue.png",
+  "rects": [
+   [
+    2,
+    2,
+    72,
+    126
+   ]
+  ]
+ },
+ "icon_schivata": {
+  "file": "assets/sprites/icon_schivata.png",
+  "rects": [
+   [
+    2,
+    2,
+    113,
+    126
+   ]
+  ]
+ },
+ "icon_stivali": {
+  "file": "assets/sprites/icon_stivali.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    122
+   ]
+  ]
+ },
+ "icon_tuffo": {
+  "file": "assets/sprites/icon_tuffo.png",
+  "rects": [
+   [
+    2,
+    2,
+    126,
+    100
+   ]
+  ]
+ },
+ "icon_ultimo": {
+  "file": "assets/sprites/icon_ultimo.png",
+  "rects": [
+   [
+    2,
+    2,
+    123,
+    126
    ]
   ]
  },
@@ -1592,6 +1823,72 @@ var SPRITE_MANIFEST = {
     2,
     39,
     27
+   ]
+  ]
+ },
+ "ui_bg": {
+  "file": "assets/sprites/ui_bg.png",
+  "rects": [
+   [
+    0,
+    0,
+    1920,
+    1080
+   ]
+  ]
+ },
+ "ui_button": {
+  "file": "assets/sprites/ui_button.png",
+  "rects": [
+   [
+    2,
+    2,
+    600,
+    208
+   ]
+  ]
+ },
+ "ui_button_sel": {
+  "file": "assets/sprites/ui_button_sel.png",
+  "rects": [
+   [
+    2,
+    2,
+    600,
+    215
+   ]
+  ]
+ },
+ "ui_logo": {
+  "file": "assets/sprites/ui_logo.png",
+  "rects": [
+   [
+    2,
+    2,
+    900,
+    534
+   ]
+  ]
+ },
+ "ui_panel": {
+  "file": "assets/sprites/ui_panel.png",
+  "rects": [
+   [
+    2,
+    2,
+    360,
+    341
+   ]
+  ]
+ },
+ "ui_ribbon": {
+  "file": "assets/sprites/ui_ribbon.png",
+  "rects": [
+   [
+    2,
+    2,
+    600,
+    151
    ]
   ]
  },
