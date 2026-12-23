@@ -256,6 +256,7 @@ test('interfaccia: menu, pausa, tasti, bottega e bottino si disegnano', function
   const g = loadGame();
   g.run(HELPERS);
   // carica ui.js e chiama le schermate nuove con un contesto grafico finto
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'icons.js'), 'utf8'), g.ctx, { filename: 'icons.js' });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
   g.run('var __g = (function () { const cache = {}; const fn = function () { return __g; }; return new Proxy(fn, { get: function (t, k) { if (k === Symbol.toPrimitive) return function () { return 0; }; if (!(k in cache)) cache[k] = __g; return cache[k]; }, apply: function () { return __g; } }); })();');
   g.run('toMenu(); drawMenu(__g, 1); G.state = "help"; drawHelp(__g, 1);');
@@ -268,6 +269,7 @@ test('interfaccia: menu, pausa, tasti, bottega e bottino si disegnano', function
 test('bacheca trofei: i quattro boss e il segreto', function () {
   const g = loadGame();
   g.run(HELPERS);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'icons.js'), 'utf8'), g.ctx, { filename: 'icons.js' });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
   g.run('SAVE.bossKills = ["jefe", "toro", "reverendo", "verdugo"];');
   const lines = g.run('trophyLines()');
@@ -295,6 +297,7 @@ test('boss segreto: nei piani 2 e 3, non nel quarto', function () {
 test('pausa: lo scuotimento cicla col click e con Invio', function () {
   const g = loadGame();
   g.run(HELPERS);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'icons.js'), 'utf8'), g.ctx, { filename: 'icons.js' });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
   g.run('toMenu(); startRun(); pauseGame();');
   assert.strictEqual(g.run('G.state'), 'paused');

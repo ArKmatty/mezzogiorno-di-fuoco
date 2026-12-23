@@ -91,7 +91,7 @@ function pokerCards() {
   for (let i = prizes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = prizes[i]; prizes[i] = prizes[j]; prizes[j] = t; }
   return prizes.map(function (prize) {
     return {
-      type: 'event', title: 'Carta coperta', name: '???', desc: 'Costa ' + POKER_COST + ' crediti', col: '#9e2b2c',
+      type: 'event', icon: 'carta', title: 'Carta coperta', name: '???', desc: 'Costa ' + POKER_COST + ' crediti', col: '#9e2b2c',
       apply: function () {
         if (SAVE.credits < POKER_COST) { Sfx.play('empty'); return eventToast('NIENTE SOLDI', 'Il mazziere scuote la testa', '#c9b48a'); }
         SAVE.credits -= POKER_COST; saveGame();
@@ -108,9 +108,9 @@ function pokerCards() {
 
 function pactCards() {
   const p = G.player;
-  const card = function (name, desc, col, can, pay) {
+  const card = function (icon, name, desc, col, can, pay) {
     return {
-      type: 'event', title: 'Patto', name: name, desc: desc, col: col,
+      type: 'event', icon: icon, title: 'Patto', name: name, desc: desc, col: col,
       apply: function () {
         if (!can()) { Sfx.play('empty'); return eventToast('NON PUOI PAGARE', 'Il forestiero sorride', '#c9b48a'); }
         G.room.ev.done = true;
@@ -121,13 +121,13 @@ function pactCards() {
   };
   const twoUps = function () { const ids = pickUpgrades(2); let t = null; ids.forEach(function (id) { t = applyUpgrade(id); }); return t; };
   return [
-    card('Un cuore per due doni', '-1 vita massima, 2 potenziamenti', '#e04a3c',
+    card('cuore', 'Un cuore per due doni', '-1 vita massima, 2 potenziamenti', '#e04a3c',
       function () { return p.maxHp > 2; },
       function () { p.maxHp -= 1; p.hp = Math.min(p.hp, p.maxHp); return twoUps() || eventToast('FATTO', 'Il patto è siglato'); }),
-    card('Sangue per piombo', '-2 vite adesso, 1 potenziamento', '#e0a040',
+    card('goccia', 'Sangue per piombo', '-2 vite adesso, 1 potenziamento', '#e0a040',
       function () { return p.hp > 2; },
       function () { p.hp -= 2; G.hurtFlash = 0.4; const id = pickUpgrades(1)[0]; return id ? applyUpgrade(id) : eventToast('FATTO', 'Il patto è siglato'); }),
-    card('Oro per un cuore', '-40 crediti, +1 vita massima', '#ffd24a',
+    card('moneta', 'Oro per un cuore', '-40 crediti, +1 vita massima', '#ffd24a',
       function () { return SAVE.credits >= 40; },
       function () { SAVE.credits -= 40; saveGame(); return applyUpgrade('cuore'); }),
   ];

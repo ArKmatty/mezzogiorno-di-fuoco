@@ -323,7 +323,7 @@ function drawToast(g, t) {
     g.save(); g.translate(ix - 13, iy - 5); g.scale(2, 2);
     ART.icons.weapon(g, ts.icon, 0, 0, true);
     g.restore();
-  } else {
+  } else if (!drawUpIcon(g, ts.icon, ix, iy, 2)) {
     ART.diamond(g, ix, iy, 10, '#0d0706');
     ART.diamond(g, ix, iy, 8, ts.col || '#ffd24a');
     ART.diamond(g, ix, iy - 1, 4, '#fff3c4');
@@ -1174,7 +1174,7 @@ function drawHelp(g, t) {
 
 // ---------------- bottino a scelta: tre carte ----------------
 function lootCardRects() {
-  const w = 168, h = 200, gap = 14, x0 = Math.round((W - (w * 3 + gap * 2)) / 2), y = 72;
+  const w = 168, h = 204, gap = 14, x0 = Math.round((W - (w * 3 + gap * 2)) / 2), y = 72;
   const out = [];
   for (let i = 0; i < 3; i++) out.push({ x: x0 + i * (w + gap), y: y, w: w, h: h, id: i });
   return out;
@@ -1266,17 +1266,19 @@ function drawLoot(g, t) {
     ART.uiText(g, String(i + 1), x + 14, y + 7, '#2a120c', { align: 'center', size: 10, weight: 700 });
     const kind = sentence(c.title || (c.type === 'weapon' ? 'Arma secondaria' : 'Potenziamento'));
     ART.uiText(g, kind, x + 26, y + 7, '#ffe9c0', { size: 10, weight: 600 });
-    // medaglione con l'icona
-    const iy = y + 46;
-    ART.ell(g, ix, iy, 20, 20, '#0d0706');
-    ART.ell(g, ix, iy, 18.5, 18.5, '#c9913c');
-    ART.ell(g, ix, iy, 16.5, 16.5, '#2a1712');
-    ART.ell(g, ix, iy - 1, 13.5, 12.5, '#3a2218');
+    // medaglione con l'icona, con l'alone del colore del potenziamento
+    const iy = y + 53;
+    ART.ell(g, ix, iy, 29, 29, '#0d0706');
+    ART.ell(g, ix, iy, 27.5, 27.5, '#c9913c');
+    ART.ell(g, ix, iy, 25, 25, '#2a1712');
+    g.save(); g.globalAlpha = sel ? 0.34 : 0.2;
+    ART.ell(g, ix, iy, 21, 21, c.col || '#ffd24a');
+    g.restore();
     if (c.type === 'weapon') {
-      g.save(); g.translate(ix - 16, iy - 6); g.scale(2.5, 2.5);
+      g.save(); g.translate(ix - 22, iy - 8); g.scale(3.5, 3.5);
       ART.icons.weapon(g, c.id, 0, 0, true);
       g.restore();
-    } else {
+    } else if (!drawUpIcon(g, c.icon || c.id, ix, iy, 3)) {
       ART.diamond(g, ix, iy, 11, '#0d0706');
       ART.diamond(g, ix, iy, 9, c.col || '#ffd24a');
       ART.diamond(g, ix, iy - 1, 5, '#fff3c4');
@@ -1299,7 +1301,7 @@ function drawLoot(g, t) {
     const nlines = uiWrap(sentence(c.name), w - 16, 13, 700);
     const shownNames = nlines.slice(0, 2);
     if (nlines.length > 2) shownNames[1] = uiTruncate(shownNames[1] + ' ' + nlines.slice(2).join(' '), w - 16, 13, 700);
-    const nameY = y + 69;
+    const nameY = y + 87;
     for (let k = 0; k < shownNames.length; k++) {
       ART.uiText(g, shownNames[k], ix, nameY + k * 16, '#6d1a1c', { align: 'center', size: 13, weight: 700 });
     }
@@ -1345,7 +1347,7 @@ function drawLoot(g, t) {
       curY = divY + 7;
     }
     // descrizione
-    const maxDl = hasSyn ? 4 : (c.type === 'weapon' ? (statRows > 1 ? 3 : 4) : 6);
+    const maxDl = hasSyn ? 3 : (c.type === 'weapon' ? (statRows > 1 ? 2 : 3) : 5);
     let dl = uiWrap(sentence(c.desc), w - 18, 10, 500);
     if (dl.length > maxDl) {
       const rest = dl.slice(maxDl - 1).join(' ');
