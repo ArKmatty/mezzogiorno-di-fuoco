@@ -35,9 +35,9 @@ function loadGame(storage) {
     },
   };
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
-  const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { warn: function () {} } }));
+  const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { info: function () {}, warn: function () {}, error: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat'].forEach(function (n) {
+  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'state', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });

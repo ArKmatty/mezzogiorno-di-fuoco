@@ -13,6 +13,24 @@ const Sfx = (function () {
   let mTone = null, mDelay = null, mWet = null;
   let noiseBuf = null;
   let ready = false, muted = false, volume = 0.7;
+  let audioUnavailable = false; // Track if WebAudio is unavailable
+
+  // Fallback no-op functions for when WebAudio is unavailable
+  const noop = function () {};
+  const fallbackSfx = {
+    init: noop,
+    play: noop,
+    playShot: noop,
+    setWind: noop,
+    setMusicMood: noop,
+    toggleMute: function () { return false; },
+    setVolume: function () { return { volume: 1, muted: false }; },
+    changeVolume: function () { return { volume: 1, muted: false }; },
+    isMuted: function () { return false; },
+    getVolume: function () { return 1; },
+    isReady: function () { return false; },
+    audioInfo: function () { return { ready: false, state: 'unavailable', music: false, samples: 0, bank: 0 }; }
+  };
   let windGain = null, windLevel = 0.05, windLfo = null;
   let musicTimer = null, nextStep = 0, stepIdx = 0, mood = 'explore';
   const pluckCache = {};
@@ -46,53 +64,84 @@ const Sfx = (function () {
   // ---------------- init (al primo gesto utente) ----------------
   function init() {
     if (ctx) {
-      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      if (ctx.state === 'suspended') {
+        try { ctx.resume(); } catch (e) {
+          ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
+        }
+      }
       return;
     }
+    if (audioUnavailable) return; // Already determined unavailable
+
     const Ctor = AC();
-    if (!Ctor) return;
-    try { ctx = new Ctor(); } catch (e) { ctx = null; return; }
+    if (!Ctor) {
+      audioUnavailable = true;
+      ErrorHandler.log(new Error('WebAudio API not supported'), { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.MEDIUM });
+      return;
+    }
+    try { ctx = new Ctor(); } catch (e) {
+      audioUnavailable = true;
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.MEDIUM, extra: { operation: 'AudioContext constructor' } });
+      return;
+    }
 
-    // compressore gentile: tiene insieme il mix senza pompare
-    comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -12; comp.knee.value = 16;
-    comp.ratio.value = 4.5; comp.attack.value = 0.004; comp.release.value = 0.16;
-    master = ctx.createGain();
-    master.gain.value = muted ? 0 : volume;
-    comp.connect(master); master.connect(ctx.destination);
+    try {
+      // compressore gentile: tiene insieme il mix senza pompare
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.knee.value = 16;
+      comp.ratio.value = 4.5; comp.attack.value = 0.004; comp.release.value = 0.16;
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : volume;
+      comp.connect(master); master.connect(ctx.destination);
 
-    // bus effetti e bus dedicato agli spari: i colpi devono restare davanti alla musica
-    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.68; sfxBus.connect(comp);
-    shotBus = ctx.createGain(); shotBus.gain.value = 0.8; shotBus.connect(comp);
+      // bus effetti e bus dedicato agli spari: i colpi devono restare davanti alla musica
+      sfxBus = ctx.createGain(); sfxBus.gain.value = 0.68; sfxBus.connect(comp);
+      shotBus = ctx.createGain(); shotBus.gain.value = 0.8; shotBus.connect(comp);
 
-    // bus musica: twang con slapback + percussioni separate
-    musicBus = ctx.createGain(); musicBus.gain.value = 0.34;
-    mTone = ctx.createBiquadFilter(); mTone.type = 'lowpass'; mTone.frequency.value = 2600; mTone.Q.value = 0.5;
-    mDelay = ctx.createDelay(0.6); mDelay.delayTime.value = 0.18;
-    const mFb = ctx.createGain(); mFb.gain.value = 0.16;
-    mWet = ctx.createGain(); mWet.gain.value = 0.22;
-    musicBus.connect(mTone);
-    mTone.connect(comp);
-    mTone.connect(mDelay);
-    mDelay.connect(mFb); mFb.connect(mDelay);
-    mDelay.connect(mWet); mWet.connect(comp);
-    percBus = ctx.createGain(); percBus.gain.value = 0.32; percBus.connect(comp);
-    applyMoodMix(true);
+      // bus musica: twang con slapback + percussioni separate
+      musicBus = ctx.createGain(); musicBus.gain.value = 0.34;
+      mTone = ctx.createBiquadFilter(); mTone.type = 'lowpass'; mTone.frequency.value = 2600; mTone.Q.value = 0.5;
+      mDelay = ctx.createDelay(0.6); mDelay.delayTime.value = 0.18;
+      const mFb = ctx.createGain(); mFb.gain.value = 0.16;
+      mWet = ctx.createGain(); mWet.gain.value = 0.22;
+      musicBus.connect(mTone);
+      mTone.connect(comp);
+      mTone.connect(mDelay);
+      mDelay.connect(mFb); mFb.connect(mDelay);
+      mDelay.connect(mWet); mWet.connect(comp);
+      percBus = ctx.createGain(); percBus.gain.value = 0.32; percBus.connect(comp);
+      applyMoodMix(true);
 
-    // rumore bianco (1s)
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // rumore bianco (1s)
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
-    // il bank di spari viene pre-riscaldato a poco a poco; il revolver è subito pronto
-    prewarmShots();
+      // il bank di spari viene pre-riscaldato a poco a poco; il revolver è subito pronto
+      prewarmShots();
 
-    startWind();
-    startMusic();
-    ready = true;
+      startWind();
+      startMusic();
+      ready = true;
+    } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.HIGH, extra: { operation: 'audio graph setup' } });
+      // Clean up on failure
+      ctx = null; comp = null; master = null; sfxBus = null; shotBus = null; musicBus = null; percBus = null;
+      mTone = null; mDelay = null; mWet = null; noiseBuf = null;
+      audioUnavailable = true;
+    }
   }
 
-  function now() { return ctx.currentTime; }
+  function now() { return ctx ? ctx.currentTime : 0; }
+
+  // Safe wrapper for audio operations that require a context
+  function audioSafe(fn, fallbackResult) {
+    if (!ctx || audioUnavailable) return fallbackResult;
+    try { return fn(); } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'audio operation' } });
+      return fallbackResult;
+    }
+  }
 
   // ---------------- spari: sintesi western pixel-art ----------------
 // PRNG deterministico: ogni variante è riproducibile e leggera da generare.
@@ -683,7 +732,9 @@ const Sfx = (function () {
 
   function setWind(level) {
     windLevel = level;
-    if (windGain && ctx) windGain.gain.setTargetAtTime(level, now(), 0.5);
+    if (windGain && ctx) { try { windGain.gain.setTargetAtTime(level, now(), 0.5); } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'setWind' } });
+    } }
   }
 
   // ---------------- musica: western da film, in stile pixel ----------------
@@ -1395,30 +1446,49 @@ const Sfx = (function () {
   // Tutto ciò che è uno sparo passa dal bank pre-renderizzato e abbassa la musica per un istante.
   function play(name) {
     if (!ready || !ctx || muted) return;
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
-    if (isShotName(name)) { duckMusicForShot(); playShotVoice(name); return; }
-    const fn = SOUNDS[name];
-    if (fn) fn();
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
+    } }
+    try {
+      if (isShotName(name)) { duckMusicForShot(); playShotVoice(name); return; }
+      const fn = SOUNDS[name];
+      if (fn) fn();
+    } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'play', sound: name } });
+    }
   }
 
   function duckMusicForShot() {
     if (!ctx || !musicBus) return;
-    const t = now(), base = moodCfg().music, gain = musicBus.gain;
-    gain.cancelScheduledValues(t);
-    gain.setTargetAtTime(base * 0.58, t, 0.006);
-    gain.setTargetAtTime(base, t + 0.08, 0.055);
+    try {
+      const t = now(), base = moodCfg().music, gain = musicBus.gain;
+      gain.cancelScheduledValues(t);
+      gain.setTargetAtTime(base * 0.58, t, 0.006);
+      gain.setTargetAtTime(base, t + 0.08, 0.055);
+    } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'duckMusicForShot' } });
+    }
   }
   function playShot(name) {
     if (!ready || !ctx || muted) return;
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
-    duckMusicForShot();
-    if (isShotName(name)) { playShotVoice(name); return; }
-    const fn = SOUNDS[name];
-    if (fn) fn();
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
+    } }
+    try {
+      duckMusicForShot();
+      if (isShotName(name)) { playShotVoice(name); return; }
+      const fn = SOUNDS[name];
+      if (fn) fn();
+    } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'playShot', sound: name } });
+    }
   }
 
   function applyGain() {
-    if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : volume, now(), 0.02);
+    if (!master || !ctx) return;
+    try { master.gain.setTargetAtTime(muted ? 0 : volume, now(), 0.02); } catch (e) {
+      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'applyGain' } });
+    }
   }
   function toggleMute() {
     muted = !muted;

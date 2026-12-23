@@ -195,14 +195,18 @@ function loadSave() {
     }
   } catch (e) {
     // salvataggio illeggibile: si riparte da zero, ma l'originale non va perso
-    console.warn('Salvataggio illeggibile, copia in ' + SAVE_KEY + '_corrotto', e);
+    ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.STORAGE, severity: ErrorHandler.SEVERITY.HIGH, extra: { key: SAVE_KEY, operation: 'loadSave' } });
     try { if (raw) window.localStorage.setItem(SAVE_KEY + '_corrotto', raw); } catch (e2) {}
   }
   return freshSave();
 }
 let SAVE = loadSave();
 if (typeof I18N !== 'undefined') I18N.setLang(SAVE.lang);
-function saveGame() { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+function saveGame() {
+  try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {
+    ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.STORAGE, severity: ErrorHandler.SEVERITY.HIGH, extra: { key: SAVE_KEY, operation: 'saveGame' } });
+  }
+}
 function keyDown(action) {
   const m = SAVE.keys || KEY_DEFAULTS;
   if (m[action] && keys[m[action]]) return true;
@@ -454,6 +458,7 @@ function baseState() {
 function toMenu() {
   restoreGlobalRandom();
   G = baseState();
+  if (window.State) State.initState(G);
   menu.sel = 0; menu.t = 0;
   mouse.down = false; wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0;
   Sfx.setMusicMood('explore');
@@ -462,6 +467,7 @@ function toMenu() {
 function toHub() {
   restoreGlobalRandom();
   G = baseState();
+  if (window.State) State.initState(G);
   G.state = 'hub';
   hub.mode = 'main'; hub.sel = 0; hub.sel2 = 0; hub.t = 0; hub.msg = ''; hub.msgT = 0; hub.lines = null; hub.line = 0; hub.npc = null; hub.tick = (hub.tick || 0) + 1;
   hub.px = 320; hub.py = 264; hub.vx = 0; hub.vy = 0; hub.walk = 0; hub.moving = false; hub.aim = -Math.PI / 2; hub.near = -1;
@@ -639,6 +645,7 @@ function startRun(opts) {
   opts = opts || {};
   restoreGlobalRandom();
   G = baseState();
+  if (window.State) State.initState(G);
   if (opts.daily) {
     const ds = dailySeed();
     G.daily = { dateKey: ds.key, seed: ds.seed };
@@ -659,7 +666,12 @@ function startRun(opts) {
 function warp(floor, node, opts) {
   opts = opts || {};
   const keepPlayer = opts.keepPlayer && G && G.player ? G.player : null;
-  if (!G || G.state === 'menu' || !G.player) G = baseState();
+  if (!G || G.state === 'menu' || !G.player) {
+    G = baseState();
+    if (window.State) State.initState(G);
+  } else {
+    if (window.State) State.initState(G);
+  }
   if (!G.floorOrder || !G.runMod) setupRun();
   G.mapOpen = false;
   G.state = 'playing'; G.player = keepPlayer || G.player || makePlayer();

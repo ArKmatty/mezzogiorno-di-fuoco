@@ -33,7 +33,9 @@
   };
   const IMG = {};
   ART.SPRITE_IMG = IMG;
-  Object.keys(PNG).forEach((n) => { const i = new Image(); i.src = 'data:image/png;base64,' + PNG[n]; IMG[n] = i; });
+  Object.keys(PNG).forEach((n) => { const i = new Image(); i.src = 'data:image/png;base64,' + PNG[n]; IMG[n] = i;
+    i.onerror = function () { ErrorHandler.log(new Error('Immagine sprite non caricata: ' + n), { category: ErrorHandler.CATEGORY.RENDER, severity: ErrorHandler.SEVERITY.LOW, extra: { sprite: n } }); };
+  });
   const PX = 2; // pixel del canvas per ogni pixel del corpo (ingrandimento intero: niente sfocature)
   const FEET = 8;
 
