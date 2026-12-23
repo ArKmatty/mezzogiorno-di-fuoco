@@ -1735,7 +1735,7 @@ function drawShop(g, t) {
   flatPanel(g, x, y, w, h, '#b58645');
   uiHeading(g, T('Bottega del viaggio'), 320, 30, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
   ART.uiText(g, T('Spendi i crediti tra un piano e l\'altro'), 320, 54, '#f2dcae', { align: 'center', size: 10, weight: 600 });
-  ART.uiText(g, T('CREDITI') + ': ' + SAVE.credits, 584, 34, '#ffd76a', { align: 'right', size: 12, weight: 700, shadow: '#140c09' });
+  ART.uiText(g, T('CREDITI') + ': ' + SAVE.credits, 320, 296, '#ffd76a', { align: 'center', size: 12, weight: 700, shadow: '#140c09' });
   const rects = shopRects();
   for (let i = 0; i < S.items.length; i++) {
     const it = S.items[i], r = rects[i], sel = S.sel === r.id;

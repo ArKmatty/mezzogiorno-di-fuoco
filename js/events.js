@@ -119,7 +119,7 @@ function pactCards() {
       },
     };
   };
-  const twoUps = function () { const ids = pickUpgrades(2); let t = null; ids.forEach(function (id) { t = applyUpgrade(id); }); return t; };
+  const twoUps = function () { const ids = pickUpgrades(3).filter(function (id) { return id !== 'cuore'; }).slice(0, 2); let t = null; ids.forEach(function (id) { t = applyUpgrade(id); }); return t; };
   return [
     card('cuore', 'Un cuore per due doni', '-1 vita massima, 2 potenziamenti', '#e04a3c',
       function () { return p.maxHp > 2; },
