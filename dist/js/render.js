@@ -353,7 +353,7 @@ function drawTelegraphs(g, t) {
 function drawAim(g, t) {
   const p = G.player; if (!p || p.dead) return;
   const ax = Math.cos(p.aim), ay = Math.sin(p.aim);
-  const sx = p.x + ax * 12, sy = p.y - 10 + ay * 12;
+  const sx = p.x + ax * 12, sy = p.y - 17.8 + ay * 12;
   const targetLen = Math.max(0, (mouse.x + view.x - sx) * ax + (mouse.y + view.y - sy) * ay);
   const len = rayEnd(sx, sy, p.aim, targetLen, 1.5);
   const col = p.active === 'secondary' ? '#ffd24a' : '#fff2c8';
