@@ -12,7 +12,7 @@
     cane: { rows: 60, px: 1.5 }, lupo: { rows: 54, px: 1.5 }, cavaliere: { rows: 123, px: 1.5 },
     // armi facoltative: width = larghezza finale in pixel
     arma_doppietta: { width: 69 }, arma_longcolt: { width: 50 }, arma_winchester: { width: 69 },
-    arma_gemelli: { width: 42 }, arma_cannotto: { width: 50 },
+    arma_gemelli: { width: 42 }, arma_cannotto: { width: 50 }, arma_machete: { width: 56 },
   };
   const FEET = 8;
   const views = {}; // id -> [canvas ridotti alla grandezza vera]
@@ -97,7 +97,7 @@
   const WEAPON = { melee: 'blade', dinamitardo: 'bomb', piromane: 'bottle', verdugo: 'blade', cecchino: 'rifle', tiratore: 'rifle' };
   function hold(g, s, P, id, tc, hx, hy) {
     const kind = WEAPON[id] || 'revolver';
-    const name = kind === 'rifle' ? 'carabina' : kind === 'revolver' ? 'revolver' : null;
+    const name = kind === 'rifle' ? 'carabina' : kind === 'revolver' ? 'revolver' : kind === 'blade' ? 'arma_machete' : null;
     const img = name && ART.SPRITE_IMG[name];
     g.save();
     g.translate(hx, hy);
@@ -106,7 +106,9 @@
       g.rotate(s.aim);
       if (Math.cos(s.aim) < 0) g.scale(1, -1);
       const long = name === 'carabina';
-      g.drawImage(tc ? tint(img, tc) : img, -(s.recoil || 0) - w * (long ? 0.34 : 0.16), -h * (long ? 0.55 : 0.68), w, h);
+      // punto dell'impugnatura, in frazioni dell'immagine
+      const gx = name === 'arma_machete' ? 0.14 : long ? 0.34 : 0.16, gy = name === 'arma_machete' ? 0.5 : long ? 0.55 : 0.68;
+      g.drawImage(tc ? tint(img, tc) : img, -(s.recoil || 0) - w * gx, -h * gy, w, h);
     } else {
       // i disegni a codice hanno pixel piu' grossi: ridotti per stare in proporzione
       g.scale(0.65, 0.65);
@@ -127,7 +129,9 @@
     const hand = () => {
       if (id === 'scudiero') { if (s.arm) { g.save(); g.scale(0.7, 0.7); ART.drawShield(g, s); g.restore(); } return; }
       const half = (views[id][view].width * px) / k / 2;
-      hold(g, s, P, id, tc, view === 1 ? dir * 3 : dir * half * 0.7, FEET - (17 * px) / k);
+      // il machete si impugna nella mano avanti
+      const side = WEAPON[id] === 'blade' && ART.SPRITE_IMG.arma_machete ? 8 : 3;
+      hold(g, s, P, id, tc, view === 1 ? dir * side : dir * half * 0.7, FEET - ((WEAPON[id] === 'blade' ? 21 : 17) * px) / k);
     };
     if (view === 2) hand();
     const frame = view === 1 ? animFrame(id, s) : null;

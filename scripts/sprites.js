@@ -9,7 +9,7 @@ const zlib = require('zlib');
 const root = path.join(__dirname, '..');
 const dir = path.join(root, 'assets', 'sprites');
 const THREE = 'melee cecchino scudiero piromane dinamitardo bandolero tiratore jefe toro reverendo verdugo cuervo cane lupo'.split(' ');
-const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli arma_cannotto'.split(' ');
+const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli arma_cannotto arma_machete'.split(' ');
 // asset del rework: un riquadro per file (NPC del rifugio, arredi, props della strada, proiettili, effetti)
 const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte prop_tavolino prop_bacheca prop_bancone prop_tappeto prop_carro prop_staccionata prop_veranda proj_player proj_enemy proj_pellet proj_boss_bomb fx_dust_puff'.split(' ');
 // animazioni facoltative: <id>_<nome>.png, dove <id> e' un nemico o un boss
