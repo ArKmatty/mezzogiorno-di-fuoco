@@ -718,11 +718,8 @@ function drawHub(g, t) {
       const p = HUB_POSTS[i];
       const label = sentence(p.label), lw = uiMeasure(label, 9, 600);
       const bx = clamp(Math.round(p.pmx - lw / 2 - 7), 8, W - 8 - lw - 14), by = p.pmy + 1;
-      ART.rect(g, bx + 1, by + 1, lw + 14, 14, 'rgba(0,0,0,0.28)');
-      ART.rect(g, bx, by, lw + 14, 14, 'rgba(18,13,10,0.8)');
-      ART.rect(g, bx, by, lw + 14, 1, 'rgba(107,80,54,0.8)');
-      ART.rect(g, bx, by, 2, 14, '#7a5c38');
-      ART.uiText(g, label, bx + 8, by + 3, '#d9c6a2', { size: 9, weight: 600 });
+      woodTag(g, bx, by, lw + 14, 14);
+      ART.uiText(g, label, bx + 7, by + 3, '#f0d9a8', { size: 9, weight: 600 });
     }
   }
   // card in alto: nome del rifugio, crediti e progressi
@@ -762,10 +759,7 @@ function drawHub(g, t) {
     const k = clamp(Math.min(hub.msgT / 0.3, 1), 0, 1);
     const label = sentence(hub.msg), tw = uiMeasure(label, 10, 600), w = tw + 20, x = Math.round(320 - w / 2), y = 304;
     g.save(); g.globalAlpha = k;
-    ART.rect(g, x + 2, y + 2, w, 17, 'rgba(0,0,0,0.35)');
-    ART.rect(g, x, y, w, 17, 'rgba(20,15,12,0.96)');
-    ART.rect(g, x, y, w, 1, '#6b5036'); ART.rect(g, x, y + 16, w, 1, '#30231a');
-    ART.rect(g, x, y, 2, 17, '#ffd24a');
+    woodTag(g, x, y, w, 17);
     ART.uiText(g, label, 320, y + 5, '#ffe9c0', { align: 'center', size: 10, weight: 600 });
     g.restore();
   }
@@ -1421,7 +1415,7 @@ function drawPause(g) {
     ART.rect(g, 72, row.y, selected ? 3 : 1, 25, selected ? '#e2b85f' : '#56412c');
     ART.rect(g, 72, row.y + 24, 200, 1, '#30231a');
     const label = T(row.label);
-    ART.uiText(g, label, 86, row.y + 6, selected ? '#fff0cd' : '#d3c0a0', { size: 12, weight: selected ? 700 : 500 });
+    ART.uiText(g, label, 86, row.y + 6, selected ? '#fff0cd' : '#d3c0a0', { size: uiMeasure(label, 12, 700) > 168 ? 10 : 12, weight: selected ? 700 : 500 });
     if (row.id === 'shake') ART.uiText(g, shakeLabel(), 258, row.y + 6, selected ? '#ffe0a0' : '#bca887', { size: 10, weight: 600, align: 'right' });
     else if (row.id === 'keys') ART.uiText(g, '›', 258, row.y + 2, selected ? '#e2b85f' : '#7d6d58', { size: 17, weight: 600, align: 'right' });
     if (selected && row.id !== 'keys') ART.uiText(g, '›', 258, row.y + 2, '#e2b85f', { size: 17, weight: 600, align: 'right' });

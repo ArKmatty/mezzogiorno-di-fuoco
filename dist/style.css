@@ -84,3 +84,22 @@ noscript {
   }
   .device-note-card button:hover { background: #ffd76a; }
 }
+
+/* legno scuro e ottone anche fuori dal canvas */
+html, body {
+  background: #0d0705 repeating-linear-gradient(90deg, #140b07 0 46px, #0d0705 46px 48px);
+}
+canvas#game { box-shadow: 0 0 0 2px #6e4a1c, 0 0 0 5px #1b0f08, 0 0 0 6px #b8862f; }
+.device-note-card {
+  color: #ecd5a6;
+  background: #2b180d;
+  border: 2px solid #b8862f;
+  box-shadow: inset 0 0 0 2px #120a0a, 0 6px 20px rgba(0,0,0,0.6);
+  border-radius: 2px;
+}
+.device-note-card button {
+  color: #120a0a;
+  background: #b8862f;
+  border: 1px solid #f0cc72;
+  border-radius: 2px;
+}

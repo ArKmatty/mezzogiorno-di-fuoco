@@ -595,7 +595,7 @@ function drawEntity(g, e, t) {
   g.translate(x, y);
   if (e.ai === 'cane') {
     const dp = e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL;
-    drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce' }, dp); });
+    drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce', state: e.state }, dp); });
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
       drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: false }, flashPal(dp)); });

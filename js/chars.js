@@ -116,6 +116,15 @@
     g.restore();
   }
 
+  // scudo dello Scudiero: l'immagine arriva dal set del nemico (s.arm), assente quando e' abbassato
+  function shield(g, s) {
+    g.save();
+    g.translate(Math.cos(s.aim), -3);
+    g.rotate(s.aim);
+    g.drawImage(s.arm, -32, -32, 64, 64);
+    g.restore();
+  }
+
   function gunslinger(g, s, P) {
     const kind = P.kind || 'pistolero', L = LOOK[kind] || LOOK.pistolero;
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim);
@@ -130,6 +139,7 @@
     head(g, P, L, face, dir, bob);
     if (L.scarf && face === 'back') scarf(g, P, dir, s.t || 0, s.moving);
     if (face !== 'back') gun();
+    if (kind === 'scudiero' && s.arm) shield(g, s);
   }
 
   // bruto e Toro: spalle enormi, testa bassa con le corna
@@ -210,4 +220,6 @@
   ART.drawBrute = brute;
   ART.drawDog = dog;
   ART.drawRider = rider;
+  ART.drawFoeWeapon = weapon;
+  ART.drawShield = shield;
 })();

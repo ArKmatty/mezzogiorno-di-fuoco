@@ -32,6 +32,7 @@
     eroe_dietro3: 'iVBORw0KGgoAAAANSUhEUgAAACgAAABACAYAAABoWTVaAAAOuUlEQVR4nLWaW3Ac1ZnHhSRLM5r7rXtm+jrTPdNz6blqNBpJI1myLMu2fJNvAnO/xixrMBhcgMFgCDhAICEkIUslgXhJsbtAbMzV5ZDKw77kcZ/2ZbPZ2toHXra2Kg+7L7v72+qWLa8pUgFL+qr+dU6dnur+9XfO+c7X50xPzyosERCQYjJhT5Svui6ENKI+6Suvran9+/df+sqHhAdklHiOqjlC2JsiMpR2FfMul43iOIpgkoio6wv5ny+/wn+MDl/1kIgvTl4dplHsMlKdJqfUMSQbXSq50pIlymaLSmHUBey0Nq4f5B9feBmmNvKvlc7KQxJ+GUOt06pOs3PrIarFDmWzSSHTwNLrVPJtds0vkUmXcLp6cnTz+gH+2+kX+EOpzj+Zdd5uT+Dt8ZMOZ1BTBTJyFSs7jG21Wdx+iD3bbmDn3BJjzU3k1KoLqAh59LRBMpFcP8h/uOsu/qXZ4dzMNhI+FT1VJKfXKBjDFM0WttXCytbcNsezbnuuiamUMZQcBbWGnMis71j83eISP29tJD4kuYBauuhCOIBueblutijlRyjlh8npFUzVwlLqaw/o3RBioDe0ctNXbz7E4foIoX6FkCdJRspfBWTnhrFzI8t1q+2OQwcyFdBIBGVCAzGkoLhyv+CAyEBv4NqgQ94opdwoZaONtzdM0BPB19NHPhxkSzHHdLmO6E0hBjJUCmOXgFoulKOqNeqWgidJMZpjZ6PNjFkmvCHAUH8A32CMdnXWjQDOvb8xYCqmY5ujlLIj6KkyQjBDKmqSHIiw3VTZUciyuWTTlkWEXh+pPj/pgRDpgYgreSCKtCHCYr3MoVqRGyo5psw8zuzXkgU3FDkv0CxPIEWy3xxQThhs7i5SyXfcLsvINvlMk5BfIe2NkOyJMC1I7CvqHB0vcH+3wtFumaMTFY6Mlbl/tMSRdoGteopxKY044CfpEZCjBnmt5t7TCeRbZxavbbUJD0VQkyV2bbvR7b7LY83pOkclo0GsL0J6Qwx5UCQ1KLil4kmiDSbduuqTkPoTaDGDqjnsqlkeo1ZcHgIj1Slmu9sZ6g9d2zj0eyLY+S5z0/uZ7GxbDie5EXdcOtCFXIuitRxOnMmwPAZb1PLOiyzPYmfiOC9TKrTdVcUJ6I7n9u+4hU591o2R1wR32fp7PO6AlpMW7cYsu+cPsWvLDSxsPujCXp4Ul+W0XWlfBnaCtrPa7N1xmws2Uu263RoLruEa3a5PIoayCH6dmF+nkBl2l7KdcwfYPrvvkg6wbWY/W6f3uaUjZ1WZ37ifRmGaRCBLKpDB2xdc+4A9N7mZR6YneP2+YwieDDG/7HrByVqcmOjrF65SYINIcMDJcGRifpWET8fwS3x24jGSgfQ6AI7OcnK8w8/vuonU4DLgZa2kWUNJIj6BiFP+P0X9Kfel7EEff//oUfTwOqRfc40uj4/Weffee5CFhgtkKhUMuUQmmb8kEy21LD2dQ09brpIRDTlgMhmK8I/PP4QWl9dnTf7Wxi3cElf45fETxAJpsqmcu9wZkokhZTEk3VVG1smmNbLpDLqUQY4rVH1BfnPiYYZ7e9Y/wz4YHOT3b7+OEJAxUxly6ayrvGRgysty6k5bOmbwwOZNfPLEI9zeXcek9ct2k6lzbOs8qWCKvJTDclOqPDkl58q6pFsmpri32WQpu8p4901tzpNkV88G9kZVxgcjjA1GmPQKbr3riTI9KLi61R9hpz/O1mxl/QHv8Qr86PAxJn1ptgwkOC2X+GBygvemR3m3O8H7E5OcHZ/k3MQUZztdPh3byF9XR7gnorM5pKxoXQHfHG7zRr3DfSGVvT0DfDeW5oPGMGebDc7Xl/Vhs+nqXL3OHZ4wW/1hdsSD3GKqzMuptQdcCCvcumGIX1WH+bRU5LNymXfzJd6qD3Nzf5wtvV629AyytcfD9t4hFvp87O6NcFuPn/vkLAtpD0fKIY6NqNxka+xfay/eHEzyulrkYqHhAn7sQJZybv392ghnmi1Xv2g0XTn1txtt3m+P8kSjwv2dNH+1t83RlsJ+NcXhuL52gAeGkrxTrfOTlMmPkhIfFIucL5X4qFjgk0tygD8qLredLxU4W7V4r1bkjF3mDjvN490kJ8fTHG3rLISjHLmWBPVPAvYOcbZs84qS58WExLlLgJ8UluVALWu5/mmhwMdli78drrM90MMTG7M8NSFxvGtyfWyAHxfr3DO0Rl28MBTlPbvKByWbw4LAA5EE54plPiiXXKBlwCu6YC3D/qxRYp/cz/MzCs/NCDw6ZnB9NMizsThnW3XGB6/xQ+nLtuiN8aHd4Hy5yr1imvtDSRfwbPlqMEcfFoqcLRT4aa3CPmmIJ2cUntmU5vi4weGkwPckhc9rDc53Wmz0x1cPuNgX5qORlgt3zq7zl6LCojfEq2mFX9n2pXF4ReesAq/WKyyEruPMwTqnNiZ5esbkAUXhJ/kCH9sVzlt53pIMtgTWINTcHEhzsVrnYrHCz7I57orJOB59Mpbih0mF88WrId9u5jmQ7uHCg3M80o5ybFxlLrCBN0plPiqXOZ8v8XJQ4Uh/bPVw86EU7zXa7oz8tFbmHcvmzrjM/ECM/X1+Hg9LnApLPBsK81NL44AY4OZ0H789McfjnQiPbcoxK4Z4yFD5u3KBv9HKvBy0eCJh0e1fg2z64GCIC5UGn9YqfNxo8uOEzN2BFHMegSVPmKfiGifjMg9LCgczQR6fsTg1n+HFyRjfmTeZj1zHA3KS142sO+t/YVZ5ym/wsJjH7vWuHvB4QuHNfJ7P7DqfVIddb90dVNnsjbM0EOK4qLIUD7EYDXJfK8XJ6TRPzSic2pTjdjPOMU3mdCLOD2SJ18Q034lneTxocL9oUe4fWh3gfq/IS2KOl5IZfpDUeE0yOdAXYmtKd7XTG+WmVJxD5SQHzRjHR1TuqQnszQ5yqyryqJbl25LMK5LCW2aRFxIGp4I5ToTy3C8Wsa/zrQ5wp1/k26LBi6LMS0mN76aybPOFmQ+J3DVS5VYrwV2lBHfbce6sKMxE+tkVC3NcVzgpK5xOqTyX0t2g/kNB5W0tx/ciBk8H8hxN5Jnu868OcLsnxrNC1gV8UVR5MZXBCdgO4PWqwJ12hMPVJPu0IHviAR6UNZ5XVN6v1PmwWud8o8anw01Xv260+LxW44xWdL14MpzjpFhgOpC4dsi5IZHFwSink1lXT0vmCuAdUobrxSg3xgKcVjM8q0hcaI65wfyzis1ndpWPqlU+qVe4WK26cgAv1mu8aTY5Fc1xIplhOiRcO+COgMgx2WZ+IMTOwQi7PNEVwMNxleOizhuGxW+HG1xsVLhYs/l1pcwntTyv22UODvbzYaXCBbu0AnihWuYdo8JzEY0nUyaT/lUA7gnEeS6Z58lknkdTFg9IlgvoXJsZCuFoU7+PQwNeftMscaFZ5rNGiV9Waxz0x9gTinHbQD8fVe0VnRCS7OnpZXfPECOrnSQ7wikWPQl2euNs80WZ9UdcOdcObt9F3RfkTrPKmBhlMexjV3iIPREfcwkPszGB0XCUls/HtnCQuaCfbcEALV+AiXCMPbKE3BdeHeDeaIT/OfcqX7z8CP/89H38/qm/YKt3eXnaMr2ZlCdMNRBhXo1xcvsIh1sa945kua0hc2y6wu68xBMLo2zSEzyz1GW/neL2tsWWbIyHFiaI+1cxQRxbDAf433OP8fmduzmzb5ovnruDPeFlD461OuTiMqYgkfTESXlFzKCMHkzREDLMKiI7LIXrGzk2yXGWGjpbMiK7qhrz2SS3jtaJBVZ5FLHbP8h/v3uC05sneWbXNp6bzrE9sdwtnWbbBRxVDLYUyuxpDjOlGXR1wy2ddmEwQrwvQKzXT3yDn3Cfn/hQHM0fQ/It79OsCnCnb4D/OnOEL15+kN+deISjndbKDTvNDpagsknX2Vcw2Wtb7CoaLBQtthZNduQsdjRqdDI6bU1nXLcY03XGsgaThkXHKBHyrEEueIfs4Y+v3ckfnv8Wry7MrdxwbLhLPiExm9HYncvQTSUoR6PunrU86Efzhl1PZYMJMgEBOyrR1RRXG3WFjp4nOHCN271ftoVwmG3RBDsz1hXA5hRlQWI+o7K/kGU+K9NMi5hRjWxMRhdU9KRGQdQoCRp2TFwBnNIk2ppJaHCNAL/KHA820yp7LYP9pQz77BxTWoq2rLqeDQ948fR6KSmmC9OVFCZU2QV0ypZq4Jy/rCugA7NUsthbMdhbMjjYrNLRdJTwlRMkT6+PjlZwoRxNKwoTikpDzRLccA2HNl/Xhsuj1BIiS6Uc+6omByp5lmolJowsSvTKtm5oMMKIajMua8ve03QqCQkhkMZ73RokrH/KRuw21ZTEvrzBwarFUsViqVZgOpshk7zyMe4cbWXjWfIxmXFZQfeFCA7GCPStcpn7OoB6JMmwKLrd63jyUKvBlGGgi5mrALumTTWWRvSlGU3K2FKGmHcdu9exutUg7ew3ByNM6E4IkZgxs5hR2f1vwuXfDV43xIiWd0NLV9Pd0vF8yLvKdfjP2XB5hHFVZzZXRA6kUHxJ0kNJUv4kumisPHygx0NLzTGtSq426hJtwyKwniHGsWquxqiicbBa5NFtm7h1tMlNrQq3dydRo9rVHlQuASoKU7JMO1ukKJWJBta5mx3ATlritorBLXWTm2sGB+zSVYczDmBHyTOjSK6qopNQSIwYdXf3f10B8+EEjm6qmByqZd1yX7mI6EteBTimFdisSsxoCpPZLLOZDJtMCyG0BjsLXwfwxrrBoZrODeUsi8W8G+Mu/8a3IchEpsCc6iQWKjOaRC0tER1Y5Rfd17Hto9OMCRJ7rQxTqs6UkmYsbZIKXw3oLGsjqkZL0amlFVoFe/0By0mVUUFiwXTGV4qqoNIQJWpCjnT86rFVztnYZp2iXiKnWMxObVpfuLg/wua8zQ6rQCMWZY+hsmhmlvPBsu3+yWxdAf6cieEY3VyBjWaehqiwNW8yl8+yxTLd7FoIruO/ir6uFXIFhJBEKigh+gUEX8I9CkuFxHWD+z/ohsaPGJBxLAAAAABJRU5ErkJggg==',
   };
   const IMG = {};
+  ART.SPRITE_IMG = IMG;
   Object.keys(PNG).forEach((n) => { const i = new Image(); i.src = 'data:image/png;base64,' + PNG[n]; IMG[n] = i; });
   const PX = 2; // pixel del canvas per ogni pixel del corpo (ingrandimento intero: niente sfocature)
   const FEET = 8;
@@ -55,6 +56,7 @@
     if (!isHero) return 'revolver';
     const p = typeof G !== 'undefined' && G && G.player;
     const sec = p && p.active === 'secondary' && p.wep.secondary;
+    if (sec && IMG['arma_' + sec.id]) return 'arma_' + sec.id;
     return sec && (sec.id === 'carabina' || sec.id === 'winchester') ? 'carabina' : 'revolver';
   }
 
@@ -108,7 +110,7 @@
       g.rotate(s.aim);
       if (ax < 0) g.scale(1, -1);
       // l'impugnatura sta sulla mano
-      g.drawImage(im, x - (gun === 'carabina' ? w * 0.34 : w * 0.16), -h * (gun === 'carabina' ? 0.55 : 0.68), w, h);
+      g.drawImage(im, x - (im.width > 55 ? w * 0.34 : w * 0.16), -h * (im.width > 55 ? 0.55 : 0.68), w, h);
       g.restore();
     };
     // braccio disegnato, ruotato intorno alla spalla insieme all'arma
@@ -124,7 +126,7 @@
       g.translate(-(s.recoil || 0), 0);
       const hand = aw * 0.82;
       g.drawImage(arm, -aw * 0.12, -ah * 0.5, aw, ah);
-      g.drawImage(im, hand - (gun === 'carabina' ? w * 0.34 : w * 0.16), -h * (gun === 'carabina' ? 0.55 : 0.68), w, h);
+      g.drawImage(im, hand - (im.width > 55 ? w * 0.34 : w * 0.16), -h * (im.width > 55 ? 0.55 : 0.68), w, h);
       g.restore();
     };
     const body = () => {

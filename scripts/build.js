@@ -7,6 +7,8 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const dist = path.join(root, 'dist');
 const files = ['index.html', 'style.css'].concat(fs.readdirSync(path.join(root, 'js')).map(function (f) { return 'js/' + f; }));
+const spriteDir = path.join(root, 'assets', 'sprites');
+if (fs.existsSync(spriteDir)) fs.readdirSync(spriteDir).filter(function (f) { return /\.png$/.test(f); }).forEach(function (f) { files.push('assets/sprites/' + f); });
 
 function listDir(dir, prefix) {
   if (!fs.existsSync(dir)) return [];
