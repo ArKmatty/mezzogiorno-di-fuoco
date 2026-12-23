@@ -11,7 +11,7 @@
 
   // Subscription system for reactive UI updates
   const _subscribers = new Map(); // key -> Set of callbacks
-  const _batchDepth = 0; // for batched updates
+  let _batchDepth = 0; // for batched updates (must be let, not const)
   const _pendingNotifications = new Set(); // keys that changed during batch
 
   // Action history for debugging (optional, limited size)
@@ -69,6 +69,19 @@
     }
     cur[parts[parts.length - 1]] = value;
     return root;
+  }
+
+  // Mutates obj in place for synchronization with window.G
+  function _setPathDirect(obj, path, value) {
+    if (!path) return;
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const p = parts[i];
+      if (cur[p] === null || cur[p] === undefined) cur[p] = {};
+      cur = cur[p];
+    }
+    cur[parts[parts.length - 1]] = value;
   }
 
   function _notifySubscribers(key) {
@@ -160,7 +173,8 @@
     if (!_G) return value;
     const oldValue = _getPath(_G, path);
     if (_deepEqual(oldValue, value)) return value;
-    _G = _setPath(_G, path, value);
+    // Mutate G directly in place to keep it in sync with window.G
+    _setPathDirect(_G, path, value);
     _notifySubscribers(path);
     return value;
   }
@@ -373,11 +387,16 @@
    */
   function dispatch(action) {
     if (!_G) return action;
+    const oldG = _G;
     const newState = reduce(_G, action);
     if (newState !== _G) {
-      _G = newState;
-      // Notify all subscribers of changed paths (simplified: notify all paths touched)
-      const changedPaths = _getChangedPaths(_G, newState);
+      // Compute changed paths before mutating, then apply in place to keep
+      // the same G object as core.js and window.G.
+      const changedPaths = _getChangedPaths(oldG, newState);
+      changedPaths.forEach(p => {
+        if (p === '*') return;
+        _setPathDirect(oldG, p, _getPath(newState, p));
+      });
       changedPaths.forEach(p => _notifySubscribers(p));
       // Record in history
       _actionHistory.push(action);
