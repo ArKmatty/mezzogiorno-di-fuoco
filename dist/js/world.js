@@ -154,6 +154,20 @@ function addSmallAt(room, kind, r, tx, ty, rnd, extra) {
   return null;
 }
 
+// dettagli che riempiono le stanze grandi: piccoli, non bloccano e si possono calciare
+function dressRoom(room, rnd) {
+  if (room.kind !== 'combat' && room.kind !== 'event') return;
+  if (room.theme === 'saloon') {
+    for (let i = 0; i < 3; i++) addDynCircle(room, 'stool', 6, rnd, { kickable: true, hp: 1 }, true);
+    for (let i = 0; i < 3; i++) addDynCircle(room, 'bottle', 4, rnd, { kickable: true, hp: 1 }, true);
+    addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
+  } else {
+    addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
+    addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
+    for (let i = 0; i < 3; i++) addDynCircle(room, 'bottle', 4, rnd, { kickable: true, hp: 1 }, true);
+  }
+}
+
 // arene dedicate dei boss: arredi pochi e leggibili, spazio per schivare i pattern
 function layoutBossArena(room, rnd) {
   const arena = room.arena || 'duelo';
@@ -528,7 +542,7 @@ function buildRoom(cfg) {
     if (cfg.secret && cfg.kind !== 'secret' && cfg.kind !== 'boss') {
       room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY, k);
     }
-    if (isBossArena) layoutBossArena(room, rnd); else layoutRoom(room, rnd);
+    if (isBossArena) layoutBossArena(room, rnd); else { layoutRoom(room, rnd); dressRoom(room, rnd); }
     if (room.hazard === 'polvere') {
       const nk = cfg.mod === 'tesoro' ? 4 : 3;
       for (let i = 0; i < nk; i++) addDynCircle(room, 'powder', 10, rnd, { pushable: true, kickable: true, hp: 1, maxHp: 1, fuse: -1 });

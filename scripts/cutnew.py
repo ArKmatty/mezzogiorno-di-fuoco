@@ -73,15 +73,6 @@ def main(folder):
     for name, data in png.items():
         js, n = re.subn(r"(\b%s: ')[^']+'" % name, lambda m: m.group(1) + data + "'", js)
         assert n == 1, name
-    # la manica rossa del braccio diventa azzurra come il poncho
-    old = re.search(r"\bbraccio: '([^']+)'", js).group(1)
-    a = np.array(Image.open(io.BytesIO(base64.b64decode(old))).convert('RGBA')).astype(float)
-    red = (a[..., 0] > a[..., 1] * 1.6) & (a[..., 0] > a[..., 2] * 1.4)
-    v = a[..., 0][red] / 168
-    a[red, :3] = np.clip(np.outer(v, [43, 135, 168]), 0, 255)
-    buf = io.BytesIO()
-    Image.fromarray(a.astype(np.uint8)).save(buf, 'PNG')
-    js = js.replace(old, base64.b64encode(buf.getvalue()).decode())
     open(SPRITES_JS, 'w', encoding='utf-8', newline='').write(js)
 
     # capriola: stessa scala di disegno, ma 3 pixel per unita' invece di 2 per pixel

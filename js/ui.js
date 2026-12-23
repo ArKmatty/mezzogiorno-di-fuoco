@@ -273,6 +273,60 @@ function drawHUD(g, t) {
     ART.uiText(g, hint, 320, hy, '#e2d0b0', { align: 'center', size: 10, weight: 600 });
   }
   drawBossBar(g, t);
+  drawMinimap(g, t);
+}
+
+// ---------------- minimappa sempre visibile, centrata sulla stanza corrente ----------------
+const MINI_ICONS = {
+  treasure: ['..1..', '.111.', '11111', '.111.', '.1.1.'],
+  boss: ['.111.', '10101', '11111', '.111.', '.1.1.'],
+  elite: ['1...1', '.1.1.', '..1..', '.1.1.', '1...1'],
+  event: ['..1..', '..1..', '..1..', '.....', '..1..'],
+};
+const MINI_COLORS = { treasure: '#ffd24a', boss: '#ff5a4a', elite: '#ff9a3a', event: '#6fc8ff' };
+function minimapCells(plan, curId) {
+  // note: visitate, corrente e stanze con una porta verso una visitata
+  const known = {};
+  plan.nodes.forEach((n) => {
+    if (!n.visited && n.id !== curId) return;
+    known[n.id] = true;
+    FloorGen.DIR_LIST.forEach((d) => { if (n.doors[d] != null) known[n.doors[d]] = true; });
+  });
+  return plan.nodes.filter((n) => known[n.id]);
+}
+function drawMinimap(g, t) {
+  const plan = G.floorPlan; if (!plan || G.mapOpen) return;
+  const cur = planNode(); if (!cur) return;
+  const CW = 15, CH = 11, COLS = 5, ROWS = 5;
+  const w = COLS * CW + 6, h = ROWS * CH + 6, x = 634 - w, y = 64;
+  g.save();
+  // si fa trasparente quando qualcuno passa li sotto
+  const under = [G.player].concat(G.enemies).some((e) => e && !e.dead && e.x - view.x > x - 12 && e.y - view.y < y + h + 16 && e.y - view.y > y - 12);
+  g.globalAlpha = under ? 0.3 : 0.92;
+  ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#8a6a3a');
+  ART.rect(g, x, y, w, h, 'rgba(16,9,6,0.8)');
+  const cells = minimapCells(plan, cur.id);
+  for (let i = 0; i < cells.length; i++) {
+    const n = cells[i], dx = n.gx - cur.gx, dy = n.gy - cur.gy;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) continue;
+    const rx = x + 3 + (dx + 2) * CW, ry = y + 3 + (dy + 2) * CH, here = n.id === cur.id;
+    ART.rect(g, rx, ry, CW - 1, CH - 1, '#080403');
+    ART.rect(g, rx + 1, ry + 1, CW - 3, CH - 3, here ? '#fff0cc' : n.visited ? '#b08a58' : '#4d3a29');
+    // passaggi tra stanze visitate
+    if (n.visited) {
+      if (n.doors.E != null) ART.rect(g, rx + CW - 2, ry + 4, 3, 2, '#b08a58');
+      if (n.doors.S != null) ART.rect(g, rx + 5, ry + CH - 2, 3, 3, '#b08a58');
+    }
+    const icon = MINI_ICONS[n.type];
+    if (icon && !(here && n.type !== 'boss')) {
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        if (icon[r][c] !== '1') continue;
+        ART.rect(g, rx + 5 + c, ry + 3 + r, 1, 1, '#140a06');
+        ART.rect(g, rx + 4 + c, ry + 2 + r, 1, 1, MINI_COLORS[n.type]);
+      }
+    }
+  }
+  g.restore();
 }
 
 function drawTitleCard(g, t) {

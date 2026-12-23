@@ -20,7 +20,19 @@ function startBossPattern(e, name) {
 }
 function bossFanCount(e) { const cfg = bossCfg(e); return (cfg.fanCount && cfg.fanCount[clamp(e.phase, 1, 3) - 1]) || 3; }
 function bossRingCount(e) { const cfg = bossCfg(e); return (cfg.ringCount && cfg.ringCount[clamp(e.phase, 1, 3) - 1]) || 12; }
+// a ogni cambio di fase il soffitto scarica botti: calciate contro il boss fanno male a lui
+function dropBossKegs(ph) {
+  const room = G.room; if (!room) return;
+  const kegs = ['powder', 'barrel'];
+  if (ph === 3) kegs.push('powder');
+  for (let i = 0; i < kegs.length; i++) {
+    const pr = addDynCircle(room, kegs[i], 10, Math.random, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
+    if (pr) spawnDust(pr.x, pr.y, 8, 'big');
+  }
+  markNavDirty(room);
+}
 function startPhase(e, ph) {
+  dropBossKegs(ph);
   const cfg = bossCfg(e);
   e.nextPhase = ph; e.bp = 'trans'; e.bpT = 1.35; e.transT = 1.35; e.cycIdx = 0; e.vx = 0; e.vy = 0; e.moving = false; e.hitDone = false; e.summonDone = false;
   Sfx.play('bossRoar'); Sfx.play('phase');
