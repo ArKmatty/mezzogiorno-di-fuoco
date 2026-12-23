@@ -149,7 +149,6 @@ function drawFloorMap(g, t) {
     { label: 'Segreto', icon: 'secret' },
     { label: 'Forziere', icon: 'chest' },
   ], 250);
-  ART.uiText(g, 'S = ingresso · sagoma = ignota · azzurro = segreto · forziere = bottino', 320, 270, '#b8a888', { align: 'center', size: 10 });
   let doneN = 0; for (let i = 0; i < plan.nodes.length; i++) if (plan.nodes[i].visited) doneN++;
   const mapBoss = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || '?');
   ART.uiText(g, T('Stanze visitate') + ': ' + doneN + '/' + plan.nodes.length + ' · ' + T('Boss del piano') + ': ' + mapBoss, 320, 285, '#ffd76a', { align: 'center', size: 11, weight: 600 });

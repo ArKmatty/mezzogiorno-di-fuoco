@@ -297,19 +297,20 @@ function minimapCells(plan, curId) {
 function drawMinimap(g, t) {
   const plan = G.floorPlan; if (!plan || G.mapOpen) return;
   const cur = planNode(); if (!cur) return;
-  const CW = 15, CH = 11, COLS = 5, ROWS = 5;
-  const w = COLS * CW + 6, h = ROWS * CH + 6, x = 634 - w, y = 64;
+  const CW = 15, CH = 11;
+  const near = minimapCells(plan, cur.id).filter((n) => Math.abs(n.gx - cur.gx) <= 2 && Math.abs(n.gy - cur.gy) <= 2);
+  const xs = near.map((n) => n.gx - cur.gx), ys = near.map((n) => n.gy - cur.gy);
+  const x0 = Math.min(0, ...xs), y0 = Math.min(0, ...ys);
+  const w = (Math.max(0, ...xs) - x0 + 1) * CW + 6, h = (Math.max(0, ...ys) - y0 + 1) * CH + 6, x = 634 - w, y = 64;
   g.save();
   // si fa trasparente quando qualcuno passa li sotto
   const under = [G.player].concat(G.enemies).some((e) => e && !e.dead && e.x - view.x > x - 12 && e.y - view.y < y + h + 16 && e.y - view.y > y - 12);
   g.globalAlpha = under ? 0.3 : 0.92;
   ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#8a6a3a');
   ART.rect(g, x, y, w, h, 'rgba(16,9,6,0.8)');
-  const cells = minimapCells(plan, cur.id);
-  for (let i = 0; i < cells.length; i++) {
-    const n = cells[i], dx = n.gx - cur.gx, dy = n.gy - cur.gy;
-    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) continue;
-    const rx = x + 3 + (dx + 2) * CW, ry = y + 3 + (dy + 2) * CH, here = n.id === cur.id;
+  for (let i = 0; i < near.length; i++) {
+    const n = near[i], dx = n.gx - cur.gx, dy = n.gy - cur.gy;
+    const rx = x + 3 + (dx - x0) * CW, ry = y + 3 + (dy - y0) * CH, here = n.id === cur.id;
     ART.rect(g, rx, ry, CW - 1, CH - 1, '#080403');
     ART.rect(g, rx + 1, ry + 1, CW - 3, CH - 3, here ? '#fff0cc' : n.visited ? '#b08a58' : '#4d3a29');
     // passaggi tra stanze visitate
@@ -442,7 +443,7 @@ function drawStats(g, y0, x, w, rowH) {
   const sec = p.wep.secondary ? sentence(DATA.WEAPONS[p.wep.secondary.id].name) : 'Nessuna';
   const unlocks = G.runUnlocks && G.runUnlocks.length
     ? G.runUnlocks.map(function (id) { return sentence(DATA.WEAPONS[id].name); }).join(', ')
-    : 'Nessuna';
+    : '';
   const rows = [
     ['Piano raggiunto', G.floor + ' / ' + DATA.FLOOR_COUNT],
     ['Stanze superate', String(G.roomsCleared)],
@@ -451,8 +452,8 @@ function drawStats(g, y0, x, w, rowH) {
     ['Arma secondaria', sec],
     ['Potenziamenti', String(ups)],
     ['Crediti guadagnati', '+' + (G.runCredits || 0) + '  (' + T('totale') + ' ' + SAVE.credits + ')'],
-    ['Nuove armi', unlocks],
   ];
+  if (unlocks) rows.push(['Nuove armi', unlocks]);
   const tw = w - 20;
   for (let i = 0; i < rows.length; i++) {
     const y = y0 + i * rowH;
@@ -469,14 +470,10 @@ function drawGameOver(g, t) {
   const x = 84, y = 28, w = 472, h = 304;
   flatPanel(g, x, y, w, h, '#8a2226');
   uiHeading(g, 'Sei caduto', 320, 42, 22, { align: 'center', col: '#ffb0a0', gradient: true, hi: '#fff0d0', lo: '#b3242a', outline: '#2a0808', outlineWidth: 2, shadow: '#120708' });
-  ART.uiText(g, 'I banditi hanno vinto questa volta', 320, 80, '#e0cfa8', { align: 'center', size: 11, weight: 600 });
   ART.rect(g, x + 18, 94, w - 36, 1, '#3a2a1e');
   drawStats(g, 102, 100, 440, 21);
   if (G.overlayT > 0.6) {
-    const bl = 0.55 + 0.45 * Math.sin(t * 5);
-    g.save(); g.globalAlpha = bl;
     ART.uiText(g, 'Invio, R o clic: torna al rifugio', 320, 300, '#ffe9c0', { align: 'center', size: 11, weight: 600 });
-    g.restore();
   }
 }
 function drawVictory(g, t) {
@@ -484,17 +481,14 @@ function drawVictory(g, t) {
   ART.vignette(g, '#000000', 1.2);
   const x = 76, y = 22, w = 488, h = 316;
   flatPanel(g, x, y, w, h, '#d9a23a');
-  uiHeading(g, 'Hai vinto!', 320, 36, 24, { align: 'center', gradient: true, hi: '#fff2c9', lo: '#a66a2c', outline: '#24110e', outlineWidth: 2 });
+  uiHeading(g, 'Hai vinto', 320, 36, 24, { align: 'center', gradient: true, hi: '#fff2c9', lo: '#a66a2c', outline: '#24110e', outlineWidth: 2 });
   ART.star(g, 164, 54, 8, '#ffd76a'); ART.star(g, 476, 54, 8, '#ffd76a');
   const bossName = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || 'Il boss');
   ART.uiText(g, uiTruncate(T('Il confine è libero') + ' · ' + bossName + ' ' + T('è caduto'), w - 44, 11, 600), 320, 80, '#f2e2b8', { align: 'center', size: 11, weight: 600 });
   ART.rect(g, x + 18, 94, w - 36, 1, '#4d3a28');
   drawStats(g, 104, 96, 448, 21);
   if (G.overlayT > 0.8) {
-    const bl = 0.55 + 0.45 * Math.sin(t * 5);
-    g.save(); g.globalAlpha = bl;
     ART.uiText(g, 'Invio, R o clic: torna al rifugio', 320, 300, '#ffe9c0', { align: 'center', size: 11, weight: 600 });
-    g.restore();
   }
 }
 
@@ -1217,7 +1211,7 @@ function drawHelp(g, t) {
     ['Revolver', 'Munizioni infinite; ricarica da solo.'],
     ['Armi secondarie', 'Munizioni limitate; cercane altre nei forzieri.'],
     ['Tesori', 'Scegli un potenziamento tra tre carte.'],
-    ['Copertura', 'Usa E sui tavoli; spingi casse e botti.'],
+    ['Copertura', 'E rovescia i tavoli e calcia casse e botti.'],
     ['Schivata perfetta', 'Sfiora un colpo per guadagnare un proiettile.'],
     ['Percorso', 'Le porte collegano le stanze: scegli la strada.'],
     ['Sconfitta', 'Tieni i crediti e riparti dal rifugio.'],
@@ -1294,7 +1288,7 @@ function drawLoot(g, t) {
   ART.star(g, 206, 23, 4, '#d5a954'); ART.star(g, 434, 23, 4, '#d5a954');
   const sub = L.sub || (L.bonusTitle
     ? "L'imboscata paga un potenziamento in più: scegli la seconda carta"
-    : 'Una carta sola: scegli quella giusta per la tua corsa');
+    : 'Prendine una');
   ART.uiText(g, sub, 320, 47, '#f2dcae', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
   const rects = lootCardRects();
   for (let i = 0; i < L.cards.length && i < 3; i++) {
@@ -1536,7 +1530,6 @@ function drawPause(g) {
   ART.rect(g, 292, y + 18, 1, h - 36, '#3a2a1e');
   const cx = 172;
   uiHeading(g, T('Pausa'), cx, 29, 22, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
-  ART.uiText(g, 'Il tempo si ferma qui', cx, 60, '#bca887', { align: 'center', size: 10 });
   for (let i = 0; i < PAUSE_ROWS.length; i++) {
     const row = PAUSE_ROWS[i], selected = pauseMenu.sel === i || pauseMenu.hover === row.id;
     if (!woodButton(g, 72, row.y, 200, 25, selected)) {
@@ -1545,30 +1538,21 @@ function drawPause(g) {
     ART.rect(g, 72, row.y + 24, 200, 1, '#30231a');
     }
     const label = T(row.label);
+    if (selected) ART.star(g, 63, row.y + 12, 5, UI_STYLE.brassBright);
     ART.uiText(g, label, 86, row.y + 6, selected ? '#fff0cd' : '#d3c0a0', { size: 12, weight: selected ? 700 : 500 });
     if (row.id === 'shake') ART.uiText(g, shakeLabel(), 258, row.y + 6, selected ? '#ffe0a0' : '#bca887', { size: 10, weight: 600, align: 'right' });
     else if (row.id === 'keys') ART.uiText(g, '›', 254, row.y + 2, selected ? '#e2b85f' : '#7d6d58', { size: 17, weight: 600, align: 'right' });
-    if (selected && row.id !== 'keys') ART.uiText(g, '›', 254, row.y + 2, '#e2b85f', { size: 17, weight: 600, align: 'right' });
   }
   const volSelected = pauseMenu.sel === 4 || pauseMenu.hover === 'voldown' || pauseMenu.hover === 'volume' || pauseMenu.hover === 'volup';
   const edge = volSelected ? '#e2b85f' : '#56412c';
-  ART.rect(g, 72, 204, 28, 28, pauseMenu.hover === 'voldown' ? '#3d3021' : '#211914');
-  ART.rect(g, 72, 204, 28, 1, edge);
-  ART.rect(g, 72, 231, 28, 1, '#30231a');
+  if (!woodButton(g, 72, 204, 200, 28, volSelected)) ART.rect(g, 72, 204, 200, 28, '#211914');
+  if (volSelected) ART.star(g, 63, 218, 5, UI_STYLE.brassBright);
   ART.uiText(g, '−', 86, 208, pauseMenu.hover === 'voldown' ? '#fff0cd' : '#ead8b8', { align: 'center', size: 16, weight: 600 });
-  ART.rect(g, 100, 204, 144, 28, '#211914');
-  ART.rect(g, 100, 204, 144, 1, edge);
-  ART.rect(g, 100, 231, 144, 1, '#30231a');
   ART.uiText(g, G.muted ? 'Audio disattivato' : T('Audio') + '  ' + Math.round(G.volVal * 100) + '%', cx, 207, '#e7d4b1', { align: 'center', size: 11, weight: 600 });
   ART.rect(g, 110, 223, 124, 3, '#493522');
   if (!G.muted) ART.rect(g, 110, 223, Math.round(124 * G.volVal), 3, '#d2a74e');
-  ART.rect(g, 244, 204, 28, 28, pauseMenu.hover === 'volup' ? '#3d3021' : '#211914');
-  ART.rect(g, 244, 204, 28, 1, edge);
-  ART.rect(g, 244, 231, 28, 1, '#30231a');
   ART.uiText(g, '+', 258, 208, pauseMenu.hover === 'volup' ? '#fff0cd' : '#ead8b8', { align: 'center', size: 15, weight: 600 });
-  ART.rect(g, 72, 282, 200, 1, '#3a2a1e');
-  ART.uiText(g, 'Esc / P: riprendi', cx, 294, '#c6b28f', { align: 'center', size: 10 });
-  ART.uiText(g, 'Su / giù: scegli   ·   A / D: modifica', cx, 309, '#948166', { align: 'center', size: 10 });
+  ART.uiText(g, 'Esc / P: riprendi', cx, 300, '#c6b28f', { align: 'center', size: 10 });
 
   uiHeading(g, T('La tua corsa'), 316, 32, 16, { col: UI_STYLE.brassBright, shadow: null });
   ART.rect(g, 316, 56, 252, 1, '#3a2a1e');
@@ -1770,29 +1754,30 @@ function drawShop(g, t) {
   flatPanel(g, x, y, w, h, '#b58645');
   uiHeading(g, T('Bottega del viaggio'), 320, 30, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
   ART.uiText(g, T('Spendi i crediti tra un piano e l\'altro'), 320, 54, '#f2dcae', { align: 'center', size: 10, weight: 600 });
-  ART.uiText(g, T('CREDITI') + ': ' + SAVE.credits, 320, 296, '#ffd76a', { align: 'center', size: 12, weight: 700, shadow: '#140c09' });
   const rects = shopRects();
   for (let i = 0; i < S.items.length; i++) {
     const it = S.items[i], r = rects[i], sel = S.sel === r.id;
     const can = it.avail && !it.sold && SAVE.credits >= it.cost;
-    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#3d3021' : '#241a13');
-    ART.rect(g, r.x, r.y, sel ? 4 : 1, r.h, sel ? '#e2b85f' : '#56412c');
-    ART.rect(g, r.x, r.y, r.w, 1, sel ? '#b58645' : '#56412c');
-    ART.rect(g, r.x, r.y + r.h - 1, r.w, 1, '#1a110c');
-    ART.uiText(g, String(i + 1), r.x + 14, r.y + 18, sel ? '#ffd76a' : '#a99578', { size: 11, weight: 700 });
-    ART.uiText(g, T(it.name), r.x + 32, r.y + 8, it.sold ? '#8a7a62' : (sel ? '#fff0cd' : '#efe0c4'), { size: 13, weight: 700 });
-    ART.uiText(g, uiTruncate(shopItemDesc(it), 310, 10, 500), r.x + 32, r.y + 27, it.sold ? '#7d6d58' : '#c9b48a', { size: 10 });
-    const px = r.x + r.w - 98;
-    ART.rect(g, px, r.y + 11, 86, 28, it.sold ? '#2a2018' : (can ? (sel ? '#7a1c20' : '#4a2420') : '#2a2018'));
-    ART.rect(g, px, r.y + 11, 86, 1, it.sold ? '#3a2a1e' : (can ? '#c9913c' : '#3a2a1e'));
-    const label = it.sold ? T('Venduto') : (!it.avail ? T('Non disponibile') : it.cost + ' ' + T('CREDITI'));
-    ART.uiText(g, label, px + 43, r.y + 19, it.sold ? '#7d6d58' : (can ? '#ffe9c0' : '#a0704a'), { align: 'center', size: 10, weight: 700 });
+    if (!woodButton(g, r.x, r.y, r.w, r.h, sel)) ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#3d3021' : '#241a13');
+    if (sel) ART.star(g, r.x - 10, r.y + r.h / 2, 6, UI_STYLE.brassBright);
+    ART.uiText(g, String(i + 1), r.x + 16, r.y + 18, '#bca887', { size: 10 });
+    drawUpIcon(g, it.id === 'heal' ? 'cuore' : it.id === 'ammo' ? 'ricarica' : it.upgradeId, r.x + 46, r.y + r.h / 2, 2.4);
+    ART.uiText(g, T(it.name), r.x + 72, r.y + 9, it.sold ? '#8a7a62' : '#fff0cd', { size: 13, weight: 700 });
+    ART.uiText(g, uiTruncate(shopItemDesc(it), 300, 10, 500), r.x + 72, r.y + 29, it.sold ? '#8a7a62' : '#e0cca4', { size: 10 });
+    const right = r.x + r.w - 20;
+    if (it.sold || !it.avail) {
+      const why = it.sold ? T('Venduto') : it.id === 'heal' ? T('Vita piena') : it.id === 'ammo' && G.player.wep.secondary ? T('Al completo') : T('Non disponibile');
+      ART.uiText(g, why, right, r.y + 19, '#a8947a', { align: 'right', size: 10 });
+    } else {
+      drawUpIcon(g, 'moneta', right - 8, r.y + r.h / 2, 1.3);
+      ART.uiText(g, String(it.cost), right - 22, r.y + 17, can ? '#ffd76a' : '#d0845a', { align: 'right', size: 13, weight: 700 });
+    }
   }
   const br = rects[S.items.length], bsel = S.sel === br.id;
-  ART.rect(g, br.x, br.y, br.w, br.h, bsel ? '#7a1c20' : '#3d2a1c');
-  ART.rect(g, br.x, br.y, br.w, 1, bsel ? '#ffd24a' : '#675039');
-  ART.rect(g, br.x, br.y + br.h - 1, br.w, 1, '#110c09');
+  if (!woodButton(g, br.x, br.y, br.w, br.h, bsel)) ART.rect(g, br.x, br.y, br.w, br.h, bsel ? '#7a1c20' : '#3d2a1c');
+  if (bsel) ART.star(g, br.x - 10, br.y + br.h / 2, 6, UI_STYLE.brassBright);
   ART.uiText(g, T('Continua'), br.x + br.w / 2, br.y + 9, bsel ? '#fff0cd' : '#d3c0a0', { align: 'center', size: 13, weight: 700 });
-  ART.uiText(g, T('Scegli un acquisto o continua'), 320, 322, '#c9b48a', { align: 'center', size: 10 });
+  const have = String(SAVE.credits), hw = uiMeasure(have, 13, 700);
+  drawUpIcon(g, 'moneta', 320 - hw / 2 - 6, 308, 1.4);
+  ART.uiText(g, have, 320 + 8, 302, '#ffd76a', { align: 'center', size: 13, weight: 700, shadow: '#140c09' });
 }
-
