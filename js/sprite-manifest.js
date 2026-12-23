@@ -294,6 +294,37 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "melee_walk": {
+  "file": "assets/sprites/melee_walk.png",
+  "rects": [
+   [
+    2,
+    2,
+    35,
+    64
+   ],
+   [
+    49,
+    2,
+    28,
+    64
+   ],
+   [
+    89,
+    2,
+    35,
+    64
+   ],
+   [
+    136,
+    2,
+    30,
+    64
+   ]
+  ],
+  "base": "melee",
+  "anim": "walk"
+ },
  "npc_arsenale": {
   "file": "assets/sprites/npc_arsenale.png",
   "rects": [
