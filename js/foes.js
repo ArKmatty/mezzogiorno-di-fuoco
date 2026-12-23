@@ -61,24 +61,29 @@
     img.src = ent.file;
   });
 
+  // tinta piena di una vista: bianca per il colpo, calda per il caricamento
   const tints = new WeakMap();
-  function tint(src) {
-    let c = tints.get(src);
+  function tint(src, color) {
+    const col = color || '#ffffff';
+    let byCol = tints.get(src);
+    if (!byCol) { byCol = {}; tints.set(src, byCol); }
+    let c = byCol[col];
     if (!c) {
       c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
       const g = c.getContext('2d');
       g.drawImage(src, 0, 0);
-      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-      tints.set(src, c);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+      byCol[col] = c;
     }
     return c;
   }
   const isFlash = (c) => c === '#ffffff';
+  const tintOf = (P) => P.tint || (isFlash(P.cloth) ? '#ffffff' : null);
 
   // disegna una vista con i piedi su FEET e la base centrata sull'origine
-  function blit(g, id, index, flash, mirror, lift, feet) {
+  function blit(g, id, index, tc, mirror, lift, feet) {
     const k = g.getTransform().a || 1, px = SPEC[id].px;
-    const src = typeof index === 'number' ? views[id][index] : index, im = flash ? tint(src) : src;
+    const src = typeof index === 'number' ? views[id][index] : index, im = tc ? tint(src, tc) : src;
     const w = (im.width * px) / k, h = (im.height * px) / k;
     g.save();
     g.imageSmoothingEnabled = false;
@@ -90,7 +95,7 @@
 
   // arma in mano all'altezza del fianco: questi sprite hanno gia' le braccia disegnate
   const WEAPON = { melee: 'blade', dinamitardo: 'bomb', piromane: 'bottle', verdugo: 'blade', cecchino: 'rifle', tiratore: 'rifle' };
-  function hold(g, s, P, id, flash, hx, hy) {
+  function hold(g, s, P, id, tc, hx, hy) {
     const kind = WEAPON[id] || 'revolver';
     const name = kind === 'rifle' ? 'carabina' : kind === 'revolver' ? 'revolver' : null;
     const img = name && ART.SPRITE_IMG[name];
@@ -101,7 +106,7 @@
       g.rotate(s.aim);
       if (Math.cos(s.aim) < 0) g.scale(1, -1);
       const long = name === 'carabina';
-      g.drawImage(flash ? tint(img) : img, -(s.recoil || 0) - w * (long ? 0.34 : 0.16), -h * (long ? 0.55 : 0.68), w, h);
+      g.drawImage(tc ? tint(img, tc) : img, -(s.recoil || 0) - w * (long ? 0.34 : 0.16), -h * (long ? 0.55 : 0.68), w, h);
     } else {
       // i disegni a codice hanno pixel piu' grossi: ridotti per stare in proporzione
       g.scale(0.65, 0.65);
@@ -117,15 +122,15 @@
     if (s.hero || !SPEC[id] || !views[id] || views[id].length < 3) return gunslinger(g, s, P);
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim), dir = ax < 0 ? -1 : 1;
     const view = ay > 0.5 ? 0 : ay < -0.5 ? 2 : 1; // fronte, lato destro, retro
-    const flash = isFlash(P.cloth), px = SPEC[id].px;
+    const tc = tintOf(P), px = SPEC[id].px;
     const k = g.getTransform().a || 1;
     const hand = () => {
       if (id === 'scudiero') { if (s.arm) { g.save(); g.scale(0.7, 0.7); ART.drawShield(g, s); g.restore(); } return; }
       const half = (views[id][view].width * px) / k / 2;
-      hold(g, s, P, id, flash, view === 1 ? dir * 3 : dir * half * 0.7, FEET - (17 * px) / k);
+      hold(g, s, P, id, tc, view === 1 ? dir * 3 : dir * half * 0.7, FEET - (17 * px) / k);
     };
     if (view === 2) hand();
-    blit(g, id, view, flash, view === 1 && ax < 0, bobOf(g, s, px));
+    blit(g, id, view, tc, view === 1 && ax < 0, bobOf(g, s, px));
     if (view !== 2) hand();
   };
 
@@ -145,7 +150,7 @@
     }
     g.save();
     if (s.windup && !anim) g.translate((ax < 0 ? -1 : 1) * 2, 0);
-    blit(g, id, frame, isFlash(P.hide), anim ? ax < 0 : (view === 1 && ax < 0), anim ? 0 : bobOf(g, s, SPEC.toro.px));
+    blit(g, id, frame, tintOf(P), anim ? ax < 0 : (view === 1 && ax < 0), anim ? 0 : bobOf(g, s, SPEC.toro.px));
     g.restore();
   };
 
@@ -155,17 +160,17 @@
     const id = P.kind;
     if (!SPEC[id] || !views[id]) return dog(g, s, P);
     const pose = s.state === 'windup' ? 1 : s.state === 'pounce' ? 2 : 0;
-    blit(g, id, Math.min(pose, views[id].length - 1), isFlash(P.fur), Math.cos(s.aim) < 0, pose ? 0 : bobOf(g, s, SPEC[id].px));
+    blit(g, id, Math.min(pose, views[id].length - 1), tintOf(P), Math.cos(s.aim) < 0, pose ? 0 : bobOf(g, s, SPEC[id].px));
   };
 
   const rider = ART.drawRider;
   ART.drawRider = function (g, s, P, HP) {
     if (!views.cavaliere) return rider(g, s, P, HP);
-    const dir = Math.cos(s.aim) < 0 ? -1 : 1, flash = isFlash(P.cloth), px = SPEC.cavaliere.px;
+    const dir = Math.cos(s.aim) < 0 ? -1 : 1, tc = tintOf(P), px = SPEC.cavaliere.px;
     const k = g.getTransform().a || 1, lift = bobOf(g, s, px * 2), im = views.cavaliere[0];
-    blit(g, 'cavaliere', 0, flash, dir < 0, lift, 10);
+    blit(g, 'cavaliere', 0, tc, dir < 0, lift, 10);
     // le mani sulle redini stanno a circa (+17, -76) pixel veri dal centro della base
-    hold(g, s, P, 'cavaliere', flash, (dir * 17 * px) / k, 10 - ((im.height - 47) * px) / k - lift);
+    hold(g, s, P, 'cavaliere', tc, (dir * 17 * px) / k, 10 - ((im.height - 47) * px) / k - lift);
   };
 
   ART.DOG_PAL.kind = 'cane';

@@ -16,6 +16,27 @@ function flashPal(pal) {
   if (!w) { w = {}; for (const k in pal) w[k] = '#ffffff'; w.kind = pal.kind; flashPalCache.set(pal, w); }
   return w;
 }
+// versione arancione della palette: tinta calda del caricamento (telegraph)
+const warmPalCache = new WeakMap();
+function warmPal(pal) {
+  let w = warmPalCache.get(pal);
+  if (!w) { w = {}; for (const k in pal) w[k] = '#ff7a3a'; w.kind = pal.kind; w.tint = '#ff7a3a'; warmPalCache.set(pal, w); }
+  return w;
+}
+// intensita' (0..1) del caricamento di un nemico o boss, per la tinta calda
+function windupGlow(e) {
+  if (e.type === 'boss') {
+    if (e.bp === 'charge') return clamp(1 - (e.bpT || 0) / 0.62, 0, 1);
+    if (e.bp === 'blink') return clamp(1 - (e.bpT || 0) / 0.62, 0, 1) * 0.8;
+    return 0;
+  }
+  if (e.state === 'windup') {
+    const def = CFG.enemy[e.type] || {};
+    const total = def.windup || (e.ai === 'cane' ? 0.21 : 0.4);
+    return clamp(1 - (e.stateT || 0) / total, 0, 1);
+  }
+  return 0;
+}
 function drawScaled(g, s, fn) {
   const k = s * ART.RS; // pixel del canvas per unita d'arte
   const size = Math.ceil(SPR.S * k / 2) * 2; // lato pari: il centro cade su un pixel intero
@@ -670,9 +691,16 @@ function drawEntity(g, e, t) {
   }
   g.translate(x, y);
   entityProc(g, e, t);
+  // tinta calda pulsante durante il caricamento: si legge prima dello scatto o dello sparo
+  const warmA = windupGlow(e) * 0.42 * (0.72 + 0.28 * Math.sin(t * 24 + (e.variant || 0)));
   if (e.ai === 'cane') {
     const dp = e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL;
     drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce', state: e.state }, dp); });
+    if (warmA > 0.03) {
+      g.save(); g.globalAlpha = warmA;
+      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: true, state: e.state }, warmPal(dp)); });
+      g.restore();
+    }
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
       drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: false }, flashPal(dp)); });
@@ -681,6 +709,11 @@ function drawEntity(g, e, t) {
   } else if (e.type === 'caricatore') {
     const cwk = e.state === 'windup' ? clamp(1 - e.stateT / (CFG.enemy.caricatore.windup || 0.56), 0, 1) : 1;
     drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge', windupK: cwk }, ART.BRUTE_PAL); });
+    if (warmA > 0.03) {
+      g.save(); g.globalAlpha = warmA;
+      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: cwk }, warmPal(ART.BRUTE_PAL)); });
+      g.restore();
+    }
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
       drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.BRUTE_PAL)); });
@@ -699,6 +732,11 @@ function drawEntity(g, e, t) {
     if (bcv.sprite === 'brute') {
       const twk = e.bp === 'charge' ? clamp(1 - (e.bpT || 0) / 0.62, 0, 1) : 1;
       drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge', windupK: twk }, ART.TORO_PAL); });
+      if (warmA > 0.03) {
+        g.save(); g.globalAlpha = warmA;
+        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: twk }, warmPal(ART.TORO_PAL)); });
+        g.restore();
+      }
       if (e.flash > 0.05) {
         g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
         drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.TORO_PAL)); });
@@ -707,6 +745,11 @@ function drawEntity(g, e, t) {
     } else {
       const bs = ART.BOSS_SETS[bcv.id] || ART.BOSS_SET;
       drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); });
+      if (warmA > 0.03) {
+        g.save(); g.globalAlpha = warmA;
+        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, warmPal(bs.pal)); });
+        g.restore();
+      }
       if (e.flash > 0.05) {
         g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
         drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
@@ -731,11 +774,21 @@ function drawEntity(g, e, t) {
     if (e.type === 'cavaliere') {
       const hpal = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
       drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
+      if (warmA > 0.03) {
+        g.save(); g.globalAlpha = warmA;
+        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: true, charge: false }, warmPal(set.pal), warmPal(hpal)); });
+        g.restore();
+      }
       if (e.state === 'recover') {
         for (let k = 0; k < 3; k++) { const a = t * 7 + k * TAU / 3; ART.rect(g, Math.cos(a) * 12, -24 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
       }
     } else {
       drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, s, set.pal); });
+      if (warmA > 0.03) {
+        g.save(); g.globalAlpha = warmA;
+        drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, s, warmPal(set.pal)); });
+        g.restore();
+      }
     }
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;

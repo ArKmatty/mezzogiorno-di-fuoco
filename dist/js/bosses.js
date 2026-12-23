@@ -238,6 +238,11 @@ function updateBoss(e, dt, p) {
   if (e.bp === 'bstun') {
     e.vx = 0; e.vy = 0; e.moving = false;
     e.bpT -= dt;
+    // frenata: polvere che si alza dagli zoccoli nei primi istanti
+    if (e.bpT > 0.5) {
+      e.skidT = (e.skidT || 0) - dt;
+      if (e.skidT <= 0) { e.skidT = 0.05; spawnDust(e.x - Math.cos(e.lockAng || 0) * 10, e.y + 7, 1, 'dash'); }
+    }
     if (e.bpT <= 0) { e.bp = 'idle'; e.bpT = 0.15; }
     stepEnemyKinematics(e, dt);
     return;

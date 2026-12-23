@@ -1349,6 +1349,11 @@ function updatePlayer(dt) {
       p.walk += dt * (9.5 + 2 * Math.min(1, Math.hypot(p.vx, p.vy) / sp));
     } else p.moving = false;
   }
+  // sbuffi di polvere periodici sotto i piedi mentre cammina
+  if (p.moving && p.rollT <= 0) {
+    p.footT = (p.footT === undefined ? 0.22 : p.footT) - dt;
+    if (p.footT <= 0) { p.footT = 0.3; spawnDust(p.x - Math.cos(p.moveAng) * 5, p.y + 5, 1, 'dash'); }
+  } else p.footT = 0;
   p.kx -= p.kx * Math.min(1, dt * 9);
   p.ky -= p.ky * Math.min(1, dt * 9);
   p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt;

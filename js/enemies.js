@@ -223,6 +223,15 @@ function resolveSlash(e, def, ang) {
 function stepEnemyKinematics(e, dt) {
   e.x += (e.vx + e.kx) * dt; e.y += (e.vy + e.ky) * dt;
   collide(e, e.r);
+  // sbuffi di polvere periodici sotto i piedi mentre cammina o carica
+  const mvx = e.vx || 0, mvy = e.vy || 0, msp = Math.hypot(mvx, mvy);
+  if (e.moving && msp > 20 && !e.dead) {
+    e.footT = (e.footT === undefined ? 0.18 : e.footT) - dt;
+    if (e.footT <= 0) {
+      e.footT = msp > 160 ? 0.09 : 0.24;
+      spawnDust(e.x - mvx / msp * 5, e.y + 6, 1, 'dash');
+    }
+  } else e.footT = 0;
   const pl = G.player;
   if (pl && !pl.dead && pl.rollT <= 0 && e.state !== 'enter') {
     const dx = e.x - pl.x, dy = e.y - pl.y, rr = e.r + pl.r + 2, d2 = dx * dx + dy * dy;

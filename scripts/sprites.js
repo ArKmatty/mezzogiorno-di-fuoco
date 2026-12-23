@@ -10,6 +10,8 @@ const root = path.join(__dirname, '..');
 const dir = path.join(root, 'assets', 'sprites');
 const THREE = 'melee cecchino scudiero piromane dinamitardo bandolero tiratore jefe toro reverendo verdugo cuervo cane lupo'.split(' ');
 const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli arma_cannotto'.split(' ');
+// asset del rework: un riquadro per file (NPC del rifugio, arredi, props della strada, proiettili, effetti)
+const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte prop_tavolino prop_bacheca prop_bancone prop_tappeto prop_carro prop_staccionata prop_veranda proj_player proj_enemy proj_pellet proj_boss_bomb fx_dust_puff'.split(' ');
 // fogli multi-frame aggiuntivi: file <id>_<anim>.png con N figure affiancate; i frame si aggiungono
 // allo sprite base nel manifest (base.anims[anim] = [rect, ...]). Es. i 3 frame di carica di El Toro.
 const MULTI = {
@@ -84,7 +86,7 @@ const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(function (f) { ret
 files.forEach(function (f) {
   const id = f.slice(0, -4);
   const multi = MULTI[id] || null;
-  const expected = multi ? multi.frames : THREE.indexOf(id) >= 0 ? 3 : ONE.indexOf(id) >= 0 ? 1 : 0;
+  const expected = multi ? multi.frames : EXTRA.indexOf(id) >= 0 ? 1 : THREE.indexOf(id) >= 0 ? 3 : ONE.indexOf(id) >= 0 ? 1 : 0;
   if (!expected) { console.warn('ignorato (nome non previsto): ' + f); return; }
   try {
     const rects = findViews(readAlpha(path.join(dir, f)), expected);
