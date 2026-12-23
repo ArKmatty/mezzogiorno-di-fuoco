@@ -12,11 +12,8 @@ const THREE = 'melee cecchino scudiero piromane dinamitardo bandolero tiratore j
 const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli arma_cannotto'.split(' ');
 // asset del rework: un riquadro per file (NPC del rifugio, arredi, props della strada, proiettili, effetti)
 const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte prop_tavolino prop_bacheca prop_bancone prop_tappeto prop_carro prop_staccionata prop_veranda proj_player proj_enemy proj_pellet proj_boss_bomb fx_dust_puff'.split(' ');
-// fogli multi-frame aggiuntivi: file <id>_<anim>.png con N figure affiancate; i frame si aggiungono
-// allo sprite base nel manifest (base.anims[anim] = [rect, ...]). Es. i 3 frame di carica di El Toro.
-const MULTI = {
-  toro_carica: { base: 'toro', anim: 'carica', frames: 3 },
-};
+// animazioni facoltative: <id>_<nome>.png, dove <id> e' un nemico o un boss
+const ANIM = /^(.+?)_(walk|attack|carica|charge_windup|charge_lunge|charge_skid)$/;
 
 function readAlpha(file) {
   const buf = fs.readFileSync(file);
@@ -63,12 +60,12 @@ function findViews(img, expected) {
   for (let x = 0; x < img.w; x++) {
     if (!used[x]) continue;
     const last = runs[runs.length - 1];
-    if (last && x - last[1] <= img.w * 0.012) last[1] = x;
+    if (last && x - last[1] <= Math.max(1, img.w * 0.012)) last[1] = x;
     else runs.push([x, x]);
   }
   runs = runs.filter(function (r) { return r[1] - r[0] > img.w * 0.03; });
   if (expected === 1 && runs.length) runs = [[runs[0][0], runs[runs.length - 1][1]]];
-  if (runs.length !== expected) throw new Error('attese ' + expected + ' figure separate, trovate ' + runs.length);
+  if (expected && runs.length !== expected) throw new Error('attese ' + expected + ' figure separate, trovate ' + runs.length);
   return runs.map(function (r) {
     let top = img.h, bottom = 0;
     for (let y = 0; y < img.h; y++) {
@@ -85,21 +82,17 @@ let failed = false;
 const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(function (f) { return /\.png$/.test(f); }).sort() : [];
 files.forEach(function (f) {
   const id = f.slice(0, -4);
-  const multi = MULTI[id] || null;
-  const expected = multi ? multi.frames : EXTRA.indexOf(id) >= 0 ? 1 : THREE.indexOf(id) >= 0 ? 3 : ONE.indexOf(id) >= 0 ? 1 : 0;
-  if (!expected) { console.warn('ignorato (nome non previsto): ' + f); return; }
+  const m = ANIM.exec(id), anim = m && THREE.indexOf(m[1]) >= 0 ? m : null;
+  // 0 = numero di figure libero (strisce di animazione)
+  const roll = /^eroe_roll_(davanti|lato|dietro)$/.test(id);
+  const expected = roll ? 4 : anim ? (anim[2] === 'carica' ? 3 : anim[2].indexOf('charge_') === 0 ? 1 : 0)
+    : EXTRA.indexOf(id) >= 0 || ONE.indexOf(id) >= 0 ? 1 : THREE.indexOf(id) >= 0 ? 3 : -1;
+  if (expected < 0) { console.warn('ignorato (nome non previsto): ' + f); return; }
   try {
     const rects = findViews(readAlpha(path.join(dir, f)), expected);
-    out[id] = multi ? { file: 'assets/sprites/' + f, rects: rects, base: multi.base, anim: multi.anim } : { file: 'assets/sprites/' + f, rects: rects };
+    out[id] = { file: 'assets/sprites/' + f, rects: rects };
+    if (anim) Object.assign(out[id], { base: anim[1], anim: anim[2] });
   } catch (e) { console.error(f + ': ' + e.message); failed = true; }
-});
-// unisce i fogli multi-frame allo sprite base
-Object.keys(out).forEach(function (id) {
-  const e = out[id];
-  if (!e || !e.base) return;
-  if (!out[e.base]) { console.warn('animazione senza sprite base: ' + id); delete out[id]; return; }
-  (out[e.base].anims = out[e.base].anims || {})[e.anim] = e.rects;
-  delete out[id];
 });
 const target = path.join(root, 'js', 'sprite-manifest.js');
 const header = fs.readFileSync(target, 'utf8').split('var SPRITE_MANIFEST')[0];

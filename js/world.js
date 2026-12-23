@@ -234,8 +234,10 @@ function layoutRoom(room, rnd) {
     for (let i = 0; i < nc; i++) placeStatic(room, 'cactus', { circle: true, rMin: 9, rMax: 12 }, rnd);
     const nr = 1 + Math.floor(rnd() * 2);
     for (let i = 0; i < nr; i++) placeStatic(room, 'rock', { circle: true, rMin: 9, rMax: 13 }, rnd);
-    if (rnd() < 0.5) placeStatic(room, 'trough', { rect: true, w: 44, h: 18 }, rnd);
-    else placeStatic(room, 'hay', { rect: true, w: 26, h: 17 }, rnd);
+    const deco = rnd();
+    if (deco < 0.35) placeStatic(room, 'trough', { rect: true, w: 44, h: 18 }, rnd);
+    else if (deco < 0.65) placeStatic(room, 'hay', { rect: true, w: 26, h: 17 }, rnd);
+    else placeStatic(room, 'fence', { rect: true, w: 54, h: 12 }, rnd);
     if (rnd() < 0.5) {
       const cols = [['#3f7a4a', '#9fdc9a'], ['#9a5a24', '#f0c070']];
       const cc = cols[Math.floor(rnd() * cols.length)];

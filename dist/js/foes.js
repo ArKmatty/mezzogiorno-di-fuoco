@@ -17,8 +17,9 @@
   const FEET = 8;
   const views = {}; // id -> [canvas ridotti alla grandezza vera]
 
-  function bake(img, rects, spec) {
-    const block = spec.width ? rects[0][2] / spec.width : rects[0][3] / spec.rows;
+  const blocks = {}; // id -> pixel del file per ogni pixel vero
+  function bake(img, rects, spec, fixed) {
+    const block = fixed || (spec.width ? rects[0][2] / spec.width : rects[0][3] / spec.rows);
     return rects.map(([x, y, w, h]) => {
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w / block)); c.height = Math.max(1, Math.round(h / block));
@@ -28,40 +29,39 @@
       return c;
     });
   }
-  // sprite multi-frame: un record del manifest puo' avere anims: { nome: [rect, ...] }
-  // (o essere un foglio separato { base, anim, rects }). I frame finiscono in views[base].anims[nome].
+  // animazioni facoltative: <id>_<nome>.png = una o piu' figure di profilo rivolte a destra,
+  // disegnate alla stessa scala di <id>.png. Si caricano in views[id].anims[nome].
+  const waiting = {};
+  function attach(base, anim, img, rects) {
+    if (!views[base]) { (waiting[base] = waiting[base] || []).push([anim, img, rects]); return; }
+    (views[base].anims = views[base].anims || {})[anim] = bake(img, rects, SPEC[base], blocks[base]);
+  }
   const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
-  const pendingAnims = {};
-  function attachAnim(base, anim, frames) {
-    if (views[base]) (views[base].anims = views[base].anims || {})[anim] = frames;
-    else (pendingAnims[base] = pendingAnims[base] || {})[anim] = frames;
-  }
-  function flushAnims(base) {
-    const pend = pendingAnims[base]; if (!pend || !views[base]) return;
-    views[base].anims = Object.assign(views[base].anims || {}, pend);
-    delete pendingAnims[base];
-  }
   Object.keys(manifest).forEach((id) => {
     const ent = manifest[id];
-    const base = ent.base && SPEC[ent.base] ? ent.base : null;
-    if (!SPEC[id] && !base) return;
+    if (ent.base ? !SPEC[ent.base] : !SPEC[id]) return;
     const img = new Image();
     img.onload = () => {
-      if (base) {
-        // foglio di animazione separato: si aggiunge allo sprite base (es. toro_carica -> toro.anims.carica)
-        attachAnim(base, ent.anim || 'default', bake(img, ent.rects, SPEC[base]));
-        return;
-      }
-      views[id] = bake(img, ent.rects, SPEC[id]);
-      if (ent.anims) Object.keys(ent.anims).forEach((a) => attachAnim(id, a, bake(img, ent.anims[a], SPEC[id])));
-      flushAnims(id);
+      if (ent.base) { attach(ent.base, ent.anim, img, ent.rects); return; }
+      const spec = SPEC[id];
+      blocks[id] = spec.width ? ent.rects[0][2] / spec.width : ent.rects[0][3] / spec.rows;
+      views[id] = bake(img, ent.rects, spec);
+      (waiting[id] || []).forEach((w) => attach(id, w[0], w[1], w[2]));
+      delete waiting[id];
       // le armi entrano nello stesso archivio di revolver e carabina
-      if (SPEC[id].width) ART.SPRITE_IMG[id] = Object.assign(views[id][0], { complete: true, naturalWidth: views[id][0].width });
+      if (spec.width) ART.SPRITE_IMG[id] = Object.assign(views[id][0], { complete: true, naturalWidth: views[id][0].width });
     };
     img.src = ent.file;
   });
+  // frame di camminata o attacco, se qualcuno li ha aggiunti
+  function animFrame(id, s) {
+    const a = views[id].anims;
+    if (!a) return null;
+    if (a.attack && s.recoil > 0.5) return a.attack[Math.min(a.attack.length - 1, Math.floor((1 - Math.min(1, s.recoil / 4.5)) * a.attack.length))];
+    if (a.walk && s.moving) return a.walk[Math.floor(Math.abs(s.walk || 0) / (Math.PI * 2) * a.walk.length) % a.walk.length];
+    return null;
+  }
 
-  // tinta piena di una vista: bianca per il colpo, calda per il caricamento
   const tints = new WeakMap();
   function tint(src, color) {
     const col = color || '#ffffff';
@@ -130,7 +130,8 @@
       hold(g, s, P, id, tc, view === 1 ? dir * 3 : dir * half * 0.7, FEET - (17 * px) / k);
     };
     if (view === 2) hand();
-    blit(g, id, view, tc, view === 1 && ax < 0, bobOf(g, s, px));
+    const frame = view === 1 ? animFrame(id, s) : null;
+    blit(g, id, frame || view, tc, view === 1 && ax < 0, frame ? 0 : bobOf(g, s, px));
     if (view !== 2) hand();
   };
 
@@ -140,17 +141,14 @@
     if (id !== 'toro' || !views.toro || views.toro.length < 3) return brute(g, s, P);
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim);
     const view = ay > 0.5 ? 0 : ay < -0.5 ? 2 : 1;
-    // frame di carica (es. toro_carica.png, 3 pose): si scelgono in base al caricamento
-    const charge = views.toro.anims && views.toro.anims.carica;
-    let frame = view, anim = false;
-    if (charge && charge.length && s.windup) {
-      const k = Math.max(0, Math.min(0.999, s.windupK === undefined ? 0.5 : s.windupK));
-      frame = charge[Math.min(charge.length - 1, Math.floor(k * charge.length))];
-      anim = true;
-    }
+    // carica: toro_charge_windup / _lunge / _skid (oppure toro_carica.png con le tre pose)
+    const a = views.toro.anims || {}, step = s.chargeFrame;
+    const pose = step && (a['charge_' + step] ? a['charge_' + step][0] : a.carica && a.carica[{ windup: 0, lunge: 1, skid: 2 }[step]]);
+    const walk = !step && view === 1 ? animFrame(id, s) : null;
+    const left = step ? Math.cos(s.lockAng === undefined ? s.aim : s.lockAng) < 0 : ax < 0;
     g.save();
-    if (s.windup && !anim) g.translate((ax < 0 ? -1 : 1) * 2, 0);
-    blit(g, id, frame, tintOf(P), anim ? ax < 0 : (view === 1 && ax < 0), anim ? 0 : bobOf(g, s, SPEC.toro.px));
+    if (s.windup && !pose) g.translate((ax < 0 ? -1 : 1) * 2, 0);
+    blit(g, id, pose || walk || view, tintOf(P), pose ? left : view === 1 && ax < 0, pose || walk ? 0 : bobOf(g, s, SPEC.toro.px));
     g.restore();
   };
 

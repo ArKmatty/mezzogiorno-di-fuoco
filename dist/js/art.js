@@ -1186,7 +1186,7 @@ const ART = (function () {
     }
   }
 
-  function paintSaloonFloor(g, rand, rw, rh) {
+  function paintSaloonFloor(g, rand, rw, rh, noRug) {
     rw = rw || W; rh = rh || H;
     const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
     rect(g, A.x0, A.y0, spanW, spanH, '#3d2416');
@@ -1213,6 +1213,7 @@ const ART = (function () {
     rect(g, A.x0 + 8, A.y0, 1, spanH, 'rgba(255,200,120,0.08)');
     rect(g, A.x1 - 9, A.y0, 1, spanH, 'rgba(255,200,120,0.08)');
 
+    if (noRug) return;
     // tappeto centrale: bordeaux profondo, bordo discreto, pochi medaglioni
     const cx = Math.round(rw / 2);
     const rx = cx - 30, ry = 66, cw = 60, ch = A.y1 - ry - 6;
@@ -1597,6 +1598,12 @@ const ART = (function () {
       ell(g, cx + 0.6, cy + 0.6, 1.0, 1.0, '#6b3d20');
     },
 
+    fence(g, p) {
+      const x = p.x, y = p.y, w = p.w, h = p.h;
+      for (const ry of [y - 4, y + h - 6]) { rect(g, x, ry - 1, w, 5, '#120a08'); rect(g, x, ry, w, 3, '#7a4e28'); }
+      for (let k = 2; k < w; k += (w - 8) / 2) { rect(g, x + k - 1, y - 9, 6, h + 10, '#120a08'); rect(g, x + k, y - 8, 4, h + 8, '#9c6a3c'); }
+    },
+
     wagon(g, p, rand) {
       const x = p.x, y = p.y, w = p.w, h = p.h;
       ell(g, x + w / 2 + 2, y + h + 1, w / 2 + 1, 6, 'rgba(0,0,0,0.24)');
@@ -1923,6 +1930,7 @@ const ART = (function () {
       return;
     }
     if (s.kind === 'porch') {
+      if (typeof SCENERY !== 'undefined' && SCENERY.porch(g, s)) return;
       rect(g, x - 2, y - 2, w + 4, h + 4, '#150b07');
       rect(g, x, y, w, h, '#9c6c3a');
       for (let yy = y + 2; yy < y + h - 2; yy += 10) {
@@ -2223,17 +2231,18 @@ const ART = (function () {
     g.imageSmoothingEnabled = false;
     g.scale(RS, RS);
     const rand = rng(20261218);
-    paintSaloonFloor(g, rand);
+    const ready = (id) => typeof SCENERY !== 'undefined' && SCENERY.has(id);
+    paintSaloonFloor(g, rand, W, H, ready('prop_tappeto'));
     paintProps(g, [
-      { kind: 'piano', x: 470, y: 122, w: 46, h: 26, seed: 11 },
-      { kind: 'counter', x: 70, y: 150, w: 32, h: 124, side: 'right', seed: 22 },
-      { kind: 'table', x: 250, y: 140, r: 17, seed: 33 },
-      { kind: 'table', x: 230, y: 262, r: 17, seed: 44 },
+      { kind: 'piano', x: 470, y: 122, w: 46, h: 26, seed: 11, art: 'prop_pianoforte' },
+      { kind: 'counter', x: 26, y: 206, w: 96, h: 30, side: 'right', seed: 22, art: 'prop_bancone' },
+      { kind: 'table', x: 250, y: 140, r: 17, seed: 33, art: 'prop_tavolino' },
+      { kind: 'table', x: 196, y: 262, r: 17, seed: 44, art: 'prop_tavolino' },
       { kind: 'barrel', x: 560, y: 300, r: 10, seed: 55 },
       { kind: 'barrel', x: 590, y: 120, r: 10, seed: 66 },
       { kind: 'crate', x: 420, y: 270, w: 24, h: 24, seed: 77 },
-      { kind: 'cactus', x: 150, y: 260, r: 11, seed: 88 },
-    ]);
+      { kind: 'cactus', x: 140, y: 300, r: 11, seed: 88 },
+    ].filter((p) => !p.art || !ready(p.art)));
     paintFacade(g, 'saloon', rand);
     paintWalls(g, 'saloon', rand, W, H, false);
     return c;

@@ -70,8 +70,9 @@ function procPhase(seed) {
   return ((s * 0.6180339887) % 1) * Math.PI * 2;
 }
 function entityPhase(e) {
-  if (typeof e.phaseOffset === 'number') return e.phaseOffset;
-  return procPhase((e.x || 0) * 0.13 + (e.y || 0) * 0.07 + (e.variant || 0) * 1.7 + (e.r || 0) * 0.3);
+  // assegnata una volta sola: ricavarla dalla posizione faceva saltare il respiro a ogni spinta
+  if (typeof e.phaseOffset !== 'number') e.phaseOffset = Math.random() * TAU;
+  return e.phaseOffset;
 }
 // o: { t, phase, moving, walk, windup 0..1, attack 0..1, hit 0..1, kx, ky }
 function procTransform(g, o) {
@@ -83,6 +84,8 @@ function procTransform(g, o) {
   let br = 0;
   if (!moving && wu <= 0 && hit <= 0.02) br = Math.sin((o.t || 0) * 2.1 + ph);
   let sx = 1, sy = 1, dy = 0, rot = 0;
+  const FOOT = 10; // altezza dei piedi sotto l'origine: perno di schiacciamenti e inclinazioni
+  g.translate(0, FOOT);
   // camminata: sobbalzo e leggera inclinazione laterale
   if (moving) {
     const w = o.walk || 0;
@@ -106,6 +109,14 @@ function procTransform(g, o) {
   if (sx !== 1 || sy !== 1) g.scale(sx, sy);
   if (dy) g.translate(0, dy);
   if (rot) g.rotate(rot);
+  g.translate(0, -FOOT);
+}
+// posa della carica di El Toro secondo lo stato reale del boss
+function toroFrame(e) {
+  if (e.bp === 'charge') return 'windup';
+  if (e.bp === 'bcharge') return 'lunge';
+  if (e.bp === 'bstun' && e.bpT > 0.5) return 'skid';
+  return null;
 }
 // avanzamento del caricamento/attacco per i nemici (0 = fermo, 1 = massimo)
 function entityProc(g, e, t) {
@@ -580,16 +591,19 @@ function drawPlayer(g, t) {
         i < 2 ? '#fff3d0' : '#ffcf7a', 1.7 * fade + 0.5);
     }
     g.globalAlpha = 1;
-    // capriola: il corpo si accuccia in una palla, salta e compie un giro completo nella direzione del tuffo
-    const ball = 1 - ROLL_TUCK_BALL * tuck;
-    g.translate(0, cy);
-    g.rotate(spin);
-    g.scale(ball, ball);
+    // con i fotogrammi disegnati il giro e' gia' nelle pose; altrimenti si ruota il disegno a codice
     if (p.rollIF > 0) g.globalAlpha = 0.88;
-    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, tuck: tuck, t: t }, heroSet().pal); });
-    if (p.hitFlash > 0.02) {
-      g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
-      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, tuck: tuck, t: t }, flashPal(heroSet().pal)); });
+    if (!SCENERY.roll(g, p.rollAng, 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1), 12)) {
+      // capriola: il corpo si accuccia in una palla, salta e compie un giro completo nella direzione del tuffo
+      const ball = 1 - ROLL_TUCK_BALL * tuck;
+      g.translate(0, cy);
+      g.rotate(spin);
+      g.scale(ball, ball);
+      drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, tuck: tuck, t: t }, heroSet().pal); });
+      if (p.hitFlash > 0.02) {
+        g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
+        drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.rollAng, moving: false, moveAng: p.rollAng, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, tuck: tuck, t: t }, flashPal(heroSet().pal)); });
+      }
     }
   } else {
     if (blink) g.globalAlpha = 0.45;
@@ -754,10 +768,10 @@ function drawEntity(g, e, t) {
     const bcv = bossCfg(e);
     if (bcv.sprite === 'brute') {
       const twk = e.bp === 'charge' ? clamp(1 - (e.bpT || 0) / 0.62, 0, 1) : 1;
-      drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge', windupK: twk }, ART.TORO_PAL); });
+      drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge', windupK: twk, chargeFrame: toroFrame(e), lockAng: e.lockAng }, ART.TORO_PAL); });
       if (warmA > 0.03) {
         g.save(); g.globalAlpha = warmA;
-        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: twk }, warmPal(ART.TORO_PAL)); });
+        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: twk, chargeFrame: toroFrame(e), lockAng: e.lockAng }, warmPal(ART.TORO_PAL)); });
         g.restore();
       }
       if (e.flash > 0.05) {
@@ -919,7 +933,13 @@ function drawBullets(g, t) {
     if (b.tuffo) ART.line(g, b.x - b.vx * 0.045, b.y - b.vy * 0.045, b.x, b.y, 'rgba(155,224,138,0.55)', 2.5);
     if (b.bounce > 0 && b.kind === 'bullet') ART.line(g, b.x - b.vx * 0.05, b.y - b.vy * 0.05, b.x, b.y, 'rgba(255,170,70,0.40)', 2);
     if (b.tuffo && b.kind !== 'heavy') ART.ell(g, b.x, b.y, 5, 5, 'rgba(155,224,138,0.20)');
-    if (b.kind === 'heavy') {
+    const way = Math.atan2(b.vy, b.vx);
+    if (b.kind === 'pellet' && SCENERY.has('proj_pellet')) {
+      ART.line(g, tx, ty, b.x, b.y, '#ffe36a', 1.5);
+      SCENERY.shot(g, 'proj_pellet', b.x, b.y, way, 5, 0.5);
+    } else if (b.kind !== 'pellet' && SCENERY.shot(g, 'proj_player', b.x, b.y, way, b.kind === 'heavy' ? 19 : 14)) {
+      // disegnato dallo sprite
+    } else if (b.kind === 'heavy') {
       ART.line(g, tx, ty, b.x, b.y, '#ffd24a', 4);
       ART.line(g, tx, ty, b.x, b.y, '#fff6d0', 2);
       ART.rect(g, b.x - 2, b.y - 2, 4, 4, '#ffffff');
@@ -938,6 +958,7 @@ function drawBullets(g, t) {
     ART.ell(g, b.x, b.y, halo, halo, 'rgba(255,96,64,0.20)');
     const tail = b.kind === 'heavy' ? 0.05 : b.kind === 'boss' ? 0.035 : 0.026;
     const tx = b.x - b.vx * tail, ty = b.y - b.vy * tail;
+    if (SCENERY.shot(g, 'proj_enemy', b.x, b.y, Math.atan2(b.vy, b.vx), b.r * (b.kind === 'bullet' || !b.kind ? 4.6 : 4.2), 0.72)) continue;
     if (b.kind === 'heavy') {
       ART.line(g, tx, ty, b.x, b.y, '#b3272c', b.r * 1.9);
       ART.line(g, tx, ty, b.x, b.y, '#ff8a4a', b.r * 1.2);
@@ -970,6 +991,7 @@ function drawBombs(g, t) {
       ART.rect(g, x - 1 + Math.round(Math.sin(b.t * 30) * 1.5), y - 10 + Math.round(Math.cos(b.t * 26) * 1.2), 2, 3, Math.floor(b.t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
       continue;
     }
+    if (SCENERY.centred(g, 'proj_boss_bomb', x + 1, y - 2, 15)) continue;
     ART.ell(g, x, y, 5.5, 5.5, '#1d110b');
     ART.ell(g, x, y, 4.4, 4.4, '#3f3d46');
     ART.ell(g, x - 1.2, y - 1.2, 1.8, 1.5, '#8a8894');
@@ -1003,6 +1025,7 @@ function drawParticles(g, t) {
     } else {
       const k = clamp(q.life / q.max, 0, 1);
       g.globalAlpha = Math.min(1, k * (q.alpha || 0.4) * 1.6);
+      if (q.kind === 'dust' && SCENERY.centred(g, 'fx_dust_puff', q.x, q.y, q.r * 3)) continue;
       ART.ell(g, q.x, q.y, q.r, q.r * 0.85, 'rgb(' + q.col + ')');
     }
   }

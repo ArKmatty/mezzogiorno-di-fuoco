@@ -1,0 +1,170 @@
+/* Arredi, NPC del rifugio, proiettili, effetti, cappelli ed eroe del menu.
+   I PNG stanno in assets/sprites/ (riquadri in sprite-manifest.js).
+   Senza file, o finche' l'immagine non e' pronta, resta il disegno a codice. */
+var SCENERY = (function () {
+  // w = larghezza a schermo in unita' di gioco (640x360); rows = altezza in pixel veri (NPC)
+  const SPEC = {
+    npc_viejo: { rows: 64 }, npc_arsenale: { rows: 64 }, npc_pianista: { rows: 64 }, npc_sarto: { rows: 64 },
+    prop_pianoforte: { w: 50 }, prop_tavolino: { w: 42 }, prop_bacheca: { w: 46 }, prop_bancone: { w: 96 },
+    prop_tappeto: { w: 100 }, prop_carro: { w: 84 }, prop_staccionata: { w: 56 }, prop_veranda: { w: 138 },
+    eroe_roll_davanti: { strip: true }, eroe_roll_lato: { strip: true }, eroe_roll_dietro: { strip: true },
+    proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
+  };
+  const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
+  const art = {}; // id -> canvas ritagliato
+  const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
+
+  Object.keys(SPEC).forEach((id) => {
+    const ent = manifest[id];
+    if (!ent) return;
+    const img = new Image();
+    img.onload = () => {
+      const [x, y, w, h] = ent.rects[0], s = SPEC[id];
+      // riduce gli ingrandimenti alla grandezza finale; i file gia' piccoli restano come sono
+      const want = s.rows ? h / s.rows : s.w ? w / (s.w / UNIT) : 1;
+      const block = Math.max(1, want);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w / block)); c.height = Math.max(1, Math.round(h / block));
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+      // strisce: un canvas per figura, alla grandezza vera del file
+      art[id] = s.strip ? ent.rects.map(([fx, fy, fw, fh]) => {
+        const f = document.createElement('canvas'); f.width = fw; f.height = fh;
+        f.getContext('2d').drawImage(img, fx, fy, fw, fh, 0, 0, fw, fh);
+        return f;
+      }) : c;
+      if (typeof hub !== 'undefined') hub.bg = null;
+    };
+    img.src = ent.file;
+  });
+
+  const has = (id) => !!art[id];
+  function size(id, w) {
+    const c = art[id], s = SPEC[id];
+    const width = w || (s.rows ? c.width * UNIT : s.w);
+    return [width, (c.height * width) / c.width];
+  }
+  // disegna con la base centrata in (cx, by)
+  function stand(g, id, cx, by, w, mirror) {
+    const [dw, dh] = size(id, w);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(cx, by);
+    if (mirror) g.scale(-1, 1);
+    g.drawImage(art[id], -dw / 2, -dh, dw, dh);
+    g.restore();
+  }
+  // proiettile rivolto verso destra nel file, ruotato nella direzione di volo; la testa sta in (x, y)
+  function shot(g, id, x, y, ang, len, head) {
+    if (!art[id]) return false;
+    const [dw, dh] = size(id, len);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(x, y);
+    g.rotate(ang);
+    g.drawImage(art[id], -dw * (head === undefined ? 0.8 : head), -dh / 2, dw, dh);
+    g.restore();
+    return true;
+  }
+  function centred(g, id, x, y, w) {
+    if (!art[id]) return false;
+    const [dw, dh] = size(id, w);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(art[id], x - dw / 2, y - dh / 2, dw, dh);
+    g.restore();
+    return true;
+  }
+
+  // veranda: poggia sul bordo basso del blocco solido che gia' esisteva
+  function porch(g, s) {
+    if (!art.prop_veranda) return false;
+    stand(g, 'prop_veranda', s.x + s.w / 2, s.y + s.h, s.w);
+    return true;
+  }
+
+  // carro e staccionata sostituiscono i disegni a codice (il carro rovesciato resta a codice)
+  const wagon = ART.PROP_PAINTERS.wagon, fence = ART.PROP_PAINTERS.fence;
+  ART.PROP_PAINTERS.wagon = function (g, p) {
+    if (!art.prop_carro) return wagon.apply(this, arguments);
+    const cx = p.x + p.w / 2, by = p.y + p.h + 3;
+    ART.ell(g, cx, by - 3, 40, 6, 'rgba(0,0,0,0.26)');
+    stand(g, 'prop_carro', cx, by);
+  };
+  ART.PROP_PAINTERS.fence = function (g, p) {
+    if (!art.prop_staccionata) return fence.apply(this, arguments);
+    const cx = p.x + p.w / 2, by = p.y + p.h + 1;
+    ART.ell(g, cx, by - 1, p.w / 2 + 1, 3.5, 'rgba(0,0,0,0.24)');
+    stand(g, 'prop_staccionata', cx, by);
+  };
+
+  // cappello caduto: mappa di pixel colorata con la palette di chi lo portava
+  const HAT = [
+    '.....kkkkkk.....',
+    '....khhhcccdk...',
+    '....khccccccdk..',
+    '....kbbbbbbbbk..',
+    '.kkkkbbbbbbbbkkk',
+    'khhhhccccccccddk',
+    '.kddddddddddddk.',
+    '..kkkkkkkkkkkk..',
+  ];
+  const hats = new WeakMap();
+  function hatImage(pal) {
+    let c = hats.get(pal);
+    if (c) return c;
+    const col = { k: '#120a0a', h: pal.hatHi || '#84582f', c: pal.hat || '#5a3a22', d: pal.hatDk || '#3a2414', b: pal.band || '#2c1c12' };
+    c = document.createElement('canvas'); c.width = HAT[0].length; c.height = HAT.length;
+    const g = c.getContext('2d');
+    HAT.forEach((row, y) => [...row].forEach((ch, x) => { if (col[ch]) { g.fillStyle = col[ch]; g.fillRect(x, y, 1, 1); } }));
+    hats.set(pal, c);
+    return c;
+  }
+  ART.drawLooseHat = function (g, x, y, spin, tilt, pal) {
+    const c = hatImage(pal), w = c.width * UNIT, h = c.height * UNIT;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(x, y);
+    g.rotate(tilt || 0);
+    g.scale(Math.cos(spin || 0) < 0 ? -1 : 1, 1);
+    g.drawImage(c, -w / 2, -h / 2, w, h);
+    g.restore();
+  };
+
+  // menu: l'eroe vero, di fronte, ingrandito di un fattore intero
+  const silhouette = ART.heroSil;
+  let stage = null;
+  ART.heroSil = function (g, cx, by) {
+    if (!ART.SPRITE_IMG || !ART.SPRITE_IMG.eroe_davanti1 || !ART.SPRITE_IMG.eroe_davanti1.naturalWidth) return silhouette.apply(this, arguments);
+    const R = ART.RS, W0 = 64, H0 = 64, FOOT = 48, Z = 3;
+    if (!stage) { stage = document.createElement('canvas'); stage.width = W0 * R; stage.height = H0 * R; }
+    const o = stage.getContext('2d');
+    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, stage.width, stage.height);
+    o.setTransform(R, 0, 0, R, (W0 / 2) * R, FOOT * R);
+    o.imageSmoothingEnabled = false;
+    const set = heroSet();
+    ART.drawGunslinger(o, { aim: Math.PI / 2 - 0.35, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: set.arm, bowler: false, flaps: false, hero: true, t: 0 }, set.pal);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(stage, cx - (W0 / 2) * Z, by - (FOOT + 8) * Z, W0 * Z, H0 * Z);
+    g.restore();
+  };
+
+  // capriola dell'eroe: 4 pose per direzione, k = avanzamento 0..1, piedi in basso
+  function roll(g, ang, k, feet) {
+    const ax = Math.cos(ang), ay = Math.sin(ang);
+    const set = art['eroe_roll_' + (ay > 0.7 ? 'davanti' : ay < -0.7 ? 'dietro' : 'lato')];
+    if (!set || (typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico')) return false;
+    const c = set[Math.max(0, Math.min(set.length - 1, Math.floor(k * set.length)))];
+    const w = c.width * UNIT, h = c.height * UNIT;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    if (ax < 0 && Math.abs(ay) <= 0.7) g.scale(-1, 1);
+    g.drawImage(c, -w / 2, feet - h, w, h);
+    g.restore();
+    return true;
+  }
+
+  return { roll, has, size, stand, shot, centred, porch };
+})();
