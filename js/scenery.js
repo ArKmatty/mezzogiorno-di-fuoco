@@ -1,4 +1,4 @@
-/* Arredi, NPC del rifugio, proiettili, effetti, cappelli ed eroe del menu.
+/* Arredi, pavimenti, NPC del rifugio, proiettili, effetti, cappelli ed eroe del menu.
    I PNG stanno in assets/sprites/ (riquadri in sprite-manifest.js).
    Senza file, o finche' l'immagine non e' pronta, resta il disegno a codice. */
 var SCENERY = (function () {
@@ -9,6 +9,7 @@ var SCENERY = (function () {
     prop_tappeto: { w: 64 }, prop_carro: { w: 84 }, prop_staccionata: { w: 56 }, prop_veranda: { w: 138 },
     eroe_roll_davanti: { strip: true }, eroe_roll_lato: { strip: true }, eroe_roll_dietro: { strip: true },
     proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
+    floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
   };
   const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
   const art = {}; // id -> canvas ritagliato
@@ -34,6 +35,11 @@ var SCENERY = (function () {
         return f;
       }) : c;
       if (typeof hub !== 'undefined') hub.bg = null;
+      // stanze gia' disegnate prima che il pavimento fosse pronto
+      if (id.startsWith('floor_') && typeof G !== 'undefined' && G) {
+        new Set([G.room, ...Object.values(G.rooms || {}), ...Object.values(G.secretRooms || {})])
+          .forEach((r) => { if (r && r.bg) r.bg = ART.buildBackground(r); });
+      }
     };
     img.src = ent.file;
   });
@@ -73,6 +79,58 @@ var SCENERY = (function () {
     g.imageSmoothingEnabled = false;
     g.drawImage(art[id], x - dw / 2, y - dh / 2, dw, dh);
     g.restore();
+    return true;
+  }
+
+  // ---- pavimenti: si lavora in pixel del canvas, 2 per ogni pixel del file ----
+  function onFloor(g, x, y, w, h, paint) {
+    const R = ART.RS;
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.translate(x, y); g.scale(1 / R, 1 / R);
+    g.imageSmoothingEnabled = false;
+    paint(w * R, h * R);
+    g.restore();
+  }
+  // assi del saloon: ogni fila pesca assi a caso e parte sfalsata, cosi' il disegno non si ripete
+  const PLANK = { w: 128, h: 21, n: 12 };
+  function planks(g, rand, x, y, w, h) {
+    const img = art.floor_saloon;
+    if (!img) return false;
+    const pw = PLANK.w * 2, ph = PLANK.h * 2;
+    onFloor(g, x, y, w, h, (cw, ch) => {
+      let shift = Math.floor(rand() * PLANK.w), above = [];
+      for (let py = 0; py < ch; py += ph) {
+        const row = [];
+        for (let px = -shift * 2; px < cw; px += pw) {
+          let k;
+          do k = Math.floor(rand() * PLANK.n); while (k === row[row.length - 1] || above.includes(k));
+          row.push(k);
+          g.drawImage(img, 0, k * PLANK.h, PLANK.w, PLANK.h, px, py, pw, ph);
+        }
+        above = row.length < PLANK.n - 1 ? row : [];
+        // giunti lontani almeno un quarto d'asse da quelli della fila sopra
+        shift = (shift + Math.floor(PLANK.w * (0.25 + rand() * 0.5))) % PLANK.w;
+      }
+    });
+    return true;
+  }
+  // sabbia della strada: base senza giunture e sassi sparsi a caso
+  const SAND_VEIL = 'rgba(44,24,12,0.36)'; // la texture e' molto chiara: velata, personaggi e colpi staccano
+  function sand(g, rand, x, y, w, h) {
+    const img = art.floor_strada, stones = art.floor_sassi;
+    if (!img || !stones) return false;
+    const tw = img.width * 2, th = img.height * 2;
+    onFloor(g, x, y, w, h, (cw, ch) => {
+      const ox = Math.floor(rand() * img.width) * 2, oy = Math.floor(rand() * img.height) * 2;
+      for (let py = -oy; py < ch; py += th) for (let px = -ox; px < cw; px += tw) g.drawImage(img, px, py, tw, th);
+      for (let i = Math.round((w * h) / 4500); i > 0; i--) {
+        const s = stones[Math.floor(rand() * stones.length)];
+        g.drawImage(s, Math.floor((rand() * cw) / 2) * 2, Math.floor((rand() * ch) / 2) * 2, s.width * 2, s.height * 2);
+      }
+      g.fillStyle = SAND_VEIL;
+      g.fillRect(0, 0, cw, ch);
+    });
     return true;
   }
 
@@ -168,5 +226,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { roll, hasRoll, has, size, stand, shot, centred, porch };
+  return { roll, hasRoll, has, size, stand, shot, centred, porch, planks, sand };
 })();

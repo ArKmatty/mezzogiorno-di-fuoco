@@ -225,6 +225,93 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "floor_saloon": {
+  "file": "assets/sprites/floor_saloon.png",
+  "rects": [
+   [
+    0,
+    0,
+    128,
+    252
+   ]
+  ]
+ },
+ "floor_sassi": {
+  "file": "assets/sprites/floor_sassi.png",
+  "rects": [
+   [
+    2,
+    0,
+    8,
+    7
+   ],
+   [
+    14,
+    0,
+    8,
+    7
+   ],
+   [
+    26,
+    0,
+    7,
+    7
+   ],
+   [
+    37,
+    0,
+    8,
+    7
+   ],
+   [
+    49,
+    2,
+    9,
+    5
+   ],
+   [
+    62,
+    2,
+    9,
+    5
+   ],
+   [
+    75,
+    3,
+    8,
+    4
+   ],
+   [
+    87,
+    3,
+    8,
+    4
+   ],
+   [
+    117,
+    2,
+    7,
+    5
+   ],
+   [
+    128,
+    3,
+    7,
+    4
+   ]
+  ]
+ },
+ "floor_strada": {
+  "file": "assets/sprites/floor_strada.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    512
+   ]
+  ]
+ },
  "fx_dust_puff": {
   "file": "assets/sprites/fx_dust_puff.png",
   "rects": [

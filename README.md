@@ -82,6 +82,7 @@ The browser source uses classic script files rather than a bundler. Keep the scr
 - `tests/game-tests.js` covers chests, ambushes, the secret room, save loading, upgrade rules, loot reroll and skip, the shop, the daily challenge, key rebinding, the trophy board, the secret-boss floors, and UI drawing. Run it with `node tests/game-tests.js`.
 - `scripts/playtest.js` is a headless bot that plays full runs. Use it to compare upgrades, secondary weapons, and natural runs:
   `node scripts/playtest.js --seeds 20 --suite all` (suites: `upgrades`, `weapons`, `natural`; options: `--only a,b`, `--json file.json`). It can also be required as a module (`runBot`, `runSuite`, `loadGame`).
+- `scripts/floors.py` prepares the saloon and street floors from two 1024 × 1024 textures (needs Pillow and numpy): `python scripts/floors.py wood.png sand.png`, then `node scripts/sprites.js` and `node scripts/build.js`.
 - `worker.js`, `sites.manifest.json`, and `site.json` configure static asset hosting. The worker serves the files from `dist/`.
 
 ## Claude Code tools (optional)

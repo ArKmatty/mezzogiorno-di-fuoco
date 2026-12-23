@@ -1186,9 +1186,12 @@ const ART = (function () {
     }
   }
 
-  function paintSaloonFloor(g, rand, rw, rh, noRug) {
-    rw = rw || W; rh = rh || H;
-    const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
+  // pavimenti dai PNG (js/scenery.js); false = non ancora pronti, si disegna a codice
+  function floorArt(kind, g, rand, x, y, w, h) {
+    return typeof SCENERY !== 'undefined' && SCENERY[kind](g, rand, x, y, w, h);
+  }
+
+  function paintSaloonBoards(g, rand, spanW, spanH) {
     rect(g, A.x0, A.y0, spanW, spanH, '#3d2416');
     paintPlankFloor(g, A.x0, A.y0, spanW, spanH,
       ['#4a2c1b', '#452919', '#4f3020', '#422718', '#4c2d1c', '#472a1a'], '#23130b', rand, { rowH: 12 });
@@ -1205,6 +1208,12 @@ const ART = (function () {
       rect(g, px, py, 1, 1, 'rgba(201,145,60,0.55)');
       rect(g, px, py + 1, 1, 1, 'rgba(10,6,4,0.4)');
     }
+  }
+
+  function paintSaloonFloor(g, rand, rw, rh, noRug) {
+    rw = rw || W; rh = rh || H;
+    const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
+    if (!floorArt('planks', g, rand, A.x0, A.y0, spanW, spanH)) paintSaloonBoards(g, rand, spanW, spanH);
     // ombreggiatura dei bordi (bande nette)
     rect(g, A.x0, A.y0, spanW, 6, 'rgba(10,5,4,0.40)');
     rect(g, A.x0, A.y1 - 14, spanW, 14, 'rgba(10,5,4,0.34)');
@@ -1246,9 +1255,7 @@ const ART = (function () {
     rect(g, rx + 24, ry + 96, 6, 2, 'rgba(255,210,160,0.07)');
   }
 
-  function paintStreetFloor(g, rand, rw, rh) {
-    rw = rw || W; rh = rh || H;
-    const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
+  function paintStreetGround(g, rand, spanW, spanH) {
     rect(g, A.x0, A.y0, spanW, spanH, '#7a5734');
     // fasce orizzontali di terra con dithering (niente macchie morbide)
     const tones = ['#785531', '#7e5a36', '#74512f', '#7c5834', '#765331'];
@@ -1303,6 +1310,12 @@ const ART = (function () {
         cx = nx; cy = ny;
       }
     }
+  }
+
+  function paintStreetFloor(g, rand, rw, rh) {
+    rw = rw || W; rh = rh || H;
+    const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
+    if (!floorArt('sand', g, rand, A.x0, A.y0, spanW, spanH)) paintStreetGround(g, rand, spanW, spanH);
     // ciuffi d'erba secca: pochi, sui margini
     for (let i = 0; i < 12; i++) {
       const tx = A.x0 + 14 + rand() * (spanW - 40);

@@ -12,6 +12,8 @@ const THREE = 'melee cecchino scudiero piromane dinamitardo bandolero tiratore j
 const ONE = 'cavaliere arma_doppietta arma_longcolt arma_winchester arma_gemelli arma_cannotto arma_machete'.split(' ');
 // asset del rework: un riquadro per file (NPC del rifugio, arredi, props della strada, proiettili, effetti)
 const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte prop_tavolino prop_bacheca prop_bancone prop_tappeto prop_carro prop_staccionata prop_veranda proj_player proj_enemy proj_pellet proj_boss_bomb fx_dust_puff'.split(' ');
+// pavimenti (scripts/floors.py): il file intero; floor_sassi e' una striscia di sassi
+const FLOOR = ['floor_saloon', 'floor_strada'];
 // animazioni facoltative: <id>_<nome>.png, dove <id> e' un nemico o un boss
 const ANIM = /^(.+?)_(walk|attack|carica|charge_windup|charge_lunge|charge_skid)$/;
 
@@ -85,8 +87,8 @@ files.forEach(function (f) {
   const m = ANIM.exec(id), anim = m && THREE.indexOf(m[1]) >= 0 ? m : null;
   // 0 = numero di figure libero (strisce di animazione)
   const roll = /^eroe_roll_(davanti|lato|dietro)$/.test(id);
-  const expected = roll ? 4 : anim ? (anim[2] === 'carica' ? 3 : anim[2].indexOf('charge_') === 0 ? 1 : 0)
-    : EXTRA.indexOf(id) >= 0 || ONE.indexOf(id) >= 0 ? 1 : THREE.indexOf(id) >= 0 ? 3 : -1;
+  const expected = id === 'floor_sassi' ? 0 : roll ? 4 : anim ? (anim[2] === 'carica' ? 3 : anim[2].indexOf('charge_') === 0 ? 1 : 0)
+    : EXTRA.indexOf(id) >= 0 || FLOOR.indexOf(id) >= 0 || ONE.indexOf(id) >= 0 ? 1 : THREE.indexOf(id) >= 0 ? 3 : -1;
   if (expected < 0) { console.warn('ignorato (nome non previsto): ' + f); return; }
   try {
     const rects = findViews(readAlpha(path.join(dir, f)), expected);
