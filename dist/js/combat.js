@@ -244,6 +244,7 @@ function updateBurn(dt) {
 }
 function updateWorld(dt) {
   updateBurn(dt);
+  updatePuddles(dt);
   if (G.door.state === 'open') G.door.openT = Math.min(1, G.door.openT + dt / CFG.door.openTime);
   const room = G.room;
   if (room) {

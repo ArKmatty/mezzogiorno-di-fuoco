@@ -211,8 +211,39 @@ function drawCoverBar(g, pr, cx) {
 }
 const DYN_PROP_RECT = { x: 0, y: 0, w: 0, h: 0 };
 const DYN_PROP_DOT = { x: 0, y: 0, r: 0 };
+function drawPuddles(g, t) {
+  const list = G.room && G.room.puddles; if (!list) return;
+  for (let i = 0; i < list.length; i++) {
+    const q = list[i], rr = ART.rng(Math.floor(q.seed)), k = Math.min(1, q.t * 4);
+    g.save(); g.globalAlpha = 0.62;
+    ART.ell(g, q.x, q.y, q.r * k, q.r * 0.6 * k, '#7a3f10');
+    for (let j = 0; j < 5; j++) ART.ell(g, q.x + (rr() - 0.5) * q.r * 1.7, q.y + (rr() - 0.5) * q.r, 6 + rr() * 6, 4 + rr() * 3, '#7a3f10');
+    ART.ell(g, q.x - q.r * 0.25, q.y - q.r * 0.15, q.r * 0.3 * k, q.r * 0.12 * k, '#d9902a');
+    g.restore();
+    if (q.burn > 0) for (let j = 0; j < 11; j++) {
+      const x = Math.round(q.x + (rr() - 0.5) * q.r * 1.7), y = Math.round(q.y + (rr() - 0.5) * q.r * 0.9);
+      const h = Math.round((5 + rr() * 8) * (0.7 + 0.3 * Math.sin(t * 11 + j * 2)) * Math.min(1, q.burn));
+      ART.rect(g, x - 2, y - h, 5, h, '#e8581e');
+      ART.rect(g, x - 1, y - Math.round(h * 0.7), 3, Math.round(h * 0.7), '#ffb02a');
+      ART.rect(g, x, y - Math.round(h * 0.4), 1, Math.round(h * 0.4), '#fff0a0');
+    }
+  }
+}
+// fori e crepe: uno per ogni punto vita perso
+function drawDamage(g, pr) {
+  if (!pr.big || !(pr.hp < pr.maxHp)) return;
+  const rr = ART.rng((pr.seed || 3) + 41);
+  const w = pr.rectMode ? pr.w : pr.r * 2, h = pr.rectMode ? pr.h : pr.r * 2;
+  const x = pr.rectMode ? pr.x : pr.x - pr.r, y = pr.rectMode ? pr.y : pr.y - pr.r;
+  for (let i = 0; i < pr.maxHp - pr.hp; i++) {
+    const px = Math.round(x + 3 + rr() * (w - 6)), py = Math.round(y + 2 + rr() * (h - 6));
+    ART.rect(g, px - 1, py - 1, 3, 3, '#1a0c06');
+    ART.rect(g, px - 2, py - 2, 1, 1, '#e0b070');
+    ART.line(g, px, py, px + (rr() - 0.5) * 9, py + (rr() - 0.5) * 7, '#2a150a', 1);
+  }
+}
 function drawDynProp(g, pr, t) {
-  if (pr.state === 'cover') { drawCoverProp(g, pr, t); return; }
+  if (pr.state === 'cover') { drawCoverProp(g, pr, t); drawDamage(g, pr); return; }
   const isRect = pr.rectMode;
   const cx = isRect ? pr.x + pr.w / 2 : pr.x;
   const cy = isRect ? pr.y + pr.h / 2 : pr.y;
@@ -230,6 +261,7 @@ function drawDynProp(g, pr, t) {
   else { p.x = 0; p.y = 0; p.r = pr.r; }
   ART.paintProp(g, p);
   g.restore();
+  drawDamage(g, pr);
   if (pr.big && pr.hp < pr.maxHp) {
     const bw = 16, bx = Math.round(cx - bw / 2), by = Math.round((isRect ? pr.y : pr.y - pr.r) - 6);
     ART.rect(g, bx - 1, by - 1, bw + 2, 4, '#1d110b');
@@ -1148,6 +1180,7 @@ function drawSandHaze(g, t) {
 }
 // fiamme a terra (molotov) e cariche di dinamite in arrivo
 function drawFires(g, t) {
+  drawPuddles(g, t);
   for (let i = 0; i < G.fires.length; i++) {
     const f = G.fires[i];
     const k = f.life < 0.5 ? f.life / 0.5 : Math.min(1, f.t / 0.18);

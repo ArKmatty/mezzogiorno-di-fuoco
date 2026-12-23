@@ -151,6 +151,7 @@ function updateDynProps(dt) {
       const sp = Math.hypot(pr.vx, pr.vy);
       if (sp > 1) {
         const res = moveDynBy(pr, pr.vx * dt, pr.vy * dt);
+        if (sp > 90 && ramEnemy(pr)) continue;
         if (res.hitX) pr.vx = 0;
         if (res.hitY) pr.vy = 0;
         const nsp = Math.hypot(pr.vx, pr.vy);
@@ -169,6 +170,59 @@ function updateDynProps(dt) {
   }
 }
 
+// casse, botti e sedie lanciate con un calcio: travolgono e stordiscono
+function ramEnemy(pr) {
+  const c = dynCenter(pr), rr = dynApproxR(pr);
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.dead || e.state === 'spawn' || (e.type === 'boss' && e.bp === 'trans')) continue;
+    if (Math.hypot(e.x - c.x, e.y - c.y) > rr + e.r + 2) continue;
+    if (e.state === 'idle') e.state = 'chase';
+    if (pr.kind === 'powder') { explodeKeg(pr); return true; }
+    const vx = pr.vx, vy = pr.vy;
+    if (e.type !== 'boss') { e.stunT = Math.max(e.stunT || 0, pr.big ? 1.4 : 0.8); addText(e.x, e.y - 22, 'STORDITO', '#ffe36a'); }
+    hitEnemy(e, { dmg: pr.big ? 2 : 1, vx: vx, vy: vy, knock: pr.big ? 180 : 90, x: c.x, y: c.y, r: 3, noShield: true, kind: 'heavy' });
+    if (pr.big) breakBigProp(pr, Math.atan2(vy, vx)); else breakSmall(pr);
+    return true;
+  }
+  return false;
+}
+
+// ---------------- pozze di whisky: si incendiano e bruciano solo i banditi ----------------
+function spillWhisky(x, y) {
+  const room = G.room; if (!room) return;
+  (room.puddles || (room.puddles = [])).push({ x: x, y: y, r: 30, t: 0, burn: 0, tick: 0, seed: Math.random() * 1000 });
+  Sfx.play('glass');
+}
+function touches(list, q, pad) {
+  for (let i = 0; i < list.length; i++) if (Math.hypot(list[i].x - q.x, list[i].y - q.y) < q.r + pad(list[i])) return true;
+  return false;
+}
+function updatePuddles(dt) {
+  const list = G.room && G.room.puddles; if (!list) return;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const q = list[i];
+    q.t += dt;
+    if (q.burn <= 0) {
+      const lit = (G.player.ups.fuoco && touches(G.pb, q, () => 0)) || touches(G.booms, q, (b) => b.r * 0.6) || touches(G.fires, q, (f) => f.r * 0.6) ||
+        list.some((o) => o !== q && o.burn > 0 && Math.hypot(o.x - q.x, o.y - q.y) < o.r + q.r);
+      if (lit) { q.burn = 4; Sfx.play('ignite'); addShake(1.4, 0.1); }
+      else if (q.t > 20) list.splice(i, 1);
+      continue;
+    }
+    q.burn -= dt; q.tick -= dt;
+    if (q.burn <= 0) { list.splice(i, 1); continue; }
+    if (Math.random() < dt * 22) spawnSpark(q.x + (Math.random() - 0.5) * q.r * 1.6, q.y + (Math.random() - 0.5) * q.r, 0, -36 - Math.random() * 40, Math.random() < 0.5 ? '#ffd24a' : '#ff7a2a', 0.35, 3);
+    if (q.tick > 0) continue;
+    q.tick = 0.7;
+    for (let k = 0; k < G.enemies.length; k++) {
+      const e = G.enemies[k];
+      if (e.dead || e.state === 'spawn' || (e.type === 'boss' && e.bp === 'trans')) continue;
+      if (Math.hypot(e.x - q.x, e.y - q.y) < q.r + e.r * 0.5) hitEnemy(e, { dmg: 1, vx: 0, vy: -1, knock: 0.01, x: e.x, y: e.y, r: 2, noShield: true, kind: 'heavy', burn: true });
+    }
+  }
+}
+
 function propDebris(pr, ang, big) {
   const c = dynCenter(pr);
   const n = big ? 10 : 6;
@@ -183,6 +237,7 @@ function breakBigProp(pr, ang) {
   pr.state = 'broken'; pr.blocks = false; pr.vx = 0; pr.vy = 0;
   markNavDirty(G && G.room);
   propDebris(pr, ang || 0, true);
+  if (pr.kind === 'barrel') { const c = dynCenter(pr); spillWhisky(c.x, c.y + 3); }
   Sfx.play('breakWood');
   addShake(1.6, 0.12);
   G.hitstop = Math.max(G.hitstop, 0.015);
@@ -219,6 +274,11 @@ function damageProp(pr, dmg, ang) {
   }
   pr.hp -= dmg; pr.wob = 1;
   Sfx.play('woodHit');
+  const c = dynCenter(pr);
+  for (let i = 0; i < 4; i++) {
+    const a = (ang || 0) + Math.PI + (Math.random() - 0.5) * 1.8, sp = 50 + Math.random() * 80;
+    spawnSpark(c.x, c.y - 4, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 2 ? '#c98f4e' : '#e0b070', 0.4, 2);
+  }
   if (pr.hp <= 0) breakBigProp(pr, ang);
 }
 function kickProp(pr, fromX, fromY) {
@@ -283,6 +343,7 @@ function flipProp(pr) {
   pr.hp = pr.orig === 'table' ? 7 : pr.orig === 'counter' ? 10 : 12; pr.maxHp = pr.hp; pr.wob = 1; pr.t = 0;
   Sfx.play('flip'); addShake(2.0, 0.14);
   for (let i = 0; i < 5; i++) spawnDust(bx + Math.random() * nw, by + Math.random() * nh, 1, 'big');
+  if (pr.orig !== 'wagon') for (let i = 0; i < 12; i++) spawnSpark(c.x, c.y - 6, dx * 60 + (Math.random() - 0.5) * 150, dy * 60 - 40 - Math.random() * 90, ['#f4e6c0', '#bfe0e8', '#4a9a5a', '#e8bc64'][i % 4], 0.6, i % 3 ? 2 : 3);
   collide(G.player, G.player.r);
   markNavDirty(G.room);
   return true;

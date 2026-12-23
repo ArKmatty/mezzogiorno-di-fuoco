@@ -360,5 +360,20 @@ test('potenziamenti: fuoco, lazo, candelotto', function () {
   assert.strictEqual(g.run('G.player.hp'), hp, 'il proprio candelotto non fa male');
 });
 
+test('arredi: la botte calciata stordisce e il whisky brucia solo i banditi', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); G.state = "playing"; G.enemies.length = 1; var e = G.enemies[0]; e.type = "bandito"; e.state = "chase"; e.hp = e.maxHp = 40; delete e.shieldHp;');
+  g.run('var b = { kind: "barrel", big: true, x: e.x, y: e.y, r: 10, state: "idle", vx: 200, vy: 0, hp: 3, maxHp: 3 }; ramEnemy(b);');
+  assert.ok(g.run('e.stunT > 1 && e.hp === 38 && b.state === "broken"'), 'la botte stordisce e va in pezzi');
+  g.run('var q = G.room.puddles[G.room.puddles.length - 1]; G.pb = []; G.booms = []; G.fires = []; updatePuddles(0.1);');
+  assert.strictEqual(g.run('q.burn'), 0);
+  g.run('G.booms = [{ x: q.x, y: q.y, r: 20 }]; updatePuddles(0.1); G.booms = []; e.x = q.x; e.y = q.y; G.player.x = q.x; G.player.y = q.y; G.player.iframe = 0;');
+  const hp = g.run('G.player.hp');
+  g.run('updatePuddles(0.1);');
+  assert.strictEqual(g.run('e.hp'), 37);
+  assert.strictEqual(g.run('G.player.hp'), hp, 'il fuoco non fa male al giocatore');
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');
