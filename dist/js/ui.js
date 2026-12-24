@@ -1419,46 +1419,9 @@ function drawLoot(g, t) {
     const divY = nameY + (shownNames.length - 1) * 16 + 18;
     ART.rect(g, x + 14, divY, w - 28, 1, '#b89a68');
     ART.diamond(g, ix, divY, 2, '#8e1f22');
-    let curY;
-    let statRows = 0;
-    // arma: targhette con i dati (danno, colpi, traforo o riserva), su una o due righe
-    if (c.type === 'weapon' && DATA.WEAPONS[c.id]) {
-      const wd = DATA.WEAPONS[c.id];
-      const chips = [];
-      chips.push(T('Danno') + ' ' + (wd.dmg || 1) + ((wd.pellets || 1) > 1 ? '×' + wd.pellets : ''));
-      chips.push(T('Colpi') + ' ' + (wd.mag || 1));
-      if (wd.pierce > 0) chips.push(T('Traforo') + ' ' + wd.pierce);
-      else chips.push(T('Riserva') + ' ' + (wd.reserveMax || 0));
-      const gap = 4, chH = 14, maxW = w - 10;
-      const rows = [];
-      let row = [], rw = 0;
-      for (let k = 0; k < chips.length; k++) {
-        const cwid = uiMeasure(chips[k], 9, 600) + 8;
-        if (row.length && rw + gap + cwid > maxW) { rows.push({ items: row, w: rw }); row = []; rw = 0; }
-        rw += (row.length ? gap : 0) + cwid;
-        row.push({ txt: chips[k], w: cwid });
-      }
-      if (row.length) rows.push({ items: row, w: rw });
-      statRows = rows.length;
-      let cy0 = divY + 7;
-      for (let ri = 0; ri < rows.length; ri++) {
-        let cx0 = Math.round(ix - rows[ri].w / 2);
-        for (let k = 0; k < rows[ri].items.length; k++) {
-          const ch = rows[ri].items[k];
-          ART.rect(g, cx0, cy0, ch.w, chH, '#d9c296');
-          ART.rect(g, cx0, cy0, ch.w, 1, '#f7ead0');
-          ART.rect(g, cx0, cy0 + chH - 1, ch.w, 1, '#b89a68');
-          ART.uiText(g, ch.txt, cx0 + ch.w / 2, cy0 + 3, '#4a2e1a', { align: 'center', size: 9, weight: 600 });
-          cx0 += ch.w + gap;
-        }
-        cy0 += chH + 3;
-      }
-      curY = cy0 + 2;
-    } else {
-      curY = divY + 7;
-    }
+    let curY = divY + 7;
     // descrizione
-    const maxDl = hasSyn ? 3 : (c.type === 'weapon' ? (statRows > 1 ? 1 : 2) : 4);
+    const maxDl = hasSyn ? 3 : 4;
     let dl = uiWrap(sentence(c.desc), w - 18, 10, 500);
     if (dl.length > maxDl) {
       const rest = dl.slice(maxDl - 1).join(' ');

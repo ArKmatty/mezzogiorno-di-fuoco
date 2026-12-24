@@ -121,13 +121,13 @@ function pactCards() {
   };
   const twoUps = function () { const ids = pickUpgrades(3).filter(function (id) { return id !== 'cuore'; }).slice(0, 2); let t = null; ids.forEach(function (id) { t = applyUpgrade(id); }); return t; };
   return [
-    card('cuore', 'Un cuore per due doni', '-1 vita massima, 2 potenziamenti', '#e04a3c',
+    card('cuore', 'Un cuore per due doni', 'Lasci un cuore per sempre, ricevi due doni', '#e04a3c',
       function () { return p.maxHp > 2; },
       function () { p.maxHp -= 1; p.hp = Math.min(p.hp, p.maxHp); return twoUps() || eventToast('FATTO', 'Il patto è siglato'); }),
-    card('goccia', 'Sangue per piombo', '-2 vite adesso, 1 potenziamento', '#e0a040',
+    card('goccia', 'Sangue per piombo', 'Versi sangue adesso, ricevi un dono', '#e0a040',
       function () { return p.hp > 2; },
       function () { p.hp -= 2; G.hurtFlash = 0.4; const id = pickUpgrades(1)[0]; return id ? applyUpgrade(id) : eventToast('FATTO', 'Il patto è siglato'); }),
-    card('moneta', 'Oro per un cuore', '-40 crediti, +1 vita massima', '#ffd24a',
+    card('moneta', 'Oro per un cuore', 'Costa 40 crediti: guadagni un cuore', '#ffd24a',
       function () { return SAVE.credits >= 40; },
       function () { SAVE.credits -= 40; saveGame(); return applyUpgrade('cuore'); }),
   ];

@@ -641,7 +641,7 @@ function skipLoot() {
 function buildShopItems() {
   const p = G.player, sec = p.wep.secondary;
   const items = [];
-  items.push({ id: 'heal', name: 'Cura', cost: CFG.shop.heal, sold: false, avail: p.hp < p.maxHp, desc: '+1 vita' });
+  items.push({ id: 'heal', name: 'Cura', cost: CFG.shop.heal, sold: false, avail: p.hp < p.maxHp, desc: 'Ti rimette in sesto' });
   const sdef = sec ? DATA.WEAPONS[sec.id] : null;
   items.push({ id: 'ammo', name: 'Munizioni', cost: CFG.shop.ammo, sold: false, avail: !!sdef && sec.reserve < sdef.reserveMax, desc: sdef ? 'Ricarica piena: ' + sdef.name : "Serve un'arma secondaria" });
   pickUpgrades(2, true).forEach(function (upId) {

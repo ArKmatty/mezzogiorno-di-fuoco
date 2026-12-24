@@ -11,28 +11,28 @@ const DATA = (function () {
       dmg: 1, speed: 560, r: 2.6, life: 1.4, spread: 0.035, pellets: 1,
       fireDelay: 0.27, dryDelay: 0.30, reloadIdle: 1.6, reloadIdleEmpty: 0.55, reloadTime: 0.95,
       knock: 90, shake: 1.1, recoil: 2.4, snd: 'shoot', drySnd: 'dry',
-      desc: 'TAMBURO DA 6 - MUNIZIONI INFINITE',
+      desc: 'SEI COLPI NEL TAMBURO, MAI A SECCO',
     },
     doppietta: {
       id: 'doppietta', name: 'DOPPIETTA', kind: 'secondary', mag: 2, reserveMax: 10, reserveStart: 6,
       dmg: 1, speed: 640, r: 2.2, life: 0.30, spread: 0.34, pellets: 6,
       fireDelay: 0.42, reloadIdle: 2.2, reloadIdleEmpty: 0.65, reloadTime: 0.85,
       knock: 150, shake: 3.2, recoil: 4.2, snd: 'shootHeavy',
-      desc: 'DISPERSIONE - 6 PALLINI, CORTA GITTATA',
+      desc: 'UNA ROSA DI PALLINI, DA VICINO',
     },
     carabina: {
       id: 'carabina', name: 'CARABINA', kind: 'secondary', mag: 12, reserveMax: 24, reserveStart: 12,
       dmg: 1, speed: 700, r: 2.4, life: 1.0, spread: 0.055, pellets: 1,
       fireDelay: 0.11, reloadIdle: 2.0, reloadIdleEmpty: 0.60, reloadTime: 1.05,
       knock: 70, shake: 0.9, recoil: 1.6, snd: 'shootRifle',
-      desc: 'RAPIDA - 12 COLPI IN SEQUENZA',
+      desc: 'SPARA A RAFFICA, SENZA SOSTE',
     },
     longcolt: {
       id: 'longcolt', name: 'LONG COLT', kind: 'secondary', mag: 4, reserveMax: 12, reserveStart: 8,
       dmg: 2, speed: 820, r: 3.0, life: 1.2, spread: 0.0, pellets: 1, pierce: 4,
       fireDelay: 0.42, reloadIdle: 1.8, reloadIdleEmpty: 0.50, reloadTime: 0.90,
       knock: 130, shake: 2.0, recoil: 3.2, snd: 'shootLong',
-      desc: 'TRAPASSA FINO A 4 BANDITI - 2 DANNI',
+      desc: 'UN COLPO SECCO CHE TRAPASSA LA FILA',
     },
     // ---- armi da sbloccare nel rifugio / con i boss ----
     winchester: {
@@ -40,21 +40,21 @@ const DATA = (function () {
       dmg: 1, speed: 740, r: 2.6, life: 1.1, spread: 0.03, pellets: 1, pierce: 2,
       fireDelay: 0.22, reloadIdle: 2.2, reloadIdleEmpty: 0.60, reloadTime: 1.15,
       knock: 100, shake: 1.6, recoil: 2.8, snd: 'shootLever',
-      desc: 'LEVER ACTION - 8 COLPI, TRAFORA 2 BANDITI',
+      desc: 'A LEVA, BUCA ANCHE CHI STA DIETRO',
     },
     gemelli: {
       id: 'gemelli', name: 'COLT GEMELLI', kind: 'secondary', mag: 12, reserveMax: 30, reserveStart: 14,
       dmg: 1, speed: 600, r: 2.4, life: 0.85, spread: 0.10, pellets: 1,
       fireDelay: 0.085, reloadIdle: 2.0, reloadIdleEmpty: 0.55, reloadTime: 1.25,
       knock: 60, shake: 0.8, recoil: 1.4, snd: 'shootTwin',
-      desc: 'DUE COLT A SPEGNIMENTO - 12 COLPI RAPIDI',
+      desc: 'DUE COLT CHE NON STANNO MAI ZITTE',
     },
     cannotto: {
       id: 'cannotto', name: 'CANNOTTO', kind: 'secondary', mag: 3, reserveMax: 9, reserveStart: 5,
       dmg: 3, speed: 640, r: 4.0, life: 1.2, spread: 0.02, pellets: 1, pierce: 5,
       fireDelay: 0.60, reloadIdle: 2.2, reloadIdleEmpty: 0.65, reloadTime: 1.50,
       knock: 170, shake: 3.0, recoil: 4.4, snd: 'shootCannon',
-      desc: 'DERINGER PESANTE - 3 DANNI, TRAFORA 5',
+      desc: 'UN CANNONE CHE STA IN UNA MANO',
     },
   };
   const SECONDARY_IDS = ['doppietta', 'carabina', 'longcolt', 'winchester', 'gemelli', 'cannotto'];
@@ -63,7 +63,7 @@ const DATA = (function () {
   const LOCKED_WEAPONS = [
     { id: 'winchester', cost: 180, note: 'Fucile a leva: preciso e traforante', challenge: 'winchester' },
     { id: 'gemelli', cost: 260, note: 'Due colt: raffica fittissima', challenge: 'gemelli' },
-    { id: 'cannotto', cost: 380, note: 'Cannone da mano: 3 danni a colpo', challenge: 'cannotto' },
+    { id: 'cannotto', cost: 380, note: 'Cannone da mano: botte pesanti', challenge: 'cannotto' },
   ];
   const BOSS_REWARDS = { jefe: 'winchester', toro: 'gemelli', reverendo: 'cannotto' };
 
@@ -80,31 +80,31 @@ const DATA = (function () {
 
   // ---------------- POTENZIAMENTI ----------------
   const UPGRADES = {
-    cuore: { id: 'cuore', name: 'Cuore in più', desc: '+1 vita massima e cura 1', col: '#e0433f', plain: true },
-    grilletto: { id: 'grilletto', name: 'Grilletto leggero', desc: '+35% cadenza di fuoco', col: '#ffd24a', plain: true },
-    ricarica: { id: 'ricarica', name: 'Mani leste', desc: '-40% tempo di ricarica', col: '#8fd0e0', plain: true },
-    stivali: { id: 'stivali', name: 'Stivali buoni', desc: '+12% velocità di movimento', col: '#c98f4e', plain: true },
-    schivata: { id: 'schivata', name: 'Passo felpato', desc: '-40% attesa della capriola', col: '#9be08a', plain: true },
-    calibro: { id: 'calibro', name: 'Palle grosse', desc: '+1 danno a ogni colpo, -20% cadenza di fuoco', col: '#ff9a4a' },
-    perforante: { id: 'perforante', name: 'Traforo', desc: '+1 nemico colpito; ogni bersaglio in fila subisce +1 danno in più', col: '#ffd24a' },
-    mira: { id: 'mira', name: 'Mirino dorato', desc: 'Il primo colpo di ogni tamburo fa +2 danni; più precisione e velocità', col: '#8fd0e0', plain: true },
-    sangue: { id: 'sangue', name: 'Sangue freddo', desc: '+45% invulnerabilità dopo un colpo', col: '#9be08a', plain: true },
-    frenesia: { id: 'frenesia', name: 'Frenesia', desc: 'Uccisioni: più cadenza e velocità per 2s', col: '#e0433f' },
+    cuore: { id: 'cuore', name: 'Cuore in più', desc: 'Un cuore in più, e ti senti meglio', col: '#e0433f', plain: true },
+    grilletto: { id: 'grilletto', name: 'Grilletto leggero', desc: 'Il dito vola: spari più in fretta', col: '#ffd24a', plain: true },
+    ricarica: { id: 'ricarica', name: 'Mani leste', desc: 'Ricarichi in un lampo', col: '#8fd0e0', plain: true },
+    stivali: { id: 'stivali', name: 'Stivali buoni', desc: 'Cammini più svelto', col: '#c98f4e', plain: true },
+    schivata: { id: 'schivata', name: 'Passo felpato', desc: 'La capriola torna prima', col: '#9be08a', plain: true },
+    calibro: { id: 'calibro', name: 'Palle grosse', desc: 'Colpi che pesano, ma spari più lento', col: '#ff9a4a' },
+    perforante: { id: 'perforante', name: 'Traforo', desc: 'I colpi passano oltre, e chi sta dietro soffre di più', col: '#ffd24a' },
+    mira: { id: 'mira', name: 'Mirino dorato', desc: 'Il primo colpo del tamburo picchia duro; miri meglio', col: '#8fd0e0', plain: true },
+    sangue: { id: 'sangue', name: 'Sangue freddo', desc: 'Dopo una ferita resti intoccabile più a lungo', col: '#9be08a', plain: true },
+    frenesia: { id: 'frenesia', name: 'Frenesia', desc: 'Ogni nemico abbattuto ti mette le ali per un attimo', col: '#e0433f' },
     riflesso: { id: 'riflesso', name: 'Riflessi', desc: 'Schivata perfetta: ondata e colpo extra', col: '#ffe36a' },
     fortuna: { id: 'fortuna', name: 'Fortuna', desc: 'Più crediti, cuori e cure dai forzieri', col: '#73d68a', plain: true },
-    rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'Rimbalzano sui muri e puntano a un bandito: +1 danno per rimbalzo', col: '#8fd0e0' },
-    ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo: +2 danni, colpisce 3 banditi; copie extra: +1 danno e +1 bandito", col: '#ff9a4a' },
-    tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Puoi sparare in capriola: i colpi in capriola fanno +1 danno per livello e non consumano munizioni', col: '#9be08a' },
-    fuoco: { id: 'fuoco', name: 'Palle infuocate', desc: 'I banditi colpiti prendono fuoco: +1 danno poco dopo, per livello', col: '#ff7a2a' },
+    rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'Rimbalzano sui muri, cercano un bandito e fanno più male', col: '#8fd0e0' },
+    ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo del tamburo è tremendo e trapassa la fila", col: '#ff9a4a' },
+    tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Spari anche in capriola: colpi più forti, gratis', col: '#9be08a' },
+    fuoco: { id: 'fuoco', name: 'Palle infuocate', desc: 'I banditi colpiti prendono fuoco', col: '#ff7a2a' },
     lazo: { id: 'lazo', name: 'Lazo', desc: 'I colpi tirano i banditi verso di te e li rallentano', col: '#c98f4e' },
-    dinamite: { id: 'dinamite', name: 'Candelotto', desc: 'Ogni 10 colpi lanci anche un candelotto; con più livelli, più spesso', col: '#e0433f' },
+    dinamite: { id: 'dinamite', name: 'Candelotto', desc: 'Ogni tanto, insieme al colpo, parte un candelotto', col: '#e0433f' },
     doppia: { id: 'doppia', name: 'Canna doppia', desc: 'Spari due colpi affiancati, ognuno un po\' più debole', col: '#c9d4e0' },
     ferro: { id: 'ferro', name: 'Ferro di cavallo', desc: 'I colpi che mancano tornano indietro verso di te', col: '#c9d4e0' },
     calamita: { id: 'calamita', name: 'Calamita', desc: 'I colpi curvano verso i banditi', col: '#e0433f' },
     punte: { id: 'punte', name: 'Punte spezzate', desc: 'Quando colpisce, il proiettile si divide in schegge', col: '#ffb04a' },
     serpente: { id: 'serpente', name: 'Serpente a sonagli', desc: 'I colpi avvelenano; alla morte il veleno passa ai vicini', col: '#9be05a' },
     telegrafo: { id: 'telegrafo', name: 'Filo del telegrafo', desc: 'Una scossa salta dal bandito colpito a un altro vicino', col: '#8fd0ff' },
-    fiaschetta: { id: 'fiaschetta', name: 'Fiaschetta', desc: 'Ogni 6 colpi uno lascia una pozza di whisky che prende fuoco', col: '#d9902a' },
+    fiaschetta: { id: 'fiaschetta', name: 'Fiaschetta', desc: 'Qualche colpo lascia una pozza di whisky che prende fuoco', col: '#d9902a' },
     stella: { id: 'stella', name: 'Stella da sceriffo', desc: 'Ti gira intorno, ferisce i banditi e ferma i proiettili', col: '#ffd24a' },
   };
   const UPGRADE_IDS = ['doppia', 'ferro', 'calamita', 'punte', 'serpente', 'telegrafo', 'fiaschetta', 'stella', 'fuoco', 'lazo', 'dinamite', 'cuore', 'grilletto', 'ricarica', 'stivali', 'schivata', 'calibro', 'perforante', 'mira', 'sangue', 'frenesia', 'riflesso', 'fortuna', 'rimbalzo', 'ultimo', 'tuffo'];
@@ -115,9 +115,9 @@ const DATA = (function () {
     barile: { id: 'barile', name: 'Barile di polvere', desc: 'Lo fai rotolare avanti: esplode quando gli spari', col: '#e0433f', rooms: 2, boost: ['dinamite', 'fuoco'] },
     whisky: { id: 'whisky', name: 'Bottiglia di whisky', desc: 'Lancia una grande pozza che rallenta i banditi e poi prende fuoco', col: '#d9902a', rooms: 1, boost: ['fiaschetta', 'telegrafo', 'fuoco'] },
     treno: { id: 'treno', name: 'Fischietto del treno', desc: 'Un treno attraversa la stanza dove miri e travolge tutti', col: '#c9d4e0', rooms: 4, boost: [] },
-    orologio: { id: 'orologio', name: 'Orologio da taschino', desc: 'Banditi e proiettili nemici rallentano per 4 secondi', col: '#8fd0e0', rooms: 3, boost: ['calamita', 'punte'] },
+    orologio: { id: 'orologio', name: 'Orologio da taschino', desc: 'Per un poco banditi e proiettili vanno al rallentatore', col: '#8fd0e0', rooms: 3, boost: ['calamita', 'punte'] },
     mezzogiorno: { id: 'mezzogiorno', name: 'Mezzogiorno', desc: 'Un colpo a ogni bandito che vedi, tutti insieme', col: '#ffd24a', rooms: 3, boost: ['fuoco', 'serpente', 'telegrafo', 'punte', 'doppia'] },
-    tonico: { id: 'tonico', name: 'Tonico del ciarlatano', desc: 'Cura 1 vita, ma per un po\' barcolli', col: '#9be05a', rooms: 4, boost: ['cuore'] },
+    tonico: { id: 'tonico', name: 'Tonico del ciarlatano', desc: "Ti rimette in sesto, ma per un po' barcolli", col: '#9be05a', rooms: 4, boost: ['cuore'] },
     taglia: { id: 'taglia', name: 'Manifesto di taglia', desc: 'Il bandito che punti combatte per te fino a fine stanza', col: '#e8cf9a', rooms: 2, boost: ['serpente'] },
     dado: { id: 'dado', name: 'Dado truccato', desc: 'Cambia gli oggetti sui piedistalli della stanza', col: '#f2e8d0', rooms: 4, boost: [] },
   };
@@ -141,7 +141,7 @@ const DATA = (function () {
     { id: 'mittente', need: ['stella', 'riflesso'], name: 'Ritorno al mittente', desc: 'La stella rimanda i proiettili ai banditi' },
     { id: 'scia', need: ['fuoco', 'schivata'], name: 'Scia infernale', desc: 'La capriola lascia una striscia di fuoco' },
     { id: 'raffica', need: ['frenesia', 'grilletto'], name: 'Mitragliatrice', desc: 'Durante la frenesia non consumi munizioni' },
-    { id: 'respiro', need: ['cuore', 'sangue'], name: 'Ultimo respiro', desc: 'Una volta per piano sopravvivi a un colpo mortale con 1 vita' },
+    { id: 'respiro', need: ['cuore', 'sangue'], name: 'Ultimo respiro', desc: 'Una volta per piano scampi a un colpo mortale, per un soffio' },
   ];
 
   // ---------------- PIANI (la corsa) ----------------
