@@ -37,7 +37,7 @@ function loadGame(storage) {
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { info: function () {}, warn: function () {}, error: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'state', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'events'].forEach(function (n) {
+  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -448,8 +448,9 @@ test('piedistallo: se lo lasci, rientrando è lo stesso oggetto', function () {
   const id = g.run('G.room.itemSpec.id');
   assert.ok(id, 'nessun oggetto sorteggiato');
   g.run('enterNode(G.floor, G.node, {});');
-  assert.strictEqual(g.run('G.chests.length'), 1);
-  assert.strictEqual(g.run('G.chests[0].spec.id'), id);
+  // pulendo la stanza puo' comparire anche una cassa: qui conta solo il piedistallo
+  assert.strictEqual(g.run('G.chests.filter(function (c) { return c.kind === "item"; }).length'), 1);
+  assert.strictEqual(g.run('G.chests.filter(function (c) { return c.kind === "item"; })[0].spec.id'), id);
 });
 
 test('boss: lascia un oggetto e il forziere senza potenziamenti', function () {

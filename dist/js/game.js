@@ -246,7 +246,6 @@ function boot() {
   // strumenti di prova: esistono solo aprendo il gioco con ?debug nell'indirizzo
   if (/[?&]debug\b/.test(window.location.search)) window.__mdf = {
     get G() { return G; },
-    get State() { return window.State; },
     CFG: CFG, DATA: DATA, ART: ART, Sfx: Sfx, menu: menu, mouse: mouse, keys: keys, view: view,
     get save() { return SAVE; }, hub: hub, toHub: toHub, hubActivate: hubActivate, hubBuy: hubBuy, hubKey: hubKey, hubDialogNext: hubDialogNext,
     addCredits: addCredits, addCreditsTest: function (n) { SAVE.credits += n; saveGame(); }, weaponPool: weaponPool, heroSet: heroSet, tryFire: tryFire,
