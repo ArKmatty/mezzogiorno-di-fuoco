@@ -71,6 +71,7 @@ function reflectBullet(b, nx, ny) {
   b.px = b.x; b.py = b.y;
   spawnSpark(b.x - nx * 2, b.y - ny * 2, -b.vx * 0.12 + (Math.random() - 0.5) * 45, -b.vy * 0.12 - 18 + (Math.random() - 0.5) * 45, '#8fd0e0', 0.22, 2);
   spawnRing(b.x, b.y, 2, 20, 0.12, '143,208,224', 0.5);
+  shotBounced(b);
 }
 function bounceWall(b) {
   const outL = b.x < A.x0 + 2, outR = b.x > A.x1 - 2, outT = b.y < A.y0 + 2, outB = b.y > A.y1 - 2;
@@ -93,14 +94,16 @@ function updateBullets(dt) {
     b.px = b.x; b.py = b.y;
     b.hitProps.length = 0;
     b.life -= dt;
-    let dead = b.life <= 0;
+    let dead = b.life <= 0 && !comeBack(b);
+    if (!dead && steerShot(b, dt)) continue;
     const steps = dead ? 0 : bulletSteps(b, dt), sdt = steps ? dt / steps : 0;
     for (let s = 0; s < steps && !dead; s++) {
       b.x += b.vx * sdt; b.y += b.vy * sdt;
       if (bounceWall(b)) continue;
       if (b.x < A.x0 + 2 || b.x > A.x1 - 2 || b.y < A.y0 + 2 || b.y > A.y1 - 2) {
-        dead = true; impactFx(clamp(b.x, A.x0 + 3, A.x1 - 3), clamp(b.y, A.y0 + 3, A.y1 - 3), b.vx, b.vy);
-        break;
+        impactFx(clamp(b.x, A.x0 + 3, A.x1 - 3), clamp(b.y, A.y0 + 3, A.y1 - 3), b.vx, b.vy);
+        if (comeBack(b, sdt)) continue;
+        dead = true; break;
       }
       let hitS = false, bnx = 0, bny = 0;
       for (let k = 0; k < room.colliders.length && !hitS; k++) {
@@ -114,7 +117,9 @@ function updateBullets(dt) {
       }
       if (hitS) {
         if (b.bounce > 0) { reflectBullet(b, bnx, bny); continue; }
-        dead = true; impactFx(b.x, b.y, b.vx, b.vy); break;
+        impactFx(b.x, b.y, b.vx, b.vy);
+        if (comeBack(b, sdt * 2)) continue;
+        dead = true; break;
       }
       for (let k = 0; k < room.dyn.length; k++) {
         const pr = room.dyn[k];
@@ -123,8 +128,11 @@ function updateBullets(dt) {
         if (b.hitProps.indexOf(pr) >= 0) continue;
         const ang = Math.atan2(b.vy, b.vx);
         if (pr.big && pr.blocks) {
-          damageProp(pr, b.dmg, ang);
+          // Palla di cannone: sfonda e prosegue
+          damageProp(pr, b.cannon ? 99 : b.dmg, ang);
           impactFx(b.x, b.y, b.vx, b.vy);
+          if (b.cannon) { b.hitProps.push(pr); continue; }
+          if (comeBack(b, sdt * 2)) break;
           dead = true; break;
         }
         b.hitProps.push(pr);
@@ -141,12 +149,14 @@ function updateBullets(dt) {
         b.hit.push(e);
         if (res === false) continue;
         if (res === 'blocked') { dead = true; break; }
+        shotHit(b, e);
         if (e.type === 'boss') { dead = true; break; }
         if (b.pierce > 1) b.pierce--;
+        else if (synOn('ritorno') && comeBack(b)) b.hit.push(e); // Andata e ritorno: torna anche da un bandito
         else { dead = true; break; }
       }
     }
-    if (dead) G.pb.splice(i, 1);
+    if (dead) { shotEnd(b); G.pb.splice(i, 1); }
   }
   // proiettili nemici
   for (let i = G.eb.length - 1; i >= 0; i--) {

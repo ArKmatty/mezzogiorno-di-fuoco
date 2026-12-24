@@ -37,7 +37,8 @@ function hitEnemy(e, b) {
   }
   // Traforo: ogni bandito dopo il primo in fila subisce +1 danno in più
   const pierceExtra = b.pierceMax ? Math.max(0, Math.min(2, b.pierceMax - (b.pierce || 1))) : 0;
-  e.hp -= b.dmg + pierceExtra; e.flash = 1;
+  e.hp -= b.dmg + (b.noRamp ? 0 : pierceExtra); e.flash = 1;
+  const gas = b.burn && e.poisT > 0 && synOn('gas');
   const pu = G.player.ups;
   // Palle infuocate: il fuoco non si riattizza da solo
   if (pu.fuoco && !b.burn && !b.friendly) e.burnT = e.burnT > 0 ? e.burnT : 1.1;
@@ -47,7 +48,7 @@ function hitEnemy(e, b) {
     // Lazo: invece di spingere via tira verso il tiratore, e il bandito resta impastoiato
     const lazo = pu.lazo && !b.burn && !b.friendly ? -(1 + 0.35 * pu.lazo) : 1;
     e.kx += Math.cos(ang) * kn * lazo; e.ky += Math.sin(ang) * kn * lazo;
-    if (lazo < 0 && !e.roped) { e.roped = true; e.speed *= (G.player.syn && G.player.syn.cappio) ? 0.6 : 0.75; }
+    if (lazo < 0 && !e.roped) { e.roped = true; e.speed *= 0.75; }
   }
   if (e.state === 'idle') e.state = 'chase';
   Sfx.play('hit');
@@ -64,13 +65,19 @@ function hitEnemy(e, b) {
   for (let i = 0; i < 6; i++) { const a = ang + Math.PI + (Math.random() - 0.5) * 2.4, sp = 34 + Math.random() * 80; spawnSpark(b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp - 16, i % 2 ? '#ffe36a' : '#e07a4a', 0.25, 2); }
   spawnDust(b.x, b.y, 1, 'dash');
   addShake(CFG.shake.enemyHit, CFG.shake.enemyHitT);
-  if (e.hp <= 0) { e.hp = 0; killEnemy(e, ang); return true; }
+  if (gas) gasBlast(e);
+  afterDamage(e, ang);
+  return true;
+}
+// morte e cambio di fase, dopo qualunque danno
+function afterDamage(e, ang) {
+  if (e.dead) return;
+  if (e.hp <= 0) { e.hp = 0; killEnemy(e, ang); return; }
   if (e.type === 'boss') {
     const frac = e.hp / e.maxHp;
     const ph = frac > 0.66 ? 1 : frac > 0.34 ? 2 : 3;
     if (ph > e.phase && e.bp !== 'trans') startPhase(e, ph);
   }
-  return true;
 }
 function enemyHatPal(e) {
   if (e.type === 'boss') return ART.BOSS_PAL;
@@ -84,6 +91,7 @@ function enemyHatPal(e) {
 function killEnemy(e, ang) {
   if (e.dead) return;
   e.dead = true; e.deadT = 0; G.kills++;
+  spreadPoison(e);
   if (G.runStats) {
     G.runStats.kills++;
     SAVE.counters.kills = (SAVE.counters.kills || 0) + 1;
@@ -166,13 +174,13 @@ function killEnemy(e, ang) {
   // frenesia: uccisione attiva un buff temporaneo di cadenza e velocita
   if ((pl.ups.frenesia || 0) > 0) {
     const was = (pl.frenzyT || 0) > 0;
-    const dur = 2.0 + 0.3 * Math.min(2, pl.ups.frenesia - 1) + ((pl.syn && pl.syn.istinto) ? 0.8 : 0) + ((pl.syn && pl.syn.macellaio) ? 1.0 : 0) + (e.elite ? 0.6 : 0);
+    const dur = 2.0 + 0.3 * Math.min(2, pl.ups.frenesia - 1) + (e.elite ? 0.6 : 0);
     pl.frenzyT = Math.max(pl.frenzyT || 0, dur);
     if (!was) { Sfx.play('frenzy'); addText(pl.x, pl.y - 30, 'FRENESIA!', '#ff9a6a'); }
   }
   // combo: uccisioni ravvicinate entro pochi secondi
   pl.combo = (pl.combo || 0) + 1;
-  pl.comboT = 3.0 + ((pl.syn && pl.syn.istinto) ? 0.6 : 0) + (e.elite ? 0.5 : 0);
+  pl.comboT = 3.0 + (e.elite ? 0.5 : 0);
   if (pl.combo >= 3 && pl.combo % 3 === 0) {
     Sfx.play('combo');
     addText(e.x, e.y - 36, 'COMBO x' + pl.combo, '#ffe36a', 1.2);
@@ -251,11 +259,12 @@ function updateBurn(dt) {
     if (e.dead || !(e.burnT > 0)) continue;
     e.burnT -= dt;
     if (Math.random() < dt * 14) spawnSpark(e.x + (Math.random() - 0.5) * 10, e.y - 6, 0, -30, '#ff9a2a', 0.3, 2);
-    if (e.burnT <= 0 && !(e.type === 'boss' && e.bp === 'trans')) hitEnemy(e, { dmg: lvl + ((G.player.syn && G.player.syn.rogo) ? 1 : 0), vx: 0, vy: -1, knock: 0.01, x: e.x, y: e.y, r: 2, noShield: true, kind: 'heavy', burn: true });
+    if (e.burnT <= 0 && !(e.type === 'boss' && e.bp === 'trans')) hitEnemy(e, { dmg: lvl, vx: 0, vy: -1, knock: 0.01, x: e.x, y: e.y, r: 2, noShield: true, kind: 'heavy', burn: true });
   }
 }
 function updateWorld(dt) {
   updateBurn(dt);
+  updateItems(dt);
   updatePuddles(dt);
   if (G.door.state === 'open') G.door.openT = Math.min(1, G.door.openT + dt / CFG.door.openTime);
   const room = G.room;

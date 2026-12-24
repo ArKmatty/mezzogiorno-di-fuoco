@@ -37,7 +37,7 @@ function loadGame(storage) {
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { info: function () {}, warn: function () {}, error: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'events'].forEach(function (n) {
+  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -187,16 +187,14 @@ test('Calibro: +1 danno ma cadenza ridotta', function () {
   assert.ok(Math.abs(r.fire - 1.2) < 1e-6, 'Calibro: cadenza attesa 1.2, vista ' + r.fire);
 });
 
-test('Tuffo e Mira in caduta: colpi in capriola più forti', function () {
+test('Tiro in tuffo: colpi in capriola più forti e gratis', function () {
   const g = loadGame();
   g.run(HELPERS);
   g.run('goCombat(); settle();');
-  const r = g.run('(function () { const p = G.player; p.ups.tuffo = 2; p.wep.primary.mag = 6; p.wep.primary.reloading = false; p.rollT = 0.2; p.fireCD = 0; G.pb.length = 0; tryFire(p); const b = G.pb[G.pb.length - 1]; const solo = { dmg: b.dmg, tuffo: b.tuffo, mag: p.wep.primary.mag }; p.syn.caduta = true; p.wep.primary.mag = 3; p.fireCD = 0; G.pb.length = 0; tryFire(p); const c = G.pb[G.pb.length - 1]; return { solo: solo, caduta: { dmg: c.dmg, pierce: c.pierce } }; })()');
+  const r = g.run('(function () { const p = G.player; p.ups.tuffo = 2; p.wep.primary.mag = 6; p.wep.primary.reloading = false; p.rollT = 0.2; p.fireCD = 0; G.pb.length = 0; tryFire(p); const b = G.pb[G.pb.length - 1]; const solo = { dmg: b.dmg, tuffo: b.tuffo, mag: p.wep.primary.mag }; return { solo: solo }; })()');
   assert.strictEqual(r.solo.dmg, 1 + 2, 'Tuffo 2: +2 danni in capriola');
   assert.strictEqual(r.solo.tuffo, true, 'Tuffo: il colpo non è marcato');
   assert.strictEqual(r.solo.mag, 6, 'Tuffo: il colpo in capriola non deve consumare munizioni');
-  assert.strictEqual(r.caduta.dmg, 1 + 2 + 1, 'Caduta: +1 danno in capriola');
-  assert.strictEqual(r.caduta.pierce, 2, 'Caduta: +1 nemico colpito');
 });
 
 test('bottino: cambia carte e salta il bottino', function () {
@@ -357,12 +355,105 @@ test('potenziamenti: fuoco, lazo, candelotto', function () {
   g.run('var e = G.enemies[0]; e.state = "chase"; e.hp = e.maxHp = 50; delete e.shieldHp; e.type = "bandito"; e.speed = 60; var v = e.speed; e.kx = 0; hitEnemy(e, { dmg: 1, vx: 100, vy: 0, x: e.x, y: e.y, r: 2 });');
   assert.ok(g.run('e.kx < 0 && e.speed < v'), 'il lazo tira e rallenta');
   g.run('for (let i = 0; i < 30; i++) updateBurn(0.05);');
-  assert.strictEqual(g.run('e.hp'), 47, 'colpo 1 piu fuoco 2 (sinergia Rogo), una volta sola');
+  assert.strictEqual(g.run('e.hp'), 48, 'colpo 1 piu fuoco 1, una volta sola');
   g.run('G.bombs = []; G.player.iframe = 0; for (let i = 0; i < 10; i++) { G.player.fireCD = 0; G.player.wep.primary.mag = 6; tryFire(G.player); }');
   assert.strictEqual(g.run('G.bombs.filter(function (b) { return b.friendly; }).length'), 1);
   const hp = g.run('G.player.hp');
   g.run('var b = G.bombs[0]; b.tx = G.player.x; b.ty = G.player.y; updateBombs(1);');
   assert.strictEqual(g.run('G.player.hp'), hp, 'il proprio candelotto non fa male');
+});
+
+// stanza vuota e piatta con i nemici messi a mano, per provare gli oggetti
+const ARENA = `
+  function arena(ids, foes) {
+    goCombat(); G.state = "playing"; G.enemies.length = 0;
+    G.room.colliders = []; G.room.dyn = []; G.room.pits = []; G.room.bridges = []; G.room.puddles = []; G.room.reinforce = [];
+    G.pb = []; G.eb = []; G.bombs = []; G.zaps = []; G.booms = [];
+    const p = G.player; p.x = 200; p.y = 180; p.aim = 0; p.iframe = 0; p.fireCD = 0; p.ups = {}; p.syn = {};
+    ids.forEach(function (id) { applyUpgrade(id); });
+    (foes || []).forEach(function (f) { const e = makeEnemy("melee", 0, f[0], f[1], Math.random, false); e.state = "chase"; e.hp = e.maxHp = f[2] || 50; G.enemies.push(e); });
+  }
+  function shoot() { const p = G.player; p.fireCD = 0; p.wep.primary.mag = 6; p.wep.primary.reloading = false; tryFire(p); }
+  function fly(s) { for (let i = 0; i < s * 60; i++) updateBullets(1 / 60); }
+  function lost(i) { return G.enemies[i].maxHp - G.enemies[i].hp; }
+`;
+function arenaGame() { const g = loadGame(); g.run(HELPERS); g.run(SEED); g.run(ARENA); return g; }
+
+test('oggetti: gli otto nuovi cambiano il colpo e si sommano', function () {
+  const g = arenaGame();
+  g.run('arena(["doppia"]); shoot();');
+  assert.strictEqual(g.run('G.pb.length'), 2);
+  g.run('arena(["ferro"]); shoot(); while (G.pb.length && !G.pb[0].back) updateBullets(1 / 60);');
+  assert.ok(g.run('G.pb.length === 1'), 'il colpo torna');
+  g.run('fly(3);');
+  assert.strictEqual(g.run('G.pb.length'), 0, 'e viene ripreso');
+  g.run('arena(["calamita"], [[330, 215]]); DATA.WEAPONS.revolver.spread = 0; shoot(); fly(0.6);');
+  assert.ok(g.run('lost(0) >= 1'), 'la calamita curva il colpo');
+  g.run('arena(["punte", "serpente"], [[300, 180]]); shoot(); while (!G.pb.some(function (b) { return b.shard; })) updateBullets(1 / 60);');
+  assert.ok(g.run('G.pb.filter(function (b) { return b.shard; }).length === 2 && G.enemies[0].poisT > 0'), 'schegge e veleno insieme');
+  g.run('arena(["serpente"], [[300, 180, 1], [330, 200]]); shoot(); poison(G.enemies[0]); fly(0.4);');
+  assert.ok(g.run('G.enemies[0].dead && G.enemies[1].poisT > 0'), 'il veleno passa ai vicini');
+  g.run('arena(["telegrafo"], [[300, 180], [340, 230]]); shoot(); fly(0.4);');
+  assert.ok(g.run('lost(1) === 0.5'), 'la scossa salta');
+  g.run('arena(["fiaschetta"]); for (let i = 0; i < 6; i++) shoot(); fly(2);');
+  assert.strictEqual(g.run('G.room.puddles.length'), 1);
+  g.run('for (let i = 0; i < 40; i++) updatePuddles(0.05);');
+  assert.ok(g.run('G.room.puddles[0].burn > 0'), 'la pozza prende fuoco da sola');
+  g.run('arena(["stella"], [[230, 176]]); G.eb = [{ x: 200, y: 206, px: 200, py: 206, vx: 0, vy: 0, r: 3, dmg: 1, life: 9 }]; for (let i = 0; i < 120; i++) updateStars(G.player, 1 / 60);');
+  assert.ok(g.run('lost(0) >= 1 && G.eb.length === 0'), 'la stella ferisce e ferma');
+});
+
+test('sinergie: tutte e sedici fanno quello che dicono', function () {
+  const g = arenaGame();
+  g.run('DATA.WEAPONS.revolver.spread = 0;');
+  const ok = function (code, msg) { assert.ok(g.run(code), msg); };
+  g.run('arena(["fuoco", "fiaschetta"]); for (let i = 0; i < 6; i++) shoot(); fly(2);');
+  ok('G.room.puddles[0].burn === 4', 'flambe');
+  g.run('arena(["fuoco", "dinamite"]); boomStrike({ x: 300, y: 180, r: 30, friendly: true });');
+  ok('G.room.puddles.length === 1 && G.room.puddles[0].flame', 'rogo');
+  g.run('arena(["fuoco", "serpente"], [[300, 180], [325, 180]]); poison(G.enemies[0]); G.enemies[0].burnT = 0.01; updateBurn(0.05);');
+  ok('G.booms.length === 1 && lost(1) >= 2', 'gas');
+  g.run('arena(["telegrafo", "fiaschetta"], [[300, 180], [310, 190], [290, 170]]); spillWhisky(300, 180); shockPuddles(300, 180);');
+  ok('lost(0) === 1 && lost(1) === 1 && lost(2) === 1', 'corto');
+  g.run('arena(["telegrafo", "rimbalzo"], [[A.x1 - 40, 260]]); G.player.x = A.x1 - 120; shoot(); while (!G.zaps.length && G.pb.length) updateBullets(1 / 60);');
+  ok('lost(0) >= 1', 'linea');
+  g.run('arena(["punte", "rimbalzo"]); shoot(); while (G.pb.length === 1) updateBullets(1 / 60);');
+  ok('G.pb.filter(function (b) { return b.shard; }).length === 2', 'flipper');
+  g.run('arena(["ferro", "perforante"], [[260, 180], [300, 180], [340, 180]]); shoot(); fly(3);');
+  ok('lost(0) >= 3 && lost(1) >= 2 && G.pb.length === 0', 'ritorno ' + g.run('[lost(0), lost(1), lost(2)].join()'));
+  g.run('arena(["ferro", "calamita"]); shoot(); fly(1.8);');
+  ok('G.pb.length === 1 && !!G.pb[0].orb', 'avvoltoi girano');
+  g.run('{ const e = makeEnemy("melee", 0, 290, 200, Math.random, false); e.state = "chase"; e.hp = e.maxHp = 50; G.enemies.push(e); } fly(1);');
+  ok('lost(0) >= 1 && G.pb.length === 0', 'avvoltoi si lanciano');
+  g.run('arena(["lazo", "dinamite"], [[360, 180]]); spawnBomb(200, 180, 300, 180, 0.1, 5, 36, "dinamite"); G.bombs[0].friendly = true; updateBombs(0.2);');
+  ok('G.bombs.length === 1 && G.enemies[0].kx < 0', 'pacco');
+  g.run('for (let i = 0; i < 12; i++) updateBombs(0.05);');
+  ok('G.bombs.length === 0 && G.booms.length === 1', 'pacco scoppia');
+  g.run('arena(["calibro", "perforante"]); var box = { kind: "crate", big: true, rectMode: true, x: 260, y: 168, w: 24, h: 24, hp: 4, maxHp: 4, state: "idle", vx: 0, vy: 0, t: 0 }; G.room.dyn.push(box); shoot(); fly(0.3);');
+  ok('box.state === "broken" && G.pb.length === 1 && G.pb[0].x > 300', 'cannone');
+  g.run('arena(["doppia", "ultimo"]); G.player.wep.primary.mag = 1; tryFire(G.player);');
+  ok('G.pb.length === 13', 'finale');
+  g.run('arena(["doppia", "tuffo"]); G.player.rollT = 0.2; shoot();');
+  ok('G.pb.length === 9', 'girandola');
+  g.run('arena(["stella", "riflesso"], [[320, 180]]); { const s = starPos(G.player, 0); G.eb = [{ x: s.x, y: s.y, vx: -50, vy: 0, r: 3, dmg: 1, life: 9 }]; } updateStars(G.player, 0.001);');
+  ok('G.eb.length === 0 && G.pb.length === 1 && G.pb[0].vx > 0', 'mittente');
+  g.run('arena(["fuoco", "schivata"]); G.player.rollT = 0.2; updateItems(0.01); G.player.x += 30; updateItems(0.01);');
+  ok('G.room.puddles.length === 2', 'scia');
+  g.run('arena(["frenesia", "grilletto"]); G.player.frenzyT = 1; G.player.wep.primary.mag = 3; tryFire(G.player);');
+  ok('G.player.wep.primary.mag === 3', 'raffica');
+  g.run('arena(["cuore", "sangue"]); G.player.hp = 1; G.player.breathFloor = 0; damagePlayer(G.player, 1, 0, 0);');
+  ok('!G.player.dead && G.player.hp === 1', 'respiro');
+  g.run('G.player.iframe = 0; damagePlayer(G.player, 1, 0, 0);');
+  ok('G.player.dead', 'respiro una sola volta');
+});
+
+test('oggetti: con tutto addosso il gioco regge e i colpi restano sotto il tetto', function () {
+  const g = arenaGame();
+  g.run('arena([], [[320, 150, 400], [360, 200, 400], [300, 260, 400], [420, 180, 400]]); DATA.UPGRADE_IDS.forEach(function (id) { applyUpgrade(id); applyUpgrade(id); }); var most = 0;');
+  g.run('for (let i = 0; i < 900; i++) { G.player.iframe = 1; G.player.aim = i * 0.05; if (i % 8 === 0) shoot(); update(1 / 60); G.player.dead = false; if (G.state !== "playing") G.state = "playing"; most = Math.max(most, G.pb.length); }');
+  assert.ok(g.run('most <= ITEM.maxShots + 14'), 'troppi colpi: ' + g.run('most'));
+  assert.ok(g.run('G.room.puddles.length <= ITEM.maxPuddles + 1'));
+  assert.ok(g.run('G.enemies.every(function (e) { return isFinite(e.hp) && isFinite(e.x); }) && G.pb.every(function (b) { return isFinite(b.x); })'));
 });
 
 test('arredi: la botte calciata stordisce e il whisky brucia solo i banditi', function () {

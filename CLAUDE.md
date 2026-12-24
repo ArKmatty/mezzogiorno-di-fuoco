@@ -20,6 +20,10 @@ node scripts/build.js --check
 
 Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legenda delle lettere è sopra l'elenco. Davanti alle porte deve restare libero. Il dirupo (`V`) ferma i piedi ma non colpi e vista: un controllo di movimento usa `hitCollider(x, y, r, true)`.
 
+## Oggetti e sinergie
+
+Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.
+
 ## Bilanciamento
 
 `node scripts/playtest.js --seeds 36 --suite natural` prima e dopo la modifica. Il bot serve a confrontare due versioni, non a dire se il gioco è difficile per una persona.

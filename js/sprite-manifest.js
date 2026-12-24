@@ -1646,6 +1646,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_cannone": {
+  "file": "assets/sprites/fx_cannone.png",
+  "rects": [
+   [
+    7,
+    2,
+    391,
+    20
+   ]
+  ]
+ },
  "fx_dust_puff": {
   "file": "assets/sprites/fx_dust_puff.png",
   "rects": [
@@ -1657,6 +1668,83 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_fiamma": {
+  "file": "assets/sprites/fx_fiamma.png",
+  "rects": [
+   [
+    5,
+    0,
+    351,
+    44
+   ]
+  ]
+ },
+ "fx_gas": {
+  "file": "assets/sprites/fx_gas.png",
+  "rects": [
+   [
+    7,
+    7,
+    538,
+    25
+   ]
+  ]
+ },
+ "fx_pozza": {
+  "file": "assets/sprites/fx_pozza.png",
+  "rects": [
+   [
+    7,
+    3,
+    758,
+    48
+   ]
+  ]
+ },
+ "fx_scarica": {
+  "file": "assets/sprites/fx_scarica.png",
+  "rects": [
+   [
+    14,
+    0,
+    225,
+    40
+   ]
+  ]
+ },
+ "fx_scheggia": {
+  "file": "assets/sprites/fx_scheggia.png",
+  "rects": [
+   [
+    0,
+    1,
+    16,
+    5
+   ]
+  ]
+ },
+ "fx_stella": {
+  "file": "assets/sprites/fx_stella.png",
+  "rects": [
+   [
+    1,
+    1,
+    357,
+    27
+   ]
+  ]
+ },
+ "fx_vortice": {
+  "file": "assets/sprites/fx_vortice.png",
+  "rects": [
+   [
+    22,
+    3,
+    1474,
+    102
+   ]
+  ]
+ },
  "hub_rastrelliera": {
   "file": "assets/sprites/hub_rastrelliera.png",
   "rects": [
@@ -1665,6 +1753,17 @@ var SPRITE_MANIFEST = {
     2,
     198,
     91
+   ]
+  ]
+ },
+ "icon_calamita": {
+  "file": "assets/sprites/icon_calamita.png",
+  "rects": [
+   [
+    2,
+    2,
+    102,
+    110
    ]
   ]
  },
@@ -1709,6 +1808,39 @@ var SPRITE_MANIFEST = {
     2,
     126,
     123
+   ]
+  ]
+ },
+ "icon_doppia": {
+  "file": "assets/sprites/icon_doppia.png",
+  "rects": [
+   [
+    2,
+    2,
+    120,
+    120
+   ]
+  ]
+ },
+ "icon_ferro": {
+  "file": "assets/sprites/icon_ferro.png",
+  "rects": [
+   [
+    2,
+    2,
+    114,
+    108
+   ]
+  ]
+ },
+ "icon_fiaschetta": {
+  "file": "assets/sprites/icon_fiaschetta.png",
+  "rects": [
+   [
+    2,
+    2,
+    90,
+    118
    ]
   ]
  },
@@ -1811,6 +1943,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "icon_punte": {
+  "file": "assets/sprites/icon_punte.png",
+  "rects": [
+   [
+    2,
+    2,
+    110,
+    108
+   ]
+  ]
+ },
  "icon_ricarica": {
   "file": "assets/sprites/icon_ricarica.png",
   "rects": [
@@ -1866,6 +2009,28 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "icon_serpente": {
+  "file": "assets/sprites/icon_serpente.png",
+  "rects": [
+   [
+    2,
+    2,
+    122,
+    108
+   ]
+  ]
+ },
+ "icon_stella": {
+  "file": "assets/sprites/icon_stella.png",
+  "rects": [
+   [
+    2,
+    2,
+    112,
+    106
+   ]
+  ]
+ },
  "icon_stivali": {
   "file": "assets/sprites/icon_stivali.png",
   "rects": [
@@ -1874,6 +2039,17 @@ var SPRITE_MANIFEST = {
     2,
     126,
     122
+   ]
+  ]
+ },
+ "icon_telegrafo": {
+  "file": "assets/sprites/icon_telegrafo.png",
+  "rects": [
+   [
+    2,
+    2,
+    128,
+    112
    ]
   ]
  },

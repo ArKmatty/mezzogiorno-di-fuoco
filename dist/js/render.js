@@ -209,6 +209,7 @@ function drawPuddles(g, t) {
   const list = G.room && G.room.puddles; if (!list) return;
   for (let i = 0; i < list.length; i++) {
     const q = list[i], rr = ART.rng(Math.floor(q.seed)), k = Math.min(1, q.t * 4);
+    if (drawPuddleArt(g, q, t)) continue;
     g.save(); g.globalAlpha = 0.62;
     ART.ell(g, q.x, q.y, q.r * k, q.r * 0.6 * k, '#7a3f10');
     for (let j = 0; j < 5; j++) ART.ell(g, q.x + (rr() - 0.5) * q.r * 1.7, q.y + (rr() - 0.5) * q.r, 6 + rr() * 6, 4 + rr() * 3, '#7a3f10');
@@ -1086,6 +1087,8 @@ function drawBullets(g, t) {
     if (b.bounce > 0 && b.kind === 'bullet') ART.line(g, b.x - b.vx * 0.05, b.y - b.vy * 0.05, b.x, b.y, 'rgba(255,170,70,0.40)', 2);
     if (b.tuffo && b.kind !== 'heavy') ART.ell(g, b.x, b.y, 5, 5, 'rgba(155,224,138,0.20)');
     const way = Math.atan2(b.vy, b.vx);
+    drawShotTrail(g, b, t);
+    if (drawShotShape(g, b, t)) { drawWhiskyDrop(g, b); g.restore(); continue; }
     if (b.kind === 'pellet' && SCENERY.has('proj_pellet')) {
       ART.line(g, tx, ty, b.x, b.y, '#ffe36a', 1.5);
       SCENERY.shot(g, 'proj_pellet', b.x, b.y, way, 5, 0.5);
@@ -1102,6 +1105,7 @@ function drawBullets(g, t) {
       ART.line(g, b.x - b.vx * 0.02, b.y - b.vy * 0.02, b.x, b.y, '#ffd24a', 2.5);
       ART.rect(g, b.x - 1.5, b.y - 1.5, 3, 3, '#fff6d0');
     }
+    drawWhiskyDrop(g, b);
     g.restore();
   }
   for (let i = 0; i < G.eb.length; i++) {
@@ -1136,6 +1140,7 @@ function drawBullets(g, t) {
 function drawBombs(g, t) {
   for (let i = 0; i < G.bombs.length; i++) {
     const b = G.bombs[i];
+    drawPull(g, b, t);
     ART.ell(g, b.x, b.y + 4, 5, 2.5, 'rgba(0,0,0,0.28)');
     const y = Math.round(b.y - b.h), x = Math.round(b.x);
     ART.ell(g, x, y - 2, 9, 9, 'rgba(255,214,120,0.34)');
@@ -1378,6 +1383,9 @@ function drawLighting(g, t) {
   pushLight(p.x, p.y - 6, 152, 0.95);
   for (let i = 0; i < G.chests.length; i++) { const c = G.chests[i]; pushLight(c.x, c.y - 4, c.open ? 34 : 52, c.open ? 0.4 : 0.62); }
   for (let i = 0; i < G.fires.length; i++) { const f = G.fires[i]; pushLight(f.x, f.y, f.r * 3.4, 0.75); }
+  const lit = (G.room && G.room.puddles) || [];
+  for (let i = 0; i < lit.length; i++) if (lit[i].burn > 0) pushLight(lit[i].x, lit[i].y, lit[i].r * 3.2, 0.6);
+  for (let i = 0; G.zaps && i < G.zaps.length; i++) pushLight(G.zaps[i].x1, G.zaps[i].y1, 70, 0.7);
   // ogni bandito ha un alone, per non sparire nell'ombra
   for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (!e.dead) pushLight(e.x, e.y - 6, 46, 0.7); }
   if (G.boss && !G.boss.dead) pushLight(G.boss.x, G.boss.y, 74, 0.5);
@@ -1531,7 +1539,9 @@ function drawScene(g, t) {
   drawTelegraphs(g, t);
   drawStrikes(g, t);
   drawBombs(g, t);
+  drawItemAuras(g, t);
   drawBullets(g, t);
+  drawZaps(g, t);
   drawHats(g);
   drawParticles(g, t);
   drawTexts(g);

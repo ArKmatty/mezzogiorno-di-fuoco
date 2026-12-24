@@ -205,7 +205,7 @@ function updatePuddles(dt) {
     const q = list[i];
     q.t += dt;
     if (q.burn <= 0) {
-      const lit = (G.player.ups.fuoco && touches(G.pb, q, () => 0)) || touches(G.booms, q, (b) => b.r * 0.6) || touches(G.fires, q, (f) => f.r * 0.6) ||
+      const lit = (q.auto > 0 && q.t >= q.auto) || (G.player.ups.fuoco && touches(G.pb, q, () => 0)) || touches(G.booms, q, (b) => b.r * 0.6) || touches(G.fires, q, (f) => f.r * 0.6) ||
         list.some((o) => o !== q && o.burn > 0 && Math.hypot(o.x - q.x, o.y - q.y) < o.r + q.r);
       if (lit) { q.burn = 4; Sfx.play('ignite'); addShake(1.4, 0.1); }
       else if (q.t > 20) list.splice(i, 1);
@@ -485,38 +485,44 @@ function applyUpgrade(id) {
   if (!p.syn) p.syn = {};
   if (id === 'cuore') { p.maxHp += 1; p.hp = Math.min(p.maxHp, p.hp + 1); }
   let toast = { kind: 'upgrade', title: 'POTENZIAMENTO', name: def.name, desc: def.desc, col: def.col, icon: id };
+  const active = [];
   for (let i = 0; i < SYNERGIES.length; i++) {
     const sy = SYNERGIES[i];
     if (p.syn[sy.id]) continue;
     if ((p.ups[sy.need[0]] || 0) > 0 && (p.ups[sy.need[1]] || 0) > 0) {
       p.syn[sy.id] = true;
-      // OSSA DURE: scatta subito con una vita massima in piu e una cura
-      if (sy.id === 'ossa') { p.maxHp += 1; p.hp = Math.min(p.maxHp, p.hp + 1); }
+      active.push(sy);
       Sfx.play('synergy');
       addText(p.x, p.y - 30, 'SINERGIA!', '#ffe36a', 1.2);
       spawnRing(p.x, p.y - 4, 8, 95, 0.36, '255,230,120', 0.6);
       for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; spawnSpark(p.x, p.y - 6, Math.cos(a) * 85, Math.sin(a) * 60 - 40, k % 2 ? '#ffe36a' : '#fff6d0', 0.42, 2); }
-      toast = { kind: 'upgrade', title: 'SINERGIA!', name: sy.name, desc: sy.desc, col: '#ffe36a', icon: id };
-      break;
     }
   }
+  // un oggetto puo' chiudere piu' sinergie insieme: un avviso ciascuna
+  const notes = active.map(function (sy) { return { kind: 'upgrade', title: 'SINERGIA!', name: sy.name, desc: sy.desc, col: '#ffe36a', icon: id, life: 3.4 }; });
+  if (notes.length) toast = notes.shift();
+  if (notes.length) G.pendingToasts = (G.pendingToasts || []).concat(notes);
   return toast;
 }
 // ---------------- BOTTINO A SCELTA (tre carte) ----------------
-function upgradeWeight(id, p) {
+function upgradeWeight(id, p, shop) {
   const n = p.ups[id] || 0;
-  if (id === 'cuore') return p.maxHp >= 8 ? 0.35 : 0.85;
-  if (n > 0) return 0.85 / (1 + 0.22 * n);
-  return 1.15;
+  // gli oggetti di soli numeri escono piu' in bottega, quelli che cambiano i colpi sui piedistalli
+  const place = DATA.UPGRADES[id].plain ? (shop ? 1.4 : 0.55) : 1;
+  if (id === 'cuore') return (p.maxHp >= 8 ? 0.35 : 0.85) * place;
+  if (n > 0) return 0.85 / (1 + 0.22 * n) * place;
+  // una spinta a chi completa una sinergia
+  const pair = SYNERGIES.some(function (sy) { const k = sy.need.indexOf(id); return k >= 0 && p.ups[sy.need[1 - k]] > 0; });
+  return (pair ? 1.45 : 1.15) * place;
 }
 // n potenziamenti distinti, scelti con gli stessi pesi del sorteggio casuale
-function pickUpgrades(n) {
+function pickUpgrades(n, shop) {
   const p = G.player, ids = DATA.UPGRADE_IDS.slice(), out = [];
   while (out.length < n && ids.length) {
     let tot = 0;
-    for (let i = 0; i < ids.length; i++) tot += upgradeWeight(ids[i], p);
+    for (let i = 0; i < ids.length; i++) tot += upgradeWeight(ids[i], p, shop);
     let r = Math.random() * tot, k = 0;
-    for (k = 0; k < ids.length; k++) { r -= upgradeWeight(ids[k], p); if (r <= 0) break; }
+    for (k = 0; k < ids.length; k++) { r -= upgradeWeight(ids[k], p, shop); if (r <= 0) break; }
     if (k >= ids.length) k = ids.length - 1;
     out.push(ids[k]); ids.splice(k, 1);
   }
@@ -532,7 +538,7 @@ function synHintsFor(id, p) {
     const other = sy.need[0] === id ? sy.need[1] : sy.need[0];
     out.push({ name: sy.name, other: other, otherName: upgradeDisplayName(other), ready: (p.ups[other] || 0) > 0 });
   }
-  return out;
+  return out.sort(function (a, b) { return b.ready - a.ready; });
 }
 function makeLootCard(type, id, p, titleOverride) {
   if (type === 'weapon') {
@@ -638,7 +644,7 @@ function buildShopItems() {
   items.push({ id: 'heal', name: 'Cura', cost: CFG.shop.heal, sold: false, avail: p.hp < p.maxHp, desc: '+1 vita' });
   const sdef = sec ? DATA.WEAPONS[sec.id] : null;
   items.push({ id: 'ammo', name: 'Munizioni', cost: CFG.shop.ammo, sold: false, avail: !!sdef && sec.reserve < sdef.reserveMax, desc: sdef ? 'Ricarica piena: ' + sdef.name : "Serve un'arma secondaria" });
-  pickUpgrades(2).forEach(function (upId) {
+  pickUpgrades(2, true).forEach(function (upId) {
     items.push({ id: 'upgrade', name: 'Potenziamento', cost: CFG.shop.upgrade, sold: false, avail: true, desc: 'Ottieni: ' + DATA.UPGRADES[upId].name, upgradeId: upId });
   });
   return items;
@@ -761,8 +767,7 @@ function openChest(c) {
   countChest();
   Sfx.play('chestOpen');
   const p = G.player, luck = p.ups.fortuna || 0;
-  const istinto = !!(p.syn && p.syn.istinto);
-  const cmul = 1 + 0.5 * luck + (istinto ? 0.25 : 0);
+  const cmul = 1 + 0.5 * luck;
   const gold = c.kind === 'gold', boss = c.kind === 'boss';
   // i potenziamenti stanno sui piedistalli: il forziere da al piu un'arma, tre carte solo come premio di un evento
   let reward = null;
@@ -781,7 +786,7 @@ function openChest(c) {
   // il forziere cura se sei ferito; fortuna e forzieri d'oro aumentano le probabilita
   const healChance = 0.4 + 0.18 * luck + (gold ? 0.12 : 0);
   if (p.hp < p.maxHp && Math.random() < healChance) {
-    const healAmt = Math.min(p.maxHp - p.hp, 1 + (luck >= 2 || istinto ? 1 : 0));
+    const healAmt = Math.min(p.maxHp - p.hp, 1 + (luck >= 2 ? 1 : 0));
     p.hp += healAmt;
     addText(c.x, c.y - 26, '+' + healAmt + ' ' + T(healAmt > 1 ? 'VITE' : 'VITA'), '#ff8a8a');
     Sfx.play('heal');
@@ -897,6 +902,7 @@ function updateBombs(dt) {
     const u = clamp(b.t / b.T, 0, 1);
     b.x = b.sx + (b.tx - b.sx) * u; b.y = b.sy + (b.ty - b.sy) * u;
     b.h = Math.sin(u * Math.PI) * b.hMax;
+    if (u >= 1 && pullBeforeBoom(b, dt)) continue;
     if (u >= 1) { G.bombs.splice(i, 1); if (b.friendly) boomStrike({ x: b.tx, y: b.ty, r: b.r, friendly: true }); else if (b.kind === 'molotov') igniteMolotov(b); else explodeBomb(b); }
   }
 }
@@ -998,6 +1004,7 @@ function igniteMolotov(b) {
 function boomStrike(s) {
   G.booms.push({ x: s.x, y: s.y, r: s.r + 6, life: 0.3, max: 0.3 });
   Sfx.play('explosion'); addShake(3.6, 0.2); G.hitstop = Math.max(G.hitstop, 0.02);
+  if (s.friendly && synOn('rogo')) addFlame(s.x, s.y, 28, 2.6);
   spawnDust(s.x, s.y, 6, 'big');
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 150; spawnSpark(s.x, s.y, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 2 ? '#ffd24a' : '#e8761e', 0.42, i % 3 === 0 ? 3 : 2); }
   const p = G.player;
@@ -1163,25 +1170,19 @@ function curDef(p) { return DATA.WEAPONS[curSlot(p).id]; }
 function modFire(p) {
   let m = 1 / (1 + 0.35 * (p.ups.grilletto || 0));
   if (p.ups.calibro) m *= 1 + 0.20 * Math.min(3, p.ups.calibro);
-  if (p.syn && p.syn.fuoco) m *= 0.92;
   if ((p.frenzyT || 0) > 0) m /= 1.35 + 0.1 * Math.min(2, Math.max(0, (p.ups.frenesia || 0) - 1));
   return m;
 }
 function modReload(p) {
-  let m = 1 / (1 + 0.67 * (p.ups.ricarica || 0));
-  if (p.syn && p.syn.fuoco) m *= 0.9;
-  return m;
+  return 1 / (1 + 0.67 * (p.ups.ricarica || 0));
 }
 function speedMul(p) {
   let m = 1 + 0.12 * (p.ups.stivali || 0);
-  if (p.syn && p.syn.passo) m += 0.08;
   if ((p.frenzyT || 0) > 0) m += 0.20;
   return m;
 }
 function rollCdMul(p) {
-  let m = Math.max(0.2, 1 - 0.40 * (p.ups.schivata || 0));
-  if (p.syn && p.syn.passo) m *= 0.85;
-  return m;
+  return Math.max(0.2, 1 - 0.40 * (p.ups.schivata || 0));
 }
 
 function startReload(p, which) {
@@ -1219,11 +1220,7 @@ function switchWeapon(p, which) {
   p.active = target; p.switchCD = 0.18; p.recoil = 0; p.secEmptyT = 0;
   Sfx.play('switchW');
 }
-function bounceCount(p) {
-  const n = p.ups.rimbalzo || 0;
-  if (n <= 0) return 0;
-  return n + ((p.syn && p.syn.matta) ? 1 : 0);
-}
+function bounceCount(p) { return p.ups.rimbalzo || 0; }
 function tryFire(p) {
   if (p.dead || p.switchCD > 0) return;
   if (p.rollT > 0 && !(p.ups.tuffo > 0)) return;
@@ -1238,33 +1235,26 @@ function tryFire(p) {
   const rollShot = p.rollT > 0;
   const tuffoN = p.ups.tuffo || 0;
   const freeRoll = rollShot && tuffoN > 0;
-  const firstShot = slot.mag === def.mag;
+  // Mitragliatrice: durante la frenesia il tamburo non si svuota
+  const free = freeRoll || ((p.frenzyT || 0) > 0 && synOn('raffica'));
+  const firstShot = slot.mag === def.mag && !(free && !freeRoll);
   slot.mag -= 1; slot.sinceShot = 0; p.canDodge = true;
-  if (freeRoll) slot.mag += 1;
-  const justEmpty = !freeRoll && slot.mag === 0 && slot.id === 'revolver';
+  if (free) slot.mag += 1;
+  const justEmpty = !free && slot.mag === 0 && slot.id === 'revolver';
   const n = def.pellets || 1;
   const mira = p.ups.mira || 0;
   const spreadMul = Math.max(0.4, 1 - 0.3 * mira);
   const spdMul = 1 + 0.15 * mira;
-  const synP = !!(p.syn && p.syn.piombo);
-  const synOcchio = !!(p.syn && p.syn.occhio);
   const ultN = p.ups.ultimo || 0;
   const ultimo = justEmpty && ultN > 0;
-  const maestro = !!(p.syn && p.syn.maestro);
-  const caduta = !!(p.syn && p.syn.caduta) && rollShot;
-  const bounce = bounceCount(p);
-  const spreadDef = (ultimo && maestro) ? 0 : (def.spread || 0);
-  const dmgAdd = (p.ups.calibro || 0) + (synP ? 1 : 0) + (firstShot ? mira * 2 : 0) + (ultimo ? 1 + ultN + (maestro ? 1 : 0) : 0) + (rollShot ? tuffoN + (caduta ? 1 : 0) : 0);
-  const pierceAdd = (p.ups.perforante || 0) + (synP ? 1 : 0) + (synOcchio ? 1 : 0) + (ultimo ? 1 + ultN : 0) + (caduta ? 1 : 0);
+  const dmgAdd = (p.ups.calibro || 0) + (firstShot ? mira * 2 : 0) + (ultimo ? 1 + ultN : 0) + (rollShot ? tuffoN : 0);
+  const pierceAdd = (p.ups.perforante || 0) + (ultimo ? 1 + ultN : 0);
   const baseA = p.aim;
   const mx = p.x + Math.cos(baseA) * 13, my = p.y - 5 + Math.sin(baseA) * 13;
-  for (let i = 0; i < n; i++) {
-    let a = baseA;
-    if (n > 1) a += (i / (n - 1) - 0.5) * spreadDef * spreadMul + (Math.random() - 0.5) * 0.06 * spreadMul;
-    else if (spreadDef) a += (Math.random() - 0.5) * spreadDef * spreadMul;
-    const sp = def.speed * spdMul * (0.93 + Math.random() * 0.14);
-    G.pb.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: def.r, dmg: (def.dmg || 1) + dmgAdd, life: def.life * (synOcchio ? 1.3 : 1), pierce: (def.pierce || 1) + pierceAdd, pierceMax: (def.pierce || 1) + pierceAdd, kind: (ultimo || slot.id === 'longcolt') ? 'heavy' : (n > 1 ? 'pellet' : 'bullet'), tuffo: rollShot, hit: [], hitProps: [], ang: a, knock: (def.knock || 80) * 0.5, bounce: bounce });
-  }
+  fireVolley(p, def, baseA, (def.spread || 0) * spreadMul, {
+    spd: spdMul,
+    shot: { r: def.r, dmg: (def.dmg || 1) + dmgAdd, life: def.life, pierce: (def.pierce || 1) + pierceAdd, kind: (ultimo || slot.id === 'longcolt') ? 'heavy' : (n > 1 ? 'pellet' : 'bullet'), tuffo: rollShot, knock: (def.knock || 80) * 0.5, bounce: bounceCount(p) },
+  }, ultimo, rollShot);
   // Candelotto: ogni tot colpi ne parte uno verso la mira, innocuo per chi lo lancia
   const din = p.ups.dinamite || 0;
   if (din) {
@@ -1376,7 +1366,7 @@ function collectDodge(p) {
     if (sec.reserve < sdef.reserveMax) sec.reserve = Math.min(sdef.reserveMax, sec.reserve + 1);
   }
   if ((p.ups.riflesso || 0) > 0) {
-    const rad = (78 + 14 * Math.min(2, p.ups.riflesso - 1)) * ((p.syn && p.syn.sangue) ? 1.4 : 1);
+    const rad = (78 + 14 * Math.min(2, p.ups.riflesso - 1));
     Sfx.play('shockwave');
     spawnRing(p.x, p.y - 4, 10, rad * 1.05, 0.3, '255,240,180', 0.7);
     spawnRing(p.x, p.y - 4, 4, rad * 0.7, 0.22, '255,210,90', 0.5);
@@ -1393,12 +1383,9 @@ function collectDodge(p) {
       e.flash = Math.max(e.flash || 0, 0.4);
     }
     // colpo extra gratuito in direzione di mira
-    const synP = !!(p.syn && p.syn.piombo);
-    const dmg = 1 + (p.ups.calibro || 0) + (synP ? 1 : 0);
-    const pierce = 1 + (p.ups.perforante || 0) + (synP ? 1 : 0) + ((p.syn && p.syn.occhio) ? 1 : 0);
     const mx = p.x + Math.cos(p.aim) * 13, my = p.y - 5 + Math.sin(p.aim) * 13;
     const sp = rdef.speed * 1.08 * (1 + 0.12 * (p.ups.mira || 0));
-    G.pb.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(p.aim) * sp, vy: Math.sin(p.aim) * sp, r: rdef.r, dmg: dmg, life: rdef.life * ((p.syn && p.syn.occhio) ? 1.3 : 1), pierce: pierce, pierceMax: pierce, kind: 'heavy', hit: [], hitProps: [], ang: p.aim, knock: (rdef.knock || 80) * 0.5, bounce: bounceCount(p) });
+    pushShot(mx, my, p.aim, sp, { r: rdef.r, dmg: 1 + (p.ups.calibro || 0), life: rdef.life, pierce: 1 + (p.ups.perforante || 0), kind: 'heavy', knock: (rdef.knock || 80) * 0.5, bounce: bounceCount(p) });
     Sfx.playShot('shoot');
     spawnSmoke(mx + Math.cos(p.aim) * 8, my + Math.sin(p.aim) * 8, 1);
     p.muzzleT = 0.07; p.muzzleA = p.aim; p.muzzleS = 1;
@@ -1411,7 +1398,7 @@ function collectDodge(p) {
 function damagePlayer(p, dmg, fx, fy) {
   if (p.dead || p.iframe > 0 || p.rollIF > 0) return;
   p.hp = Math.max(0, p.hp - dmg);
-  p.iframe = CFG.player.hitIFrames * (1 + 0.45 * (p.ups.sangue || 0) + ((p.syn && p.syn.sangue) ? 25 : 0) / 100);
+  p.iframe = CFG.player.hitIFrames * (1 + 0.45 * (p.ups.sangue || 0));
   p.hitFlash = 1;
   p.canDodge = false;
   p.fireCD = Math.max(p.fireCD, 0.12);
@@ -1422,13 +1409,7 @@ function damagePlayer(p, dmg, fx, fy) {
   G.hurtFlash = 0.5; G.hitstop = Math.max(G.hitstop, 0.055);
   Sfx.play('hurt');
   for (let i = 0; i < 6; i++) { const aa = Math.random() * TAU, sp = 30 + Math.random() * 60; spawnSpark(p.x, p.y - 6, Math.cos(aa) * sp, Math.sin(aa) * sp - 20, '#e07058', 0.3, 2); }
-  if (p.hp <= 0) { killPlayer(p); return; }
-  // sinergia SANGUE BOLLENTE: il colpo subito accende la frenesia
-  if (p.syn && p.syn.vendetta) {
-    const wasF = (p.frenzyT || 0) > 0;
-    p.frenzyT = Math.max(p.frenzyT || 0, 1.6);
-    if (!wasF) { Sfx.play('frenzy'); addText(p.x, p.y - 30, 'SANGUE BOLLENTE!', '#ff9a6a'); }
-  }
+  if (p.hp <= 0 && !lastBreath(p)) killPlayer(p);
 }
 function killPlayer(p) {
   if (p.dead) return;

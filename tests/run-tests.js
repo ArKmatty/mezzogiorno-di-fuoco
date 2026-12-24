@@ -44,7 +44,7 @@ test('armi secondarie e bloccate coerenti', function () {
 test('sinergie: coppie di potenziamenti validi ed effetti noti', function () {
   assert.ok(Array.isArray(DATA.SYNERGIES) && DATA.SYNERGIES.length >= 5);
   const seen = {};
-  const effects = ['fuoco', 'piombo', 'passo', 'sangue', 'istinto', 'occhio', 'macellaio', 'vendetta', 'ossa', 'matta', 'maestro', 'caduta', 'rogo', 'cappio'];
+  const effects = ['flambe', 'rogo', 'gas', 'corto', 'linea', 'flipper', 'ritorno', 'avvoltoi', 'pacco', 'cannone', 'finale', 'girandola', 'mittente', 'scia', 'raffica', 'respiro'];
   DATA.SYNERGIES.forEach(function (sy) {
     assert.ok(sy.id && sy.name && sy.desc, 'sinergia incompleta');
     assert.ok(!seen[sy.id], 'sinergia duplicata ' + sy.id); seen[sy.id] = true;
@@ -53,9 +53,9 @@ test('sinergie: coppie di potenziamenti validi ed effetti noti', function () {
     sy.need.forEach(function (u) { assert.ok(DATA.UPGRADES[u], sy.id + ': potenziamento ignoto ' + u); });
     assert.ok(effects.indexOf(sy.id) >= 0, 'effetto mancante nel motore per ' + sy.id);
   });
-  // ogni potenziamento compare in almeno una sinergia
+  // ogni oggetto che cambia i colpi compare in almeno una sinergia (quelli di soli numeri possono farne a meno)
   DATA.UPGRADE_IDS.forEach(function (u) {
-    assert.ok(DATA.SYNERGIES.some(function (sy) { return sy.need.indexOf(u) >= 0; }), 'potenziamento senza sinergia: ' + u);
+    assert.ok(DATA.UPGRADES[u].plain || DATA.SYNERGIES.some(function (sy) { return sy.need.indexOf(u) >= 0; }), 'potenziamento senza sinergia: ' + u);
   });
 });
 test('varianti della corsa definite', function () {

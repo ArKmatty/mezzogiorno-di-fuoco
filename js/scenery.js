@@ -11,13 +11,15 @@ var SCENERY = (function () {
     proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
     floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
     wall_saloon: {}, wall_strada: {}, door_leaf: {}, fx_boom: {},
+    // effetti degli oggetti: fogli a fotogrammi, disegnati da item-art.js
+    fx_fiamma: {}, fx_gas: {}, fx_stella: {}, fx_cannone: {}, fx_scheggia: {}, fx_pozza: {}, fx_vortice: {}, fx_scarica: {},
     // stanze: roccia del dirupo, ponti e pareti di legno (2 pixel di schermo per pixel, si ripetono)
     muro_dirupo: {}, muro_ponte: {}, muro_ponte_stretto: {}, muro_assi: {}, muro_assi_cima: {}, muro_assi_taglio: {},
     bandito_walk: { strip: true },
   };
   // questi file sono gia' alla grandezza di schermo: 3 pixel per unita' di gioco
   ('item_dinamite item_molotov item_rotolante item_cuore item_munizioni forziere_legno forziere_legno_aperto forziere_oro forziere_oro_aperto forziere_boss forziere_boss_aperto prop_sedia prop_sgabello prop_bottiglia prop_abbeveratoio prop_fieno prop_bancone_v prop_tavolo_giu prop_tavolo_taglio prop_carro_giu fac_finestra fac_lanterna fac_manifesto hub_rastrelliera trofeo_sombrero trofeo_corna trofeo_libro trofeo_ascia trofeo_piuma').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
-  ('icon_cuore icon_grilletto icon_ricarica icon_stivali icon_schivata icon_calibro icon_perforante icon_mira icon_sangue icon_frenesia icon_riflesso icon_fortuna icon_rimbalzo icon_ultimo icon_tuffo icon_fuoco icon_lazo icon_dinamite icon_carta icon_goccia icon_moneta ui_bg ui_bg_eroe ui_logo ui_panel ui_button ui_button_sel ui_ribbon').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
+  ('icon_cuore icon_grilletto icon_ricarica icon_stivali icon_schivata icon_calibro icon_perforante icon_mira icon_sangue icon_frenesia icon_riflesso icon_fortuna icon_rimbalzo icon_ultimo icon_tuffo icon_fuoco icon_lazo icon_dinamite icon_doppia icon_ferro icon_calamita icon_punte icon_serpente icon_telegrafo icon_fiaschetta icon_stella icon_carta icon_goccia icon_moneta ui_bg ui_bg_eroe ui_logo ui_panel ui_button ui_button_sel ui_ribbon').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
   ('muro_cima_saloon muro_fronte_saloon muro_cima_strada muro_fronte_strada tenda tenda_stretta telo telo_stretto panni_camicia panni_calzoni panni_mutandoni panni_lenzuolo panni_tovaglia panni_palo porta_chiusa porta_aperta cop_casse cop_pietra cop_sacchi cop_assi cop_banco_lungo cop_banco_corto cop_panca cop_catasta porta_sottile_chiusa porta_sottile_aperta dec_orme dec_solchi dec_crepe dec_sassi dec_ciuffo dec_macchia dec_carte dec_assi dec_bossoli dec_segatura dec_tappeto').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const art = {}; // id -> canvas ritagliato

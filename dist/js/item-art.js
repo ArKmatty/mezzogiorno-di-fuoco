@@ -1,0 +1,136 @@
+'use strict';
+/* ============================================================
+   NOONFIRE - item-art.js
+   Disegno degli effetti degli oggetti: scie e forme dei colpi, fiamme, veleno,
+   scosse, pozze, stella e risucchio. La logica sta in items.js.
+   ============================================================ */
+// fogli a fotogrammi affiancati: larghezza, altezza, numero, fotogrammi al secondo
+const ITEM_FX = {
+  fx_fiamma: [30, 44, 12, 14], fx_gas: [46, 38, 12, 9], fx_stella: [30, 30, 12, 14], fx_cannone: [50, 24, 8, 16],
+  fx_scheggia: [16, 7, 1, 1], fx_pozza: [96, 58, 8, 6], fx_vortice: [150, 108, 10, 18], fx_scarica: [40, 40, 6, 30],
+};
+const FX_UNIT = 2 / 3; // un pixel del foglio = 2 pixel di schermo, come gli altri sprite
+// disegna un fotogramma col centro in x,y (ax, ay = punto di appoggio, 0..1). false se manca il file
+function itemFx(g, id, frame, x, y, o) {
+  const sheet = typeof SCENERY !== 'undefined' && SCENERY.get(id);
+  if (!sheet) return false;
+  o = o || {};
+  const d = ITEM_FX[id], w = d[0], h = d[1], u = FX_UNIT * (o.scale || 1);
+  const n = ((Math.floor(frame) % d[2]) + d[2]) % d[2];
+  const rc = SPRITE_MANIFEST[id].rects[0]; // il manifest ritaglia il foglio al contenuto
+  g.save();
+  g.imageSmoothingEnabled = false;
+  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  g.translate(x, y);
+  if (o.rot) g.rotate(o.rot);
+  if (o.flip) g.scale(-1, 1);
+  const ax = o.ax === undefined ? 0.5 : o.ax, ay = o.ay === undefined ? 0.5 : o.ay;
+  g.drawImage(sheet, n * w - rc[0], -rc[1], w, h, -w * u * ax, -h * u * ay, w * u, h * u);
+  g.restore();
+  return true;
+}
+function fxFrame(id, t, seed) { return t * ITEM_FX[id][3] + (seed || 0); }
+
+// ---------------- colpi ----------------
+// scie sotto il proiettile: una per effetto, si vedono tutte insieme
+function drawShotTrail(g, b, t) {
+  if (!b.shot || b.orb) return;
+  const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, seed = b.ox * 7 + b.oy;
+  const dots = function (n, gap, wave, cols, size) {
+    for (let i = 1; i <= n; i++) {
+      const s = Math.sin(t * 26 + i * 1.9 + seed) * wave;
+      const q = size - (i > n * 0.6 ? 1 : 0);
+      if (q <= 0) continue;
+      ART.rect(g, Math.round(b.x - ux * i * gap - uy * s - q / 2), Math.round(b.y - uy * i * gap + ux * s - q / 2), q, q, cols[Math.min(cols.length - 1, Math.floor(i / n * cols.length))]);
+    }
+  };
+  if (upN('fuoco') && !b.cannon) dots(b.shard ? 3 : 7, 3, 1.4, ['#ffd95a', '#ffa62c', '#f0701c', '#cc3d16'], b.shard ? 2 : 3);
+  if (upN('serpente')) dots(b.shard ? 2 : 5, 4.5, 3, ['#c4e87a', '#7cc040', '#3f7a26'], 2);
+  if (upN('telegrafo') && !b.shard) {
+    const k = Math.floor(t * 30 + seed);
+    pixelBolt(g, b.x - ux * 15, b.y - uy * 15, b.x, b.y, k, 3, 1);
+  }
+  if (b.back) ART.line(g, b.x - ux * 17, b.y - uy * 17, b.x, b.y, 'rgba(201,212,224,0.6)', 2);
+  if (upN('calamita') && !b.shard && !b.back) { ART.rect(g, Math.round(b.x - ux * 9 - uy * 3), Math.round(b.y - uy * 9 + ux * 3), 1, 1, '#ff8a80'); ART.rect(g, Math.round(b.x - ux * 9 + uy * 3), Math.round(b.y - uy * 9 - ux * 3), 1, 1, '#c9d4e0'); }
+}
+// forme speciali: true se il colpo e' gia' disegnato
+function drawShotShape(g, b, t) {
+  if (b.shard) return itemFx(g, 'fx_scheggia', 0, b.x, b.y, { rot: b.ang });
+  if (b.cannon) return itemFx(g, 'fx_cannone', fxFrame('fx_cannone', t, b.ox), b.x, b.y, { rot: Math.atan2(b.vy, b.vx), ax: 0.78 });
+  return false;
+}
+function drawWhiskyDrop(g, b) {
+  if (!b.whisky) return;
+  ART.ell(g, b.x, b.y, 4.5, 4.5, '#2a150a'); ART.ell(g, b.x, b.y, 3.5, 3.5, '#d9902a'); ART.rect(g, Math.round(b.x) - 2, Math.round(b.y) - 2, 2, 1, '#fff0c0');
+}
+
+// ---------------- scosse ----------------
+function pixelBolt(g, x0, y0, x1, y1, seed, amp, width) {
+  const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L / 9)), rr = ART.rng(seed), pts = [[x0, y0]];
+  const nx = -(y1 - y0) / (L || 1), ny = (x1 - x0) / (L || 1);
+  for (let i = 1; i < n; i++) { const o = (rr() - 0.5) * 2 * amp; pts.push([x0 + (x1 - x0) * i / n + nx * o, y0 + (y1 - y0) * i / n + ny * o]); }
+  pts.push([x1, y1]);
+  const u = FX_UNIT;
+  [['#2f7fd0', width + 1], ['#bfeaff', width]].forEach(function (c) {
+    const s = c[1] * u;
+    g.fillStyle = c[0];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], k = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / u));
+      for (let j = 0; j <= k; j++) g.fillRect(Math.round((a[0] + (b[0] - a[0]) * j / k) / u) * u - s / 2, Math.round((a[1] + (b[1] - a[1]) * j / k) / u) * u - s / 2, s, s);
+    }
+  });
+}
+function drawZaps(g, t) {
+  for (let i = 0; G.zaps && i < G.zaps.length; i++) {
+    const z = G.zaps[i], k = 1 - z.life / z.max;
+    if (k < 0.85) pixelBolt(g, z.x0, z.y0, z.x1, z.y1, z.seed + Math.floor(k * 4), 6, k < 0.4 ? 2 : 1);
+    itemFx(g, 'fx_scarica', Math.min(5, k * 6), z.x1, z.y1);
+  }
+}
+
+// ---------------- pozze e fiamme a terra ----------------
+// true se la pozza e' disegnata con gli sprite
+function drawPuddleArt(g, q, t) {
+  if (!SCENERY.has('fx_pozza') || !SCENERY.has('fx_fiamma')) return false;
+  const rr = ART.rng(Math.floor(q.seed)), grow = Math.min(1, q.t * 5), fade = q.burn > 0 ? Math.min(1, q.burn * 2) : 1;
+  if (q.flame) {
+    g.save(); g.globalAlpha = 0.5 * fade;
+    ART.ell(g, q.x, q.y, q.r * 0.9, q.r * 0.5, '#2a0f08');
+    g.restore();
+  } else itemFx(g, 'fx_pozza', fxFrame('fx_pozza', t, q.seed), q.x, q.y, { scale: q.r / 32 * (0.4 + 0.6 * grow), alpha: 0.88 * fade, flip: q.seed % 2 < 1 });
+  if (q.shockT > 0) for (let i = 0; i < 3; i++) {
+    const a = rr() * TAU + Math.floor(t * 20) * 1.3 + i * 2.1;
+    pixelBolt(g, q.x - Math.cos(a) * q.r * 0.85, q.y - Math.sin(a) * q.r * 0.5, q.x + Math.cos(a) * q.r * 0.85, q.y + Math.sin(a) * q.r * 0.5, Math.floor(t * 24) + i * 31, 5, 1);
+  }
+  if (!(q.burn > 0)) {
+    // miccia: qualche fiammella annuncia che sta per prendere
+    if (q.auto && q.t > q.auto - 0.6) itemFx(g, 'fx_fiamma', fxFrame('fx_fiamma', t), q.x, q.y + 3, { ay: 0.95, scale: 0.45 });
+    return true;
+  }
+  // corona di lingue, dal fondo verso chi guarda
+  const n = Math.max(3, Math.round(q.r / 4.2)), fl = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rr() * 0.7, d = 0.35 + rr() * 0.45; fl.push([q.x + Math.cos(a) * q.r * d, q.y + Math.sin(a) * q.r * d * 0.6, 0.6 + rr() * 0.4, rr() * 12]); }
+  fl.sort(function (a, b) { return a[1] - b[1]; });
+  for (let i = 0; i < n; i++) itemFx(g, 'fx_fiamma', fxFrame('fx_fiamma', t, fl[i][3]), fl[i][0], fl[i][1] + 3, { ay: 0.95, scale: fl[i][2] * (0.35 + 0.65 * fade) * (q.r < 20 ? 0.8 : 1), flip: i % 2 === 1 });
+  return true;
+}
+
+// ---------------- sopra i personaggi ----------------
+function drawItemAuras(g, t) {
+  const p = G.player;
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.dead || e.state === 'spawn') continue;
+    if (e.burnT > 0) itemFx(g, 'fx_fiamma', fxFrame('fx_fiamma', t, i * 5), e.x, e.y + 5, { ay: 0.95, scale: 0.75, alpha: 0.92 });
+    if (e.poisT > 0) itemFx(g, 'fx_gas', fxFrame('fx_gas', t, i * 4), e.x, e.y - 27, { alpha: 0.72 * Math.min(1, e.poisT * 2), scale: e.type === 'boss' ? 1 : 0.62 });
+  }
+  if (p && !p.dead) for (let i = 0; i < starCount(); i++) {
+    const s = starPos(p, i), off = p.starCD && p.starCD[i] > 0;
+    ART.ell(g, s.x, s.y + 12, 5, 2, 'rgba(0,0,0,0.25)');
+    itemFx(g, 'fx_stella', fxFrame('fx_stella', t, i * 4), s.x, s.y, { alpha: off ? 0.45 : 1 });
+  }
+}
+// Pacco regalo: polvere risucchiata verso il candelotto
+function drawPull(g, b, t) {
+  if (b.fuse > 0) itemFx(g, 'fx_vortice', fxFrame('fx_vortice', t), b.tx, b.ty, { scale: 1.6 + b.fuse * 0.8, alpha: 0.55 });
+}

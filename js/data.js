@@ -80,44 +80,54 @@ const DATA = (function () {
 
   // ---------------- POTENZIAMENTI ----------------
   const UPGRADES = {
-    cuore: { id: 'cuore', name: 'Cuore in più', desc: '+1 vita massima e cura 1', col: '#e0433f' },
-    grilletto: { id: 'grilletto', name: 'Grilletto leggero', desc: '+35% cadenza di fuoco', col: '#ffd24a' },
-    ricarica: { id: 'ricarica', name: 'Mani leste', desc: '-40% tempo di ricarica', col: '#8fd0e0' },
-    stivali: { id: 'stivali', name: 'Stivali buoni', desc: '+12% velocità di movimento', col: '#c98f4e' },
-    schivata: { id: 'schivata', name: 'Passo felpato', desc: '-40% attesa della capriola', col: '#9be08a' },
+    cuore: { id: 'cuore', name: 'Cuore in più', desc: '+1 vita massima e cura 1', col: '#e0433f', plain: true },
+    grilletto: { id: 'grilletto', name: 'Grilletto leggero', desc: '+35% cadenza di fuoco', col: '#ffd24a', plain: true },
+    ricarica: { id: 'ricarica', name: 'Mani leste', desc: '-40% tempo di ricarica', col: '#8fd0e0', plain: true },
+    stivali: { id: 'stivali', name: 'Stivali buoni', desc: '+12% velocità di movimento', col: '#c98f4e', plain: true },
+    schivata: { id: 'schivata', name: 'Passo felpato', desc: '-40% attesa della capriola', col: '#9be08a', plain: true },
     calibro: { id: 'calibro', name: 'Palle grosse', desc: '+1 danno a ogni colpo, -20% cadenza di fuoco', col: '#ff9a4a' },
     perforante: { id: 'perforante', name: 'Traforo', desc: '+1 nemico colpito; ogni bersaglio in fila subisce +1 danno in più', col: '#ffd24a' },
-    mira: { id: 'mira', name: 'Mirino dorato', desc: 'Il primo colpo di ogni tamburo fa +2 danni; più precisione e velocità', col: '#8fd0e0' },
-    sangue: { id: 'sangue', name: 'Sangue freddo', desc: '+45% invulnerabilità dopo un colpo', col: '#9be08a' },
+    mira: { id: 'mira', name: 'Mirino dorato', desc: 'Il primo colpo di ogni tamburo fa +2 danni; più precisione e velocità', col: '#8fd0e0', plain: true },
+    sangue: { id: 'sangue', name: 'Sangue freddo', desc: '+45% invulnerabilità dopo un colpo', col: '#9be08a', plain: true },
     frenesia: { id: 'frenesia', name: 'Frenesia', desc: 'Uccisioni: più cadenza e velocità per 2s', col: '#e0433f' },
     riflesso: { id: 'riflesso', name: 'Riflessi', desc: 'Schivata perfetta: ondata e colpo extra', col: '#ffe36a' },
-    fortuna: { id: 'fortuna', name: 'Fortuna', desc: 'Più crediti, cuori e cure dai forzieri', col: '#73d68a' },
+    fortuna: { id: 'fortuna', name: 'Fortuna', desc: 'Più crediti, cuori e cure dai forzieri', col: '#73d68a', plain: true },
     rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'Rimbalzano sui muri e puntano a un bandito: +1 danno per rimbalzo', col: '#8fd0e0' },
     ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo: +2 danni, colpisce 3 banditi; copie extra: +1 danno e +1 bandito", col: '#ff9a4a' },
     tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Puoi sparare in capriola: i colpi in capriola fanno +1 danno per livello e non consumano munizioni', col: '#9be08a' },
     fuoco: { id: 'fuoco', name: 'Palle infuocate', desc: 'I banditi colpiti prendono fuoco: +1 danno poco dopo, per livello', col: '#ff7a2a' },
     lazo: { id: 'lazo', name: 'Lazo', desc: 'I colpi tirano i banditi verso di te e li rallentano', col: '#c98f4e' },
     dinamite: { id: 'dinamite', name: 'Candelotto', desc: 'Ogni 10 colpi lanci anche un candelotto; con più livelli, più spesso', col: '#e0433f' },
+    doppia: { id: 'doppia', name: 'Canna doppia', desc: 'Spari due colpi affiancati, ognuno un po\' più debole', col: '#c9d4e0' },
+    ferro: { id: 'ferro', name: 'Ferro di cavallo', desc: 'I colpi che mancano tornano indietro verso di te', col: '#c9d4e0' },
+    calamita: { id: 'calamita', name: 'Calamita', desc: 'I colpi curvano verso i banditi', col: '#e0433f' },
+    punte: { id: 'punte', name: 'Punte spezzate', desc: 'Quando colpisce, il proiettile si divide in schegge', col: '#ffb04a' },
+    serpente: { id: 'serpente', name: 'Serpente a sonagli', desc: 'I colpi avvelenano; alla morte il veleno passa ai vicini', col: '#9be05a' },
+    telegrafo: { id: 'telegrafo', name: 'Filo del telegrafo', desc: 'Una scossa salta dal bandito colpito a un altro vicino', col: '#8fd0ff' },
+    fiaschetta: { id: 'fiaschetta', name: 'Fiaschetta', desc: 'Ogni 6 colpi uno lascia una pozza di whisky che prende fuoco', col: '#d9902a' },
+    stella: { id: 'stella', name: 'Stella da sceriffo', desc: 'Ti gira intorno, ferisce i banditi e ferma i proiettili', col: '#ffd24a' },
   };
-  const UPGRADE_IDS = ['fuoco', 'lazo', 'dinamite', 'cuore', 'grilletto', 'ricarica', 'stivali', 'schivata', 'calibro', 'perforante', 'mira', 'sangue', 'frenesia', 'riflesso', 'fortuna', 'rimbalzo', 'ultimo', 'tuffo'];
+  const UPGRADE_IDS = ['doppia', 'ferro', 'calamita', 'punte', 'serpente', 'telegrafo', 'fiaschetta', 'stella', 'fuoco', 'lazo', 'dinamite', 'cuore', 'grilletto', 'ricarica', 'stivali', 'schivata', 'calibro', 'perforante', 'mira', 'sangue', 'frenesia', 'riflesso', 'fortuna', 'rimbalzo', 'ultimo', 'tuffo'];
 
   // ---------------- SINERGIE ----------------
-  // due potenziamenti diversi attivano un bonus speciale (una volta per corsa)
+  // due oggetti diversi insieme cambiano il modo di giocare; gli effetti stanno in items.js
   const SYNERGIES = [
-    { id: 'fuoco', need: ['grilletto', 'ricarica'], name: 'Fuoco rapido', desc: 'Sinergia: cadenza e ricarica extra' },
-    { id: 'rogo', need: ['fuoco', 'dinamite'], name: 'Rogo', desc: 'Sinergia: il fuoco fa +1 danno' },
-    { id: 'cappio', need: ['lazo', 'stivali'], name: 'Cappio stretto', desc: 'Sinergia: i banditi impastoiati sono ancora più lenti' },
-    { id: 'piombo', need: ['calibro', 'perforante'], name: 'Piombo grosso', desc: 'Sinergia: +1 danno e +1 nemico colpito' },
-    { id: 'passo', need: ['stivali', 'schivata'], name: 'Passo leggero', desc: 'Sinergia: più veloce e capriola pronta' },
-    { id: 'sangue', need: ['sangue', 'riflesso'], name: 'Non mi prendi', desc: 'Sinergia: ondata più ampia e più invulnerabile' },
-    { id: 'istinto', need: ['frenesia', 'fortuna'], name: 'Colpo di fortuna', desc: 'Sinergia: frenesia più lunga e forzieri ricchi' },
-    { id: 'occhio', need: ['mira', 'perforante'], name: 'Occhio di falco', desc: 'Sinergia: +1 nemico colpito e colpi più lunghi' },
-    { id: 'macellaio', need: ['calibro', 'frenesia'], name: 'Macchina da guerra', desc: 'Sinergia: frenesia allungata a ogni uccisione' },
-    { id: 'vendetta', need: ['sangue', 'frenesia'], name: 'Sangue bollente', desc: 'Sinergia: se ti colpiscono parte la frenesia' },
-    { id: 'ossa', need: ['cuore', 'sangue'], name: 'Ossa dure', desc: 'Sinergia: +1 vita massima e curati di 1' },
-    { id: 'matta', need: ['rimbalzo', 'perforante'], name: 'Palla matta', desc: 'Sinergia: i proiettili rimbalzano una volta in più' },
-    { id: 'maestro', need: ['ultimo', 'calibro'], name: 'Colpo da maestro', desc: 'Sinergia: ultimo colpo +1 danno e più preciso' },
-    { id: 'caduta', need: ['tuffo', 'schivata'], name: 'Mira in caduta', desc: 'Sinergia: in capriola +1 danno e colpisci un bandito in più' },
+    { id: 'flambe', need: ['fuoco', 'fiaschetta'], name: 'Flambé', desc: 'Le pozze di whisky si accendono subito e sono più grandi' },
+    { id: 'rogo', need: ['fuoco', 'dinamite'], name: 'Rogo', desc: 'Le tue esplosioni lasciano fiamme a terra' },
+    { id: 'gas', need: ['fuoco', 'serpente'], name: 'Gas di palude', desc: 'Un bandito avvelenato che prende fuoco esplode' },
+    { id: 'corto', need: ['telegrafo', 'fiaschetta'], name: 'Corto circuito', desc: 'La scossa colpisce tutti quelli nella pozza' },
+    { id: 'linea', need: ['telegrafo', 'rimbalzo'], name: 'Linea elettrica', desc: 'Ogni rimbalzo lancia una scossa' },
+    { id: 'flipper', need: ['punte', 'rimbalzo'], name: 'Flipper', desc: 'Il colpo si divide anche sui muri' },
+    { id: 'ritorno', need: ['ferro', 'perforante'], name: 'Andata e ritorno', desc: 'Al ritorno il colpo attraversa tutti e fa più male' },
+    { id: 'avvoltoi', need: ['ferro', 'calamita'], name: 'Avvoltoi', desc: 'I colpi ti girano intorno, poi si lanciano su un bandito' },
+    { id: 'pacco', need: ['lazo', 'dinamite'], name: 'Pacco regalo', desc: 'Il candelotto risucchia i banditi prima di esplodere' },
+    { id: 'cannone', need: ['calibro', 'perforante'], name: 'Palla di cannone', desc: 'Colpi enormi che sfondano legno e casse e proseguono' },
+    { id: 'finale', need: ['doppia', 'ultimo'], name: 'Gran finale', desc: "L'ultimo colpo parte in tutte le direzioni" },
+    { id: 'girandola', need: ['doppia', 'tuffo'], name: 'Girandola', desc: 'In capriola spari a raggiera' },
+    { id: 'mittente', need: ['stella', 'riflesso'], name: 'Ritorno al mittente', desc: 'La stella rimanda i proiettili ai banditi' },
+    { id: 'scia', need: ['fuoco', 'schivata'], name: 'Scia infernale', desc: 'La capriola lascia una striscia di fuoco' },
+    { id: 'raffica', need: ['frenesia', 'grilletto'], name: 'Mitragliatrice', desc: 'Durante la frenesia non consumi munizioni' },
+    { id: 'respiro', need: ['cuore', 'sangue'], name: 'Ultimo respiro', desc: 'Una volta per piano sopravvivi a un colpo mortale con 1 vita' },
   ];
 
   // ---------------- PIANI (la corsa) ----------------

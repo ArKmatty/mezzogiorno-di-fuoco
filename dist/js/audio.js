@@ -856,6 +856,13 @@ const Sfx = (function () {
       tone({ type: 'triangle', f0: 1790 * r, dur: 0.16, vol: 0.05, attack: 0.001, pan: pan - 0.1 });
       tone({ type: 'sine', f0: 2630 * r, dur: 0.11, vol: 0.035, attack: 0.001, pan: pan + 0.1 });
     },
+    zap() {
+      // scossa del telegrafo: schiocco secco e ronzio che cade
+      const r = 0.9 + Math.random() * 0.25;
+      noise({ type: 'highpass', f0: 5200 * r, f1: 2400, dur: 0.07, vol: 0.12, attack: 0.001 });
+      tone({ type: 'sawtooth', f0: 1500 * r, f1: 190, dur: 0.1, vol: 0.05, slide: 0.08, attack: 0.001 });
+      tone({ type: 'square', f0: 110 * r, dur: 0.09, vol: 0.04, attack: 0.002 });
+    },
     molotov() {
       // lancio della bottiglia infuocata: fruscio in salita
       noise({ type: 'bandpass', f0: 800, f1: 2300, dur: 0.18, vol: 0.15, q: 1.1, attack: 0.02 });

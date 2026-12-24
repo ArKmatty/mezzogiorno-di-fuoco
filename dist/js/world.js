@@ -816,7 +816,7 @@ function enterNode(floor, node, opts) {
   G.room = room; G.theme = room.theme; G.floor = floor; G.node = node;
   G.lastTheme = room.theme; G.lastShape = room.shapeId; if (room.hazard) G.lastHazard = room.hazard;
   G.boss = null; G.inSecret = false;
-  G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];
+  G.zaps = []; G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];
   G.fires = []; G.strikes = []; G.hazardT = 1.2 + Math.random() * 0.8; G.roomHit = false; G.contractProg = null;
   G.texts = []; G.casings = []; G.hats = []; G.pickups = []; G.chests = [];
   G.air = []; G.gusts = []; G.airAcc = 0; G.gustT = room.hazard === 'sabbia' ? (0.25 + Math.random() * 0.45) : (1.5 + Math.random() * 2); G.tumble = null; G.tumbleT = 4 + Math.random() * 4;
