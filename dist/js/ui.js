@@ -152,6 +152,8 @@ function drawHUD(g, t) {
 
   // ---- card sinistra: vita, capriola, armi ----
   const L = { x: 6, y: 5, w: 204, h: 40 };
+  const covered = (r) => [p].concat(G.enemies, G.boss ? [G.boss] : []).some((e) => !e.dead && e.x - view.x > r.x - 8 && e.x - view.x < r.x + r.w + 8 && e.y - view.y < r.y + r.h + 30);
+  g.save(); if (covered(L)) g.globalAlpha = 0.35;
   flatPanel(g, L.x, L.y, L.w, L.h, '#b58645');
   const nHearts = Math.min(p.maxHp, 12), hstep = nHearts > 10 ? 9 : 10;
   for (let i = 0; i < nHearts; i++) ART.icons.heart(g, L.x + 7 + i * hstep, L.y + 4, i < p.hp);
@@ -219,8 +221,10 @@ function drawHUD(g, t) {
   if ((p.frenzyT || 0) > 0) pillX += hudStatusPill(g, pillX, pillY, 'frenesia', '#ff7a4a', '#ffb08a', clamp(p.frenzyT / 2.4, 0, 1));
   if ((p.combo || 0) >= 2) pillX += hudStatusPill(g, pillX, pillY, 'combo x' + p.combo, '#ffd24a', '#ffe9a0', null);
 
+  g.restore();
   // ---- card destra: piano, luogo, credito, stato ----
   const R = { x: 430, y: 5, w: 204, h: 40 };
+  g.save(); if (covered(R)) g.globalAlpha = 0.35;
   flatPanel(g, R.x, R.y, R.w, R.h, '#b58645');
   const rx = R.x + 8, rr = R.x + R.w - 8;
   ART.uiText(g, T('Piano') + ' ' + G.floor + '/' + DATA.FLOOR_COUNT + ' · ' + sentence(floorAreaName(G.floor)), rx, R.y + 5, '#ffd76a', { size: 10, weight: 600 });
@@ -263,6 +267,7 @@ function drawHUD(g, t) {
     }
   }
 
+  g.restore();
   // suggerimento nella stanza iniziale: una sola riga in basso
   const inStart = G.room && G.room.kind === 'start';
   if (inStart && !G.mapOpen) {

@@ -67,9 +67,11 @@ function test(name, fn) {
 }
 
 console.log('GIOCO');
+const SEED = 'Math.random = (function () { let a = 99; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();';
 test('imboscata: la stanza paga la pulizia una volta sola', function () {
   const g = loadGame();
   g.run(HELPERS);
+  g.run(SEED);
   g.run('goCombat({ chest: true }); G.room.chestSpec.kind = "gold"; settle();');
   const before = g.run('({ flawless: G.runStats.flawless, rooms: G.roomsCleared })');
   g.run('const rnd = Math.random; Math.random = function () { return 0.01; }; openChest(G.chests[0]); Math.random = rnd;');
@@ -199,8 +201,9 @@ test('Tuffo e Mira in caduta: colpi in capriola più forti', function () {
 test('bottino: cambia carte e salta il bottino', function () {
   const g = loadGame();
   g.run(HELPERS);
+  g.run(SEED);
   g.run('goCombat({ chest: true }); settle();');
-  g.run('Math.random = (function () { let a = 99; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })(); openChest(G.chests[0]);');
+  g.run('openChest(G.chests[0]);');
   const before = g.run('G.loot.cards.map(function (c) { return c.id; })');
   assert.strictEqual(g.run('G.loot.rerollsLeft'), 1, 'una sola risposta');
   assert.strictEqual(g.run('rerollLoot()'), true, 'il cambio carte non funziona');

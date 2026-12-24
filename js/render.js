@@ -579,8 +579,9 @@ function drawGroundFx(g, t) {
       g.globalAlpha = Math.min(0.85, a * 1.5);
       ART.rect(g, Math.round(q.x), Math.round(q.y), Math.round(q.r), Math.round(q.r * 0.8), q.col);
     } else {
-      g.globalAlpha = 0.22 * Math.sin(a * Math.PI);
-      ART.rect(g, Math.round(q.x - q.len / 2), Math.round(q.y), Math.round(q.len), 1, 'rgb(' + q.col + ')');
+      // folata: qualche granello in fila invece di una riga piena
+      g.globalAlpha = 0.4 * Math.sin(a * Math.PI);
+      for (let j = 0; j < 4; j++) ART.rect(g, Math.round(q.x - q.len / 2 + j * q.len / 4), Math.round(q.y + (j % 2) * 2), 2, 1, 'rgb(' + q.col + ')');
     }
   }
   g.globalAlpha = 1;
@@ -1158,11 +1159,11 @@ function fogSprite(R) {
   const p0 = Math.min(0.37, 26 / R);
   gr.addColorStop(0, 'rgba(10,6,18,0)');
   gr.addColorStop(p0, 'rgba(10,6,18,0)');
-  gr.addColorStop(0.38, 'rgba(10,6,18,0.07)');
-  gr.addColorStop(0.58, 'rgba(10,6,18,0.24)');
-  gr.addColorStop(0.76, 'rgba(10,6,18,0.48)');
-  gr.addColorStop(0.90, 'rgba(10,6,18,0.68)');
-  gr.addColorStop(1, 'rgba(10,6,18,0.78)');
+  gr.addColorStop(0.38, 'rgba(10,6,18,0.04)');
+  gr.addColorStop(0.58, 'rgba(10,6,18,0.13)');
+  gr.addColorStop(0.76, 'rgba(10,6,18,0.27)');
+  gr.addColorStop(0.90, 'rgba(10,6,18,0.40)');
+  gr.addColorStop(1, 'rgba(10,6,18,0.48)');
   x.fillStyle = gr; x.fillRect(0, 0, S, S);
   fogSprCache[key] = c;
   return c;
@@ -1175,19 +1176,19 @@ const CAVALLO_PAL3 = { out: '#100c0c', hide: '#1c1a1e', hideHi: '#3a3640', hideD
 function fogRadius() {
   const r = G.room;
   if (!r) return 385;
-  if (r.hazard === 'sabbia') return r.kind === 'boss' ? 310 : 265;
-  return r.kind === 'boss' ? 440 : 385;
+  if (r.hazard === 'sabbia') return r.kind === 'boss' ? 360 : 330;
+  return r.kind === 'boss' ? 470 : 430;
 }
 function drawSandHaze(g, t) {
   const room = G.room; if (!room || room.hazard !== 'sabbia') return;
   g.save();
   g.fillStyle = 'rgba(214,176,116,0.10)'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 9; i++) {
-    const y = ((i * 43 + t * (70 + i * 9)) % (H + 40)) - 20;
-    const off = (t * (120 + i * 22) + i * 90) % (W + 160) - 80;
-    g.globalAlpha = 0.07 + (i % 3) * 0.025;
-    ART.rect(g, off, y, 130 + (i % 4) * 30, 3 + (i % 2), '#f0d8a8');
-    ART.rect(g, off - 220, y + 14, 90, 2, '#f0d8a8');
+  for (let i = 0; i < 140; i++) {
+    const sp = 130 + (i % 7) * 26;
+    const x = (i * 97 + t * sp) % (W + 40) - 20;
+    const y = (i * 53 + t * (18 + (i % 5) * 6) + Math.sin(t * 2 + i) * 6) % (H + 20) - 10;
+    g.globalAlpha = 0.16 + (i % 4) * 0.06;
+    ART.rect(g, x, y, 2 + (i % 3), 1 + (i % 9 === 0 ? 1 : 0), '#f0d8a8');
   }
   g.restore();
 }
@@ -1281,7 +1282,7 @@ function drawLighting(g, t) {
   lightCtx.globalAlpha = 1;
   lightCtx.imageSmoothingEnabled = true;
   lightCtx.clearRect(0, 0, W, H);
-  lightCtx.fillStyle = 'rgba(12,7,20,0.28)';
+  lightCtx.fillStyle = 'rgba(12,7,20,0.18)';
   lightCtx.fillRect(0, 0, W, H);
   lightCtx.globalCompositeOperation = 'destination-out';
   for (let i = 0; i < lightN; i++) {
@@ -1314,7 +1315,7 @@ function drawFog(g, t) {
   g.imageSmoothingEnabled = true;
   g.drawImage(fc, px - R, py - R, R * 2, R * 2);
   // fuori dal quadrato della nebbia resta il velo scuro pieno (stesso bordo del gradiente)
-  g.fillStyle = 'rgba(10,6,18,0.78)';
+  g.fillStyle = 'rgba(10,6,18,0.48)';
   const x0 = Math.max(0, px - R), x1 = Math.min(W, px + R);
   if (px - R > 0) g.fillRect(0, 0, px - R, H);
   if (px + R < W) g.fillRect(px + R, 0, W - (px + R), H);

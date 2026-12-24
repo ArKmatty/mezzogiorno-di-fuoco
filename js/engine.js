@@ -344,6 +344,15 @@ function flipProp(pr) {
   Sfx.play('flip'); addShake(2.0, 0.14);
   for (let i = 0; i < 5; i++) spawnDust(bx + Math.random() * nw, by + Math.random() * nh, 1, 'big');
   if (pr.orig !== 'wagon') for (let i = 0; i < 12; i++) spawnSpark(c.x, c.y - 6, dx * 60 + (Math.random() - 0.5) * 150, dy * 60 - 40 - Math.random() * 90, ['#f4e6c0', '#bfe0e8', '#4a9a5a', '#e8bc64'][i % 4], 0.6, i % 3 ? 2 : 3);
+  // chi sta dove la copertura si abbatte resta stordito
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.dead || e.state === 'spawn' || e.type === 'boss' || pointRectDist(e.x, e.y, bx, by, nw, nh) > e.r + 14) continue;
+    if (e.state === 'idle') e.state = 'chase';
+    e.stunT = Math.max(e.stunT || 0, 1.2); addText(e.x, e.y - 22, 'STORDITO', '#ffe36a');
+    hitEnemy(e, { dmg: 1, vx: dx * 100, vy: dy * 100, knock: 170, x: c.x, y: c.y, r: 3, noShield: true, kind: 'heavy' });
+    addShake(3, 0.16); G.hitstop = Math.max(G.hitstop, 0.05);
+  }
   collide(G.player, G.player.r);
   markNavDirty(G.room);
   return true;

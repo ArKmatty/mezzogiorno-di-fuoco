@@ -49,7 +49,8 @@ function shapeValid(solids, k) {
   return true;
 }
 
-function dynPlaceOk(room, x, y, rad, small) {
+// tight: accanto a un altro arredo (scenette), con poco spazio in mezzo
+function dynPlaceOk(room, x, y, rad, small, tight) {
   // il margine copre il disegno (sprite piu' alti del loro ingombro)
   const near = (room.drapes || []).some(function (d) { return x + rad + 10 > d.x && x - rad - 10 < d.x + d.w && y + rad + 18 > d.y - 14 && y - rad - 18 < d.y + d.h; });
   if (near) return false;
@@ -63,12 +64,12 @@ function dynPlaceOk(room, x, y, rad, small) {
   if (Math.abs(y - cy) < 30 + rad && (x < A.x0 + 34 + rad || x > A.x1 - 34 - rad)) return false;
   if (Math.abs(x - cx) < 34 + rad && y > A.y1 - 34 - rad) return false;
   if (room.crack && Math.hypot(x - room.crack.px, y - room.crack.py) < rad + 32) return false;
-  for (let i = 0; i < room.colliders.length; i++) if (colliderDistPoint(room.colliders[i], x, y) < rad + 13) return false;
-  for (let i = 0; i < room.staticProps.length; i++) if (staticGap(room.staticProps[i], x, y) < rad + 20) return false;
+  for (let i = 0; i < room.colliders.length; i++) if (colliderDistPoint(room.colliders[i], x, y) < rad + (tight ? 4 : 13)) return false;
+  for (let i = 0; i < room.staticProps.length; i++) if (staticGap(room.staticProps[i], x, y) < rad + (tight ? 4 : 20)) return false;
   for (let i = 0; i < room.dyn.length; i++) {
     const o = room.dyn[i];
     const oc = dynCenter(o);
-    if (Math.hypot(x - oc.x, y - oc.y) < rad + dynApproxR(o) + 20) return false;
+    if (Math.hypot(x - oc.x, y - oc.y) < rad + dynApproxR(o) + (tight ? 2 : 20)) return false;
   }
   return true;
 }
@@ -95,6 +96,31 @@ function placeStatic(room, kind, spec, rnd) {
     return s;
   }
   return null;
+}
+
+// sposta un arredo appena piazzato accanto a un altro, se ci sta
+function huddle(room, p, anchor, rnd) {
+  if (!p || !anchor) return p;
+  const rad = p.rectMode ? Math.max(p.w, p.h) / 2 : p.r;
+  const ac = anchor.w ? { x: anchor.x + anchor.w / 2, y: anchor.y + anchor.h / 2 } : anchor;
+  const reach = (anchor.w ? Math.max(anchor.w, anchor.h) / 2 : anchor.r) + rad;
+  const i = room.dyn.indexOf(p), si = room.staticProps.indexOf(p);
+  // tolto dagli elenchi mentre si cerca il posto, per non scontrarsi con se stesso
+  let col = null;
+  if (i >= 0) room.dyn.splice(i, 1);
+  if (si >= 0) { room.staticProps.splice(si, 1); col = room.colliders.splice(room.colliders.findIndex(function (c) { return c.x === p.x && c.y === p.y; }), 1)[0]; }
+  const a0 = rnd() < 0.5 ? 0 : Math.PI;
+  for (let t = 0; t < 24; t++) {
+    const a = a0 + (rnd() - 0.5) * (0.6 + t * 0.25), d = reach + 4 + (t % 4) * 3;
+    const cx = Math.round(ac.x + Math.cos(a) * d), cy = Math.round(ac.y + Math.sin(a) * d * 0.8);
+    if (!dynPlaceOk(room, cx, cy, rad, false, true)) continue;
+    p.x = p.w ? Math.round(cx - p.w / 2) : cx;
+    p.y = p.h ? Math.round(cy - p.h / 2) : cy;
+    break;
+  }
+  if (i >= 0) room.dyn.splice(i, 0, p);
+  if (col) { col.x = p.x; col.y = p.y; room.staticProps.push(p); room.colliders.push(col); }
+  return p;
 }
 
 function addDynCircle(room, kind, r, rnd, extra, small) {
@@ -233,9 +259,11 @@ function layoutRoom(room, rnd) {
         addSmallAt(room, rnd() < 0.5 ? 'chair' : 'stool', rnd() < 0.5 ? 6 : 5.5, tb.x + Math.cos(a) * (tb.r + 10), tb.y + Math.sin(a) * (tb.r + 10), rnd);
       }
     }
+    // scorte: botti e cassa stanno insieme
     const nbar = 1 + (rnd() < 0.55 ? 1 : 0);
-    for (let i = 0; i < nbar; i++) addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-    if (rnd() < 0.45) addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
+    let stock = null;
+    for (let i = 0; i < nbar; i++) { const b = huddle(room, addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 }), stock, rnd); stock = stock || b; }
+    if (rnd() < 0.45) huddle(room, addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 }), stock, rnd);
     const nb = 2 + Math.floor(rnd() * 3);
     const cols = [['#3f7a4a', '#9fdc9a'], ['#9a5a24', '#f0c070'], ['#6a4a8a', '#c9a0e0'], ['#2f6a8c', '#8fd0e0']];
     for (let i = 0; i < nb; i++) {
@@ -243,14 +271,16 @@ function layoutRoom(room, rnd) {
       addSmallAt(room, 'bottle', 4, A.x0 + 40 + rnd() * (A.x1 - A.x0 - 80), A.y0 + 70 + rnd() * (A.y1 - A.y0 - 110), rnd, { col: cc[0], hi: cc[1], kickable: false });
     }
   } else {
-    if (rnd() < 0.62) addDynRect(room, 'wagon', 64, 30, rnd, { flippable: true, hp: 12, maxHp: 12 });
+    let load = rnd() < 0.62 ? addDynRect(room, 'wagon', 64, 30, rnd, { flippable: true, hp: 12, maxHp: 12 }) : null;
     const ncr = 2 + Math.floor(rnd() * 2);
-    for (let i = 0; i < ncr; i++) addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
-    for (let i = 0; i < 2; i++) addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
+    for (let i = 0; i < ncr; i++) { const c = huddle(room, addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 }), load, rnd); load = load || c; }
+    let pair = null;
+    for (let i = 0; i < 2; i++) { const b = huddle(room, addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 }), pair, rnd); pair = pair || b; }
     const nc = 1 + (rnd() < 0.6 ? 1 : 0);
-    for (let i = 0; i < nc; i++) placeStatic(room, 'cactus', { circle: true, rMin: 9, rMax: 12 }, rnd);
+    let plant = null;
+    for (let i = 0; i < nc; i++) plant = placeStatic(room, 'cactus', { circle: true, rMin: 9, rMax: 12 }, rnd) || plant;
     const nr = 1 + Math.floor(rnd() * 2);
-    for (let i = 0; i < nr; i++) placeStatic(room, 'rock', { circle: true, rMin: 9, rMax: 13 }, rnd);
+    for (let i = 0; i < nr; i++) huddle(room, placeStatic(room, 'rock', { circle: true, rMin: 9, rMax: 13 }, rnd), plant, rnd);
     const deco = rnd();
     if (deco < 0.35) placeStatic(room, 'trough', { rect: true, w: 44, h: 18 }, rnd);
     else if (deco < 0.65) placeStatic(room, 'hay', { rect: true, w: 26, h: 17 }, rnd);
