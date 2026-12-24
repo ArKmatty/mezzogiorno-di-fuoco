@@ -357,9 +357,9 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arr_cactus.png",
   "rects": [
    [
+    1,
     0,
-    0,
-    42,
+    41,
     64
    ]
   ]
@@ -456,10 +456,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arr_fieno.png",
   "rects": [
    [
-    0,
-    0,
-    50,
-    43
+    1,
+    1,
+    48,
+    41
    ]
   ]
  },
@@ -478,9 +478,9 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arr_piano_gola.png",
   "rects": [
    [
+    2,
     0,
-    0,
-    74,
+    70,
     58
    ]
   ]
@@ -599,10 +599,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arr_sasso.png",
   "rects": [
    [
-    0,
-    0,
-    40,
-    33
+    1,
+    1,
+    39,
+    32
    ]
   ]
  },
@@ -611,9 +611,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     40,
-    33
+    32
    ]
   ]
  },

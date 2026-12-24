@@ -26,7 +26,7 @@ Pochi pezzi per stanza (di solito 4-6), simmetrici o a specchio, mai per riempir
 
 Stile approvato: ombreggiato, con volume (bordo chiaro in alto a sinistra, ombra sotto), contorno bruno scuro e misure del file invariate. L'eroe ha contorno e contrasto in più. Metodo migliore per i pezzi nuovi: immagine generata (la incolla l'utente in chat), convertita in pixel e ripulita; i pezzi squadrati vanno bene anche a mano in Aseprite (plugin `aseprite-ai-artist`) e quelli gia' fatti restano; le superfici grandi e ruvide (pareti) vengono peggio così: la parete del forte resta quella di prima. Ogni disegno nuovo si mostra accanto al vecchio prima di montarlo. I sorgenti stanno fuori dal progetto, in `~/.claude/noonfire-arte/stanze/`: non rilanciare `set.js ... scrivi` né `aseprite/monta.js`, sovrascrivono o ritoccano due volte i disegni attuali.
 
-Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbeveratoio, panca di missione, cactus (quest'ultimo partito da un'immagine generata, convertita e ripulita: e' il metodo che rende di piu'). Ancora piatti: sassi, fieno, carrello, altare, rastrelliera, muretti di missione.
+Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbeveratoio, panca di missione, fieno, sassi, carrello (questi tre e i muretti del forte disegnati da script), cactus (quest'ultimo partito da un'immagine generata, convertita e ripulita: e' il metodo che rende di piu'). Ancora piatti: altare, rastrelliera, muretti di missione.
 
 ## Oggetti e sinergie
 
