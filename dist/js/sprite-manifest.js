@@ -2244,6 +2244,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "ui_bg_eroe": {
+  "file": "assets/sprites/ui_bg_eroe.png",
+  "rects": [
+   [
+    1287,
+    348,
+    330,
+    664
+   ]
+  ]
+ },
  "ui_button": {
   "file": "assets/sprites/ui_button.png",
   "rects": [

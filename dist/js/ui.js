@@ -1028,8 +1028,18 @@ function drawHubDialog(g, t) {
 }
 
 // ---------------- menu principale ----------------
+// parallasse: il protagonista si muove piu della strada dietro di lui
+const menuLook = { x: 0, y: 0 };
 function drawMenuArt(g, t) {
-  SCENERY.centred(g, 'ui_bg', W / 2, H / 2, W);
+  // segue il mouse con un filo di ritardo; a mouse fermo resta un dondolio lento
+  const tx = clamp(mouse.x / W * 2 - 1, -1, 1) * 0.75 + Math.sin(t * 0.35) * 0.25;
+  const ty = clamp(mouse.y / H * 2 - 1, -1, 1) * 0.75 + Math.sin(t * 0.27 + 1) * 0.25;
+  menuLook.x += (tx - menuLook.x) * 0.05; menuLook.y += (ty - menuLook.y) * 0.05;
+  const zoom = W * 1.035; // un po' piu grande dello schermo: i bordi non si scoprono mai
+  SCENERY.centred(g, 'ui_bg', W / 2 - menuLook.x * 3, H / 2 - menuLook.y * 2, zoom);
+  // il livello del personaggio e' ritagliato al suo contorno: x 1287, y 348, 330x664 sullo sfondo 1920x1080
+  const k = zoom / 1920;
+  SCENERY.centred(g, 'ui_bg_eroe', W / 2 + (1287 + 165 - 960) * k - menuLook.x * 7, H / 2 + (348 + 332 - 540) * k - menuLook.y * 3.5, 330 * k);
   // ombra a sinistra: i pulsanti si staccano dalla strada
   const shade = g.createLinearGradient(0, 0, 420, 0);
   shade.addColorStop(0, 'rgba(24,10,8,0.62)'); shade.addColorStop(1, 'rgba(24,10,8,0)');
@@ -1157,7 +1167,7 @@ function menuClick() {
   }
 }
 function drawMenu(g, t) {
-  if (typeof SCENERY !== 'undefined' && SCENERY.has('ui_bg')) drawMenuArt(g, t);
+  if (typeof SCENERY !== 'undefined' && SCENERY.has('ui_bg') && SCENERY.has('ui_bg_eroe')) drawMenuArt(g, t);
   else drawMenuCode(g, t);
   const items = menuItems(), boxes = menuBoxes();
   for (let i = 0; i < items.length; i++) {
