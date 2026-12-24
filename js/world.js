@@ -862,7 +862,7 @@ function enterNode(floor, node, opts) {
       else if (room.ev) ti = { main: EVENTS[room.ev.type].main, sub: EVENTS[room.ev.type].sub, t: 0, life: 2.6 };
       else if (room.kind === 'secret') ti = { main: 'STANZA SEGRETA', sub: 'UN TESORO NASCOSTO', t: 0, life: 2.4 };
       else if (isStart && firstVisit) ti = { main: T('PIANO') + ' ' + floor + ' - ' + T(floorAreaName(floor)), sub: T('INGRESSO - TROVA IL BOSS'), t: 0, life: 2.4 };
-      else ti = { main: T(themeLabel(room.theme)) + ' - ' + T(room.shapeName), sub: T(FloorGen.TYPE_DESC[pnode.type] || 'ELIMINA I BANDITI') + (room.hazard ? ' / ' + T(DATA.HAZARDS[room.hazard].short) : ''), t: 0, life: 2.0 };
+      else ti = { main: T(themeLabel(room.theme)) + ' - ' + T(room.shapeName), sub: T(FloorGen.TYPE_DESC[pnode.type] || 'ELIMINA I BANDITI') + (room.hazard ? ' / ' + T(DATA.HAZARDS[room.hazard].short) : ''), t: 0, life: 1.5, small: true };
     }
     G.title = ti;
   }

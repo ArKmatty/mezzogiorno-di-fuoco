@@ -733,11 +733,13 @@ function rollAmbush(room, x, y, chance) {
   room.reinforce = room.reinforce || [];
   const nAmb = G.floor >= 3 ? 3 : 2;
   for (let i = 0; i < nAmb; i++) {
-    room.reinforce.push({ t: 0.6 + i * 0.5, type: pickReinforceType(G.floor), dir: rdoors[i % rdoors.length].dir, state: 'wait', warnT: 0, done: false, elite: false });
+    room.reinforce.push({ t: 1.4 + i * 0.5, type: pickReinforceType(G.floor), dir: rdoors[i % rdoors.length].dir, state: 'wait', warnT: 0, done: false, elite: false });
   }
   // le porte si sigillano finche l'imboscata non e finita
   room.cleared = false;
   G.door.state = 'closed'; G.door.openT = 0; G.door.bumpMsg = 0; G.bannerT = 0; G.clearDelay = -1;
+  // la scheda dell'oggetto si chiude prima che arrivino i banditi
+  if (G.toast) G.toast.life = Math.min(G.toast.life, G.toast.t + 1.4);
   addText(x, y - 36, 'IMBOSCATA!', '#ff7a4a', 1.3);
   addShake(2.5, 0.2);
   return true;

@@ -1449,7 +1449,7 @@ const Sfx = (function () {
   // ---------------- suoni registrati ----------------
   // nome del gioco -> [campione, volume, intonazione]; senza campione resta il suono a codice
   const SAMPLE_MAP = {
-    shoot: ['revolver', 1, 1], shootHeavy: ['shotgun', 1, 1], shootRifle: ['rifle', 1, 1.04], shootLong: ['revolver', 1, 0.88],
+    shoot: ['revolver', 1, 1], shootHeavy: ['shotgun', 1, 1], shootRifle: ['rifle', 0.72, 1.04, 0.2], shootLong: ['revolver', 1, 0.88],
     shootLever: ['rifle', 0.95, 1.1], shootTwin: ['revolver', 0.9, 1.1], shootCannon: ['shotgun', 1.05, 0.8],
     enemyShoot: ['revolver', 0.45, 0.84], tiratoreShot: ['rifle', 0.55, 0.92], sniperShot: ['rifle', 0.75, 0.86],
     dry: ['dry', 1, 1], cock: ['cock', 1, 1], reloadStart: ['reload', 1, 1], hit: ['hit', 1, 1], kill: ['death', 1, 1],
@@ -1457,6 +1457,7 @@ const Sfx = (function () {
     coin: ['coin', 1, 1], bark: ['bark', 1, 1], neigh: ['neigh', 1, 1], step: ['step', 1, 1],
   };
   const sampleBank = {}, sampleLast = {};
+  const ENEMY_SHOTS = { enemyShoot: true, tiratoreShot: true, sniperShot: true };
   function loadSamples() {
     if (typeof SAMPLES === 'undefined' || !ctx.decodeAudioData) return;
     Object.keys(SAMPLES).forEach((id) => {
@@ -1472,12 +1473,28 @@ const Sfx = (function () {
     const m = SAMPLE_MAP[name], bank = m && sampleBank[m[0]];
     if (!bank || !bank.length) return false;
     // lo stesso campione non si accavalla: tanti colpi insieme diventavano assordanti
-    const t = ctx.currentTime;
-    if (t - (sampleLast[m[0]] || -1) < 0.05) return true;
-    sampleLast[m[0]] = t;
-    const shot = isShotName(name);
-    if (shot) duckMusicForShot();
-    playShotLayer(bank[(Math.random() * bank.length) | 0], t, m[1], m[2] * (0.96 + Math.random() * 0.08), 0, shot ? shotBus : sfxBus);
+    const t = ctx.currentTime, shot = isShotName(name), enemy = ENEMY_SHOTS[name] === true;
+    const key = m[0] + (enemy ? ':enemy' : ''); // il colpo di un nemico non deve zittire il tuo
+    if (t - (sampleLast[key] || -1) < 0.05) return true;
+    sampleLast[key] = t;
+    if (shot && !enemy) duckMusicForShot();
+    let bus = shot ? shotBus : sfxBus;
+    if (enemy) {
+      // i nemici suonano ovattati e lontani
+      const far = ctx.createBiquadFilter();
+      far.type = 'lowpass'; far.frequency.value = 1600; far.connect(bus);
+      bus = far;
+    }
+    if (m[3]) {
+      // armi a raffica: coda tagliata, cosi' i colpi restano staccati
+      const cut = ctx.createGain();
+      cut.gain.setValueAtTime(1, t + m[3] * 0.4);
+      cut.gain.linearRampToValueAtTime(0.0001, t + m[3]);
+      cut.connect(bus); bus = cut;
+    }
+    playShotLayer(bank[(Math.random() * bank.length) | 0], t, m[1], m[2] * (0.96 + Math.random() * 0.08), 0, bus);
+    // corpo basso sotto il tuo colpo
+    if (shot && !enemy) tone({ type: 'sine', f0: 150 * m[2], f1: 52, dur: 0.11, vol: (m[3] ? 0.1 : 0.22) * m[1], slide: 0.08, attack: 0.004, bus: shotBus });
     return true;
   }
 

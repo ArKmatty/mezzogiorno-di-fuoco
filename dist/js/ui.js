@@ -342,7 +342,11 @@ function drawTitleCard(g, t) {
   if (k <= 0) return;
   g.save();
   g.globalAlpha = k;
-  if (ti.big) {
+  if (ti.small) {
+    // stanza di combattimento: solo scritta, in alto, per non coprire i nemici
+    ART.uiText(g, sentence(ti.main), 320, 40, '#fff0cd', { align: 'center', size: 14, weight: 700, outline: '#140b08', shadow: '#140b08' });
+    ART.uiText(g, sentence(ti.sub), 320, 58, '#e8d6b0', { align: 'center', size: 10, outline: '#140b08' });
+  } else if (ti.big) {
     const w = Math.min(600, ART.textWidth(ti.main, 3) + 56);
     ART.ribbon(g, 320, 92, w, 30, { col: '#7c1c22', hi: '#c23a2e', dk: '#4a0e14', edge: '#f2b134' });
     ART.title(g, ti.main, 320, 97, 3, { align: 'center' });
