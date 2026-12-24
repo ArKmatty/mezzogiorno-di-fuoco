@@ -8,7 +8,7 @@
 const ITEM_FX = {
   fx_fiamma: [30, 44, 12, 14], fx_gas: [46, 38, 12, 9], fx_stella: [30, 30, 12, 14], fx_cannone: [50, 24, 8, 16],
   fx_scheggia: [16, 7, 1, 1], fx_pozza: [96, 58, 8, 6], fx_vortice: [150, 108, 10, 18], fx_scarica: [40, 40, 6, 30],
-  fx_treno: [444, 140, 8, 24], fx_fumo: [44, 44, 8, 10], fx_cappello: [24, 34, 12, 14], fx_distintivo: [13, 13, 1, 1], fx_mirino: [42, 42, 8, 15], fx_binari: [48, 40, 1, 1],
+  fx_treno: [444, 140, 8, 24], fx_fumo: [44, 44, 8, 10], fx_cappello: [24, 34, 12, 14], fx_fiasca: [10, 13, 1, 1], fx_serpe: [24, 20, 8, 5], fx_scintille: [46, 52, 12, 14], fx_distintivo: [13, 13, 1, 1], fx_mirino: [42, 42, 8, 15], fx_binari: [48, 40, 1, 1],
 };
 const FX_UNIT = 2 / 3; // un pixel del foglio = 2 pixel di schermo, come gli altri sprite
 // disegna un fotogramma col centro in x,y (ax, ay = punto di appoggio, 0..1). false se manca il file
@@ -137,18 +137,35 @@ function drawPull(g, b, t) {
 }
 
 // ---------------- oggetti addosso all'eroe ----------------
-// punti sul corpo, in pixel dello sprite: s = stella sul petto, h = cima del cappello [x, y, giro].
-// Di schiena la stella non si vede; nella capriola ogni figura ha i suoi punti.
-const GEAR_BODY = { davanti: { s: [30, 33], h: [24, 4] }, lato: { s: [30, 34], h: [30, 6] }, dietro: { h: [26, 5] } };
+// punti sul corpo, in pixel dello sprite [x, y, giro]: s = stella sul petto, h = cima del cappello,
+// f = fiaschetta al fianco, v = serpente sulla spalla, c = centro del corpo (scintille).
+// Quello che da un lato non si vede manca; nella capriola ogni figura ha i suoi punti.
+const GEAR_BODY = {
+  davanti: { s: [30, 33], h: [24, 4], f: [34, 47], v: [12, 29], c: [23, 33] },
+  lato: { s: [30, 34], h: [30, 6], f: [20, 46], v: [16, 29], c: [25, 34] },
+  dietro: { h: [26, 5], f: [33, 48], v: [14, 28], c: [25, 34] },
+};
 const GEAR_ROLL = {
-  davanti: [{ s: [82, 68], h: [63, 15] }, { h: [191, 62] }, { s: [332, 66, Math.PI], h: [312, 115, Math.PI] }, { s: [450, 74], h: [433, 20] }],
-  lato: [{ s: [84, 72], h: [92, 12] }, { h: [260, 88, 1.57] }, { h: [352, 116, 2.5] }, { s: [464, 78], h: [474, 24] }],
-  dietro: [{ h: [72, 12] }, {}, { h: [300, 118, Math.PI] }, { h: [427, 20] }],
+  davanti: [
+    { s: [82, 68], h: [63, 15], f: [90, 88], v: [42, 50], c: [64, 64] }, { h: [191, 62], v: [158, 50], c: [191, 70] },
+    { s: [332, 66, Math.PI], h: [312, 115, Math.PI], f: [334, 48, Math.PI], c: [312, 64] }, { s: [450, 74], h: [433, 20], v: [408, 62], c: [433, 72] }],
+  lato: [
+    { s: [84, 72], h: [92, 12], f: [76, 92], v: [52, 48], c: [70, 66] }, { h: [260, 88, 1.57], f: [178, 84, 1.2], v: [204, 48, 0.7], c: [205, 72] },
+    { h: [352, 116, 2.5], f: [312, 52, 2.6], c: [320, 70] }, { s: [464, 78], h: [474, 24], f: [440, 94], v: [436, 62], c: [452, 74] }],
+  dietro: [
+    { h: [72, 12], f: [88, 88], v: [40, 52], c: [66, 64] }, { f: [212, 66], v: [170, 44], c: [200, 70] },
+    { h: [300, 118, Math.PI], f: [330, 58, Math.PI], c: [325, 64] }, { h: [427, 20], f: [452, 100], v: [402, 62], c: [424, 72] }],
 };
 // scale = quanti pixel dello sprite vale un'unita' di gioco
 function drawGear(g, at, scale) {
-  if (at.s && upN('stella')) itemFx(g, 'fx_distintivo', 0, at.s[0], at.s[1], { scale: scale, rot: at.s[2] });
-  if (at.h && upN('fuoco')) itemFx(g, 'fx_cappello', fxFrame('fx_cappello', G.runTime), at.h[0], at.h[1], { scale: scale, rot: at.h[2], ay: 0.88 });
+  const put = function (up, id, q, ay) {
+    if (q && upN(up)) itemFx(g, id, fxFrame(id, G.runTime), q[0], q[1], { scale: scale, rot: q[2], ay: ay });
+  };
+  put('fiaschetta', 'fx_fiasca', at.f);
+  put('stella', 'fx_distintivo', at.s);
+  put('serpente', 'fx_serpe', at.v, 0.72);
+  put('fuoco', 'fx_cappello', at.h, 0.88);
+  put('telegrafo', 'fx_scintille', at.c);
 }
 
 // ---------------- oggetti attivabili ----------------

@@ -1640,9 +1640,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    1,
+    0,
     48,
-    38
+    40
    ]
   ]
  },
@@ -1661,10 +1661,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_cannone.png",
   "rects": [
    [
-    7,
-    2,
-    391,
-    20
+    0,
+    0,
+    400,
+    24
    ]
   ]
  },
@@ -1672,9 +1672,9 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_cappello.png",
   "rects": [
    [
-    6,
     0,
-    277,
+    0,
+    288,
     34
    ]
   ]
@@ -1705,10 +1705,21 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_fiamma.png",
   "rects": [
    [
-    5,
     0,
-    351,
+    0,
+    360,
     44
+   ]
+  ]
+ },
+ "fx_fiasca": {
+  "file": "assets/sprites/fx_fiasca.png",
+  "rects": [
+   [
+    0,
+    0,
+    10,
+    13
    ]
   ]
  },
@@ -1716,10 +1727,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_fumo.png",
   "rects": [
    [
-    13,
-    2,
-    334,
-    38
+    0,
+    0,
+    352,
+    44
    ]
   ]
  },
@@ -1727,10 +1738,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_gas.png",
   "rects": [
    [
-    7,
-    7,
-    538,
-    25
+    0,
+    0,
+    552,
+    38
    ]
   ]
  },
@@ -1740,7 +1751,7 @@ var SPRITE_MANIFEST = {
    [
     0,
     0,
-    328,
+    336,
     42
    ]
   ]
@@ -1749,10 +1760,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_pozza.png",
   "rects": [
    [
-    7,
-    3,
-    758,
-    48
+    0,
+    0,
+    768,
+    58
    ]
   ]
  },
@@ -1760,9 +1771,9 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_scarica.png",
   "rects": [
    [
-    14,
     0,
-    225,
+    0,
+    240,
     40
    ]
   ]
@@ -1772,9 +1783,31 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    1,
+    0,
     16,
-    5
+    7
+   ]
+  ]
+ },
+ "fx_scintille": {
+  "file": "assets/sprites/fx_scintille.png",
+  "rects": [
+   [
+    0,
+    0,
+    552,
+    52
+   ]
+  ]
+ },
+ "fx_serpe": {
+  "file": "assets/sprites/fx_serpe.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    20
    ]
   ]
  },
@@ -1782,10 +1815,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_stella.png",
   "rects": [
    [
-    1,
-    1,
-    357,
-    27
+    0,
+    0,
+    360,
+    30
    ]
   ]
  },
@@ -1794,9 +1827,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    1,
+    0,
     3552,
-    139
+    140
    ]
   ]
  },
@@ -1804,10 +1837,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/fx_vortice.png",
   "rects": [
    [
-    22,
-    3,
-    1474,
-    102
+    0,
+    0,
+    1500,
+    108
    ]
   ]
  },

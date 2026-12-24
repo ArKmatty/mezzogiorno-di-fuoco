@@ -152,7 +152,10 @@
       const hand = isHero ? 7.5 : aw * 0.82;
       if (!isHero) g.drawImage(arm, -aw * 0.12, -ah * 0.5, aw, ah);
       const gx = hand - (im.width > 55 ? w * 0.34 : w * 0.16);
-      g.drawImage(im, gx, -h * (im.width > 55 ? 0.55 : 0.68), w, h);
+      const gy = -h * (im.width > 55 ? 0.55 : 0.68);
+      // Canna doppia: una seconda arma gemella appena dietro la prima
+      if (s.gear && upN('doppia')) g.drawImage(im, gx + (3 * PX) / k, gy - (4 * PX) / k, w, h);
+      g.drawImage(im, gx, gy, w, h);
       drawFlash(gx + w);
       if (isHero) {
         const q = PX / k, px = (dx, dy, pw, ph, c) => ART.rect(g, hand - 3 * q + dx * q, -2.5 * q + dy * q, pw * q, ph * q, color || c);
