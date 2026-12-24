@@ -108,6 +108,11 @@ function killEnemy(e, ang) {
     for (let i = 0; i < 30; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 180; spawnSpark(e.x, e.y - 8, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 3 === 0 ? '#ffd24a' : (i % 3 === 1 ? '#e0433f' : '#fff6d0'), 0.75, i % 3 === 0 ? 3 : 2); }
     spawnDust(e.x, e.y, 14, 'big');
     const bcfg = bossCfg(e);
+    // morto il capo, i cani e gli scagnozzi evocati crollano con lui
+    for (let i = 0; i < G.enemies.length; i++) {
+      const o = G.enemies[i];
+      if (o !== e && !o.dead && o.type !== 'boss') killEnemy(o, Math.atan2(o.y - e.y, o.x - e.x));
+    }
     addText(e.x, e.y - 38, T(bcfg.name) + ' ' + T('CADUTO'), '#ffe36a', 1.3);
     if (bcfg.sprite === 'brute') { for (let i = 0; i < 8; i++) spawnDust(e.x + (Math.random() - 0.5) * 44, e.y + (Math.random() - 0.5) * 30, 2, 'big'); }
     else addHat(e.x, e.y - 12, (ART.BOSS_SETS[bcfg.id] || ART.BOSS_SET).pal, -Math.PI / 2, 180);

@@ -269,7 +269,7 @@ function drawHUD(g, t) {
 
   g.restore();
   // suggerimento nella stanza iniziale: una sola riga in basso
-  const inStart = G.room && G.room.kind === 'start';
+  const inStart = G.room && G.room.kind === 'start' && G.roomsVisited <= 1;
   if (inStart && !G.mapOpen) {
     const hint = 'wasd muovi · mouse mira · clic spara · spazio capriola · e interagisci · tab mappa';
     const tw = uiMeasure(hint, 10, 600), hx = Math.round(320 - tw / 2), hy = 339;
