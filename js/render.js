@@ -136,6 +136,9 @@ function drawCoverProp(g, pr, t) {
   const cx = Math.round(pr.x + pr.w / 2), cy = Math.round(pr.y + pr.h / 2);
   const hor = pr.w >= pr.h;
   ART.rect(g, pr.x + 2, pr.y + pr.h - 1, pr.w, 3, 'rgba(0,0,0,0.28)');
+  // fuori dal paese tavoli e banconi rovesciati restano roba del posto
+  const away = (pr.orig === 'table' || pr.orig === 'counter') && SCENERY.local(pr.orig);
+  if (away) { SCENERY.stack(g, away, pr); drawCoverBar(g, pr, cx); return; }
   // tavolo e carro rovesciati hanno lo sprite; il bancone resta a codice
   const id = pr.orig === 'wagon' ? 'prop_carro_giu' : pr.orig === 'table' ? (hor ? 'prop_tavolo_giu' : 'prop_tavolo_taglio') : null;
   if (id && SCENERY.has(id)) {

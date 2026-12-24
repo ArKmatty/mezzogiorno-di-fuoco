@@ -288,6 +288,44 @@ var SCENERY = (function () {
     g.restore();
   };
 
+  // fuori dal paese i mobili del saloon diventano roba del posto: stesso ingombro, altro disegno
+  const FURNITURE = {
+    gola: { table: 'rip2', counter: 'rip2', piano: 'rip0', seat: 'rip1' },
+    missione: { table: 'rip4', counter: 'rip3', piano: 'rip1', seat: 'arr3' },
+    forte: { table: 'rip3', counter: 'rip0', piano: 'rip4', seat: 'rip3' },
+  };
+  function local(kind) {
+    if (typeof floorAreaIndex !== 'function' || !G.room || !G.room.floor) return null;
+    const name = ['paese', 'gola', 'missione', 'forte'][floorAreaIndex(G.room.floor)];
+    return (FURNITURE[name] && art['amb_' + name + '_' + FURNITURE[name][kind]]) || null;
+  }
+  // in proporzione, dentro maxW x maxH, appoggiato in baseY
+  function place(g, img, cx, baseY, maxW, maxH) {
+    const k = Math.min(maxW / img.width, maxH / img.height), w = img.width * k, h = img.height * k;
+    ART.ell(g, cx + 2, baseY - 2, w * 0.5, Math.min(7, h * 0.18), 'rgba(28,11,8,0.3)');
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, cx - w / 2, baseY - h, w, h);
+    g.restore();
+  }
+  const stack = (g, img, p) => {
+    const w = Math.min(p.w, p.h) + 10, h = w * img.height / img.width;
+    if (p.w > p.h) { const n = Math.max(1, Math.round(p.w / w)); for (let i = 0; i < n; i++) place(g, img, p.x + (i + 0.5) * p.w / n, p.y + p.h + 2, w, h); return; }
+    const n = Math.max(2, Math.ceil(p.h / (h * 0.7)));
+    for (let i = 0; i < n; i++) place(g, img, p.x + p.w / 2, p.y + h * 0.7 + (p.h - h * 0.7) * i / (n - 1), w, h);
+  };
+  [['table', 'table'], ['piano', 'piano'], ['chair', 'seat'], ['stool', 'seat'], ['counter', 'counter']].forEach(([kind, as]) => {
+    const saloon = ART.PROP_PAINTERS[kind];
+    ART.PROP_PAINTERS[kind] = function (g, p) {
+      const img = local(as);
+      if (!img) return saloon.apply(this, arguments);
+      if (kind === 'counter') return stack(g, img, p);
+      if (kind === 'piano') return place(g, img, p.x + p.w / 2, p.y + p.h + 3, p.w + 8, p.h + 16);
+      const r = p.r || 6;
+      place(g, img, p.x, p.y + r * 0.9, r * (kind === 'table' ? 2.7 : 2.6), r * (kind === 'table' ? 2.5 : 2.8));
+    };
+  });
+
   // cappello caduto: mappa di pixel colorata con la palette di chi lo portava
   const HAT = [
     '.....kkkkkk.....',
@@ -358,5 +396,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { setEnv, ground, get,  nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
+  return { setEnv, ground, local, stack, get,  nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

@@ -70,7 +70,12 @@
     rect(g, A.x1 - 9, A.y0, 1, spanH, 'rgba(255,200,120,0.08)');
 
     if (noRug) return;
-    if (typeof SCENERY !== 'undefined' && SCENERY.runner(g, 'prop_tappeto', Math.round(rw / 2), 66, A.y1 - 72, 60)) return;
+    if (typeof SCENERY !== 'undefined' && SCENERY.has('prop_tappeto')) {
+      g.save(); g.globalAlpha = 0.82;
+      SCENERY.runner(g, 'prop_tappeto', Math.round(rw / 2), 96, A.y1 - 138, 48);
+      g.restore();
+      return;
+    }
     // tappeto centrale: bordeaux profondo, bordo discreto, pochi medaglioni
     const cx = Math.round(rw / 2);
     const rx = cx - 30, ry = 66, cw = 60, ch = A.y1 - ry - 6;
@@ -600,15 +605,17 @@
     if (!drapes || !drapes.length) return;
     const st = theme === 'street';
     for (const d of drapes) {
+      // fuori dal paese niente velluto da saloon: tela grezza. Restano tende, perche' coprono la vista ma non i colpi
+      if (envName && envName !== 'paese') theme = 'street';
       if (paintDrapeSprite(g, d, theme, rand)) continue;
       const x = Math.round(d.x), y = Math.round(d.y), w = Math.round(d.w), h = Math.round(d.h);
       if (d.kind === 'laundry') { paintLaundry(g, x, y, w, h, rand); continue; }
       const vert = h > w, len = vert ? h : w, thick = vert ? w : h;
       // tela grezza in strada, velluto scuro nel saloon
-      const pal = st ? ['#8f7650', '#ab9268', '#c4ac80'] : ['#46121a', '#601b22', '#7a2a2e'];
+      const pal = theme === 'street' ? ['#8f7650', '#ab9268', '#c4ac80'] : ['#46121a', '#601b22', '#7a2a2e'];
       g.save(); g.globalAlpha = 0.25; rect(g, x + 3, y + 5, w, h, '#140b07'); g.restore();
       cloth(g, x, y, len, thick, vert, pal, rand);
-      if (!st) { // filo d'oro lungo l'orlo
+      if (theme !== 'street') { // filo d'oro lungo l'orlo
         if (vert) rect(g, x + w - 4, y + 2, 1, h - 4, '#a8803a'); else rect(g, x + 2, y + h - 4, w - 4, 1, '#a8803a');
       }
       if (vert) {
@@ -967,15 +974,32 @@
     g.restore();
   }
 
+  // misura di un riparo in una cella larga cell: le proporzioni del disegno non si toccano
+  function coverFit(img, cell, oh) {
+    const ratio = img.width / img.height;
+    let w = cell * 1.06, h = w / ratio;
+    if (h > oh * 1.5) { h = oh * 1.5; w = h * ratio; }
+    return [w, h];
+  }
   function paintCoverSprite(g, s, theme) {
     const small = s.w <= 80 && s.h <= 80, low = s.h <= 40 && s.w > 80;
-    if ((!small && !low) || s.h > s.w * 1.8 || typeof SCENERY === 'undefined') return false;
+    if (typeof SCENERY === 'undefined') return false;
+    const away = envName && envName !== 'paese';
+    const column = away && s.w <= 48 && s.h > s.w * 1.8; // le file verticali (tende nel paese) diventano una pila
+    if (!column && ((!small && !low) || s.h > s.w * 1.8)) return false;
     const st = theme === 'street';
     const own = envName && SCENERY.get('amb_' + envName + '_rip' + (Math.abs(Math.round(s.x * 7 + s.y * 3)) % 5));
     if (own) {
-      const oh = s.h + 12, on = Math.max(1, Math.round(s.w / (oh * own.width / own.height))), ow = s.w / on;
-      for (let i = 0; i < on; i++) castShadow(g, own, s.x + i * ow, s.y + s.h, ow, oh);
-      for (let i = 0; i < on; i++) g.drawImage(own, s.x + i * ow, s.y + s.h - oh, ow, oh);
+      const spots = []; // [x, base, w, h]
+      if (column) {
+        const [w, h] = coverFit(own, s.w + 8, s.w + 16), n = Math.max(2, Math.ceil(s.h / (h * 0.7)));
+        for (let i = 0; i < n; i++) spots.push([s.x + s.w / 2 - w / 2, s.y + h * 0.7 + (s.h - h * 0.7) * i / (n - 1), w, h]);
+      } else {
+        const oh = s.h + 12, on = Math.max(1, Math.round(s.w / (oh * own.width / own.height))), cell = s.w / on;
+        const [w, h] = coverFit(own, cell, oh);
+        for (let i = 0; i < on; i++) spots.push([s.x + i * cell + (cell - w) / 2, s.y + s.h, w, h]);
+      }
+      for (const [x, by, w, h] of spots) { castShadow(g, own, x, by, w, h); g.drawImage(own, x, by - h, w, h); }
       return true;
     }
     // saloon: le file diventano barricate intere, in proporzione (mai tirate)
@@ -996,9 +1020,13 @@
     const id = small ? (st ? 'cop_pietra' : 'cop_casse') : (st && Math.round(s.x + s.y) % 2 ? 'cop_sacchi' : 'cop_assi');
     const img = SCENERY.get(id);
     if (!img) return false;
-    const h = s.h + 12, n = Math.max(1, Math.round(s.w / (h * img.width / img.height))), w = s.w / n;
-    for (let i = 0; i < n; i++) castShadow(g, img, s.x + i * w, s.y + s.h, w, h);
-    for (let i = 0; i < n; i++) g.drawImage(img, s.x + i * w, s.y + s.h - h, w, h);
+    const oh = s.h + 12, n = Math.max(1, Math.round(s.w / (oh * img.width / img.height))), cell = s.w / n;
+    const [w, h] = coverFit(img, cell, oh);
+    for (let i = 0; i < n; i++) {
+      const x = s.x + i * cell + (cell - w) / 2;
+      castShadow(g, img, x, s.y + s.h, w, h);
+      g.drawImage(img, x, s.y + s.h - h, w, h);
+    }
     return true;
   }
 

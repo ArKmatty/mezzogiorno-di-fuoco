@@ -5,7 +5,7 @@ Pavimenti 512x512 e pareti 320x320 a file intero; ripari, arredi e segni ritagli
 import os
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageStat
 from cutouts import cut, shrink, mask_of, OUT
 
 # inizio del nome del file scaricato
@@ -54,6 +54,8 @@ def main(folder):
     for name, start in TILES.items():
         side = 320 if name.endswith('parete') else 512
         im = Image.open(find(start)).convert('RGB').resize((side, side), Image.Resampling.BOX)
+        if name == 'amb_forte_pav_est':  # le tracce dei carri, troppo marcate, a meta' contrasto
+            im = Image.blend(Image.new('RGB', im.size, tuple(int(v) for v in ImageStat.Stat(im).mean)), im, 0.5)
         im.quantize(64, dither=Image.Dither.NONE).convert('RGBA').save(os.path.join(OUT, name + '.png'), optimize=True)
     for start, prefix, n, (mw, mh) in SHEETS:
         for i, fig in enumerate((marks if '_seg' in prefix else cut)(find(start), n)):
