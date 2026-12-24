@@ -34,6 +34,102 @@ function flatPanel(g, x, y, w, h, accent) {
   ART.rect(g, x + w - 1, y + 1, 1, h - 2, '#100b09');
   ART.rect(g, x, y, 3, h, edge);
 }
+// ---------------- materiali: legno (sistema), carta (bottino e contratti), ferro (arsenale), stoffa (sarto) ----------------
+const INK = '#140b08', OTT = '#e2b85f', OTTH = '#ffe9a0', OTTD = '#7d5722', CREMA = '#fff0cd';
+function mLegno(g, x, y, w, h) {
+  ART.rect(g, x + 3, y + 4, w, h, 'rgba(0,0,0,0.4)'); ART.rect(g, x - 1, y - 1, w + 2, h + 2, INK);
+  ART.rect(g, x, y, w, h, '#4a2e1a'); ART.rect(g, x, y, w, 1, '#6d4727');
+  ART.rect(g, x + 4, y + 4, w - 8, h - 8, INK); ART.rect(g, x + 5, y + 5, w - 10, h - 10, '#22140d');
+  const r = ART.rng(7);
+  for (let py = y + 5; py < y + h - 5; py += 22) {
+    ART.rect(g, x + 5, py, w - 10, 1, '#190e09');
+    for (let k = 0; k < 6; k++) ART.rect(g, x + 10 + (r() * (w - 60) | 0), py + 5 + (r() * 12 | 0), 18 + (r() * 22 | 0), 1, '#2a1910');
+  }
+  ART.rect(g, x + 5, y + 5, w - 10, 1, OTTD);
+  [[x + 1, y + 1], [x + w - 4, y + 1], [x + 1, y + h - 4], [x + w - 4, y + h - 4]].forEach((p) => { ART.rect(g, p[0], p[1], 3, 3, OTTD); ART.rect(g, p[0], p[1], 2, 2, OTT); });
+}
+function mCarta(g, x, y, w, h, seed) {
+  ART.rect(g, x + 3, y + 5, w, h, 'rgba(0,0,0,0.42)');
+  // bordo strappato: tacche a pixel, fisse grazie al seme
+  const edge = (pad, col) => {
+    const q = ART.rng(seed || 11);
+    for (let i = 0; i < w; i += 3) { const a = q() * 2.6 | 0, b = q() * 3.4 | 0; ART.rect(g, x + i, y + a - pad, Math.min(3, w - i), h - a - b + pad * 2, col); }
+    for (let j = 3; j < h - 3; j += 3) { const a = q() * 2 | 0, b = q() * 2 | 0; ART.rect(g, x - a - pad, y + j, w + a + b + pad * 2, 3, col); }
+  };
+  edge(1, '#3a2112'); edge(0, '#c19a62');
+  ART.rect(g, x + 3, y + 4, w - 6, h - 8, '#ead3a6'); ART.rect(g, x + 3, y + 4, w - 6, 1, '#fff0cb');
+  const r = ART.rng((seed || 11) + 1);
+  for (let k = 0; k < w * h / 700; k++) ART.rect(g, x + 5 + (r() * (w - 14) | 0), y + 6 + (r() * (h - 14) | 0), 2 + (r() * 5 | 0), 1, r() > 0.5 ? '#dfc491' : '#f3e0b8');
+}
+function chiodo(g, x, y) { ART.ell(g, x + 1, y + 2, 3.6, 3.6, 'rgba(60,30,10,0.35)'); ART.ell(g, x, y, 3.4, 3.4, INK); ART.ell(g, x, y, 2.5, 2.5, '#8d949c'); ART.rect(g, x - 1, y - 2, 2, 1, '#e8eef2'); }
+function mFerro(g, x, y, w, h) {
+  ART.rect(g, x + 3, y + 4, w, h, 'rgba(0,0,0,0.42)'); ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#0b0d10');
+  ART.rect(g, x, y, w, h, '#59626c'); ART.rect(g, x, y, w, 1, '#98a4ae'); ART.rect(g, x, y, 1, h, '#7c8791');
+  ART.rect(g, x, y + h - 1, w, 1, '#2b3138'); ART.rect(g, x + w - 1, y, 1, h, '#363d45');
+  ART.rect(g, x + 7, y + 7, w - 14, h - 14, '#15191d'); ART.rect(g, x + 8, y + 8, w - 16, h - 16, '#2b3239');
+  const r = ART.rng(5);
+  for (let k = 0; k < 90; k++) ART.rect(g, x + 9 + (r() * (w - 50) | 0), y + 9 + (r() * (h - 20) | 0), 8 + (r() * 26 | 0), 1, r() > 0.5 ? '#303840' : '#262c33');
+  for (let k = 0; k <= 6; k++) {
+    const i = x + 3 + Math.round(k * (w - 9) / 6);
+    [y + 2, y + h - 5].forEach((q) => { ART.rect(g, i, q, 3, 3, '#23282e'); ART.rect(g, i, q, 2, 2, '#aab5bf'); });
+  }
+}
+function mStoffa(g, x, y, w, h) {
+  ART.rect(g, x + 3, y + 4, w, h, 'rgba(0,0,0,0.42)'); ART.rect(g, x - 1, y - 1, w + 2, h + 2, INK); ART.rect(g, x, y, w, h, '#5b1f2a');
+  for (let j = 0; j < h; j += 4) for (let i = (j / 4 % 2) * 2; i < w; i += 4) ART.rect(g, x + i, y + j, 2, 2, '#642531');
+  ART.rect(g, x, y, w, 2, '#7d3340'); ART.rect(g, x, y + h - 2, w, 2, '#3a121b');
+  for (let i = x + 5; i < x + w - 7; i += 7) { ART.rect(g, i, y + 5, 4, 1, '#e9c98d'); ART.rect(g, i, y + h - 6, 4, 1, '#e9c98d'); }
+  for (let j = y + 7; j < y + h - 9; j += 7) { ART.rect(g, x + 5, j, 1, 4, '#e9c98d'); ART.rect(g, x + w - 6, j, 1, 4, '#e9c98d'); }
+}
+// ---------------- tasti: capsula chiara con una parola accanto ----------------
+const textW = (s) => uiMeasure(s, 10);
+function capW(k) { return Math.max(15, Math.ceil(textW(k)) + 8); }
+function keyCap(g, k, x, y) {
+  const w = capW(k), h = 14;
+  ART.rect(g, x - 1, y - 1, w + 2, h + 4, INK); ART.rect(g, x, y, w, h + 2, '#a5824c'); ART.rect(g, x, y, w, h - 1, '#f2dcae'); ART.rect(g, x, y, w, 1, '#fffbe6');
+  ART.uiText(g, k, x + w / 2, y + 3, '#2a140c', { align: 'center', size: 10 });
+  return w;
+}
+// riga di coppie [tasto, azione] centrata su cx
+function capRow(g, list, cx, y, col) {
+  let total = -14;
+  list.forEach((l) => { total += capW(l[0]) + 5 + textW(l[1]) + 14; });
+  let x = Math.round(cx - total / 2);
+  list.forEach((l) => {
+    x += keyCap(g, l[0], x, y) + 5;
+    ART.uiText(g, l[1], x, y + 3, col || CREMA, { size: 10, shadow: INK });
+    x += Math.round(textW(l[1])) + 14;
+  });
+}
+// ---------------- disegno di un'arma, largo w: quello vero se c'e' ----------------
+const gunCache = {};
+function gunImage(id) {
+  const all = ART.SPRITE_IMG, img = all && (all['arma_' + id] || all[id]);
+  return img && img.complete && img.naturalWidth ? img : null;
+}
+// lit: schiarita e con contorno, per leggerla anche sul gioco
+function gunArt(g, id, cx, cy, w, lit) {
+  let img = gunImage(id);
+  if (!img) {
+    const s = w / 13;
+    g.save(); g.translate(cx - w / 2, cy - 2.5 * s); g.scale(s, s); ART.icons.weapon(g, id, 0, 0, true); g.restore();
+    return;
+  }
+  const h = w * img.height / img.width;
+  if (lit && typeof document !== 'undefined' && document.createElement) {
+    if (!gunCache[id]) {
+      const c = document.createElement('canvas'); c.width = img.width + 2; c.height = img.height + 2;
+      const x = c.getContext('2d');
+      [[0, 1], [2, 1], [1, 0], [1, 2]].forEach((d) => x.drawImage(img, d[0], d[1]));
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = INK; x.fillRect(0, 0, c.width, c.height);
+      x.globalCompositeOperation = 'source-over'; x.drawImage(img, 1, 1);
+      x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.35; x.drawImage(img, 1, 1);
+      gunCache[id] = c;
+    }
+    img = gunCache[id];
+  }
+  g.save(); g.imageSmoothingEnabled = false; g.drawImage(img, cx - w / 2, cy - h / 2, w, h); g.restore();
+}
 function woodButton(g, x, y, w, h, sel) {
   if (typeof SCENERY === 'undefined') return false;
   if (!SCENERY.nine(g, sel ? 'ui_button_sel' : 'ui_button', x, y, w, h, 10)) return false;
@@ -104,30 +200,22 @@ function drawKeyPill(g, label, x, y, opt) {
 }
 function drawBossBar(g, t) {
   const b = G.boss; if (!b || b.dead) return;
-  const x = 215, y = 5, w = 210, h = 40;
-  const phaseCol = b.phase === 3 ? '#e0433f' : (b.phase === 2 ? '#f07a24' : '#c9913c');
-  flatPanel(g, x, y, w, h, phaseCol);
-  ART.uiText(g, sentence(bossCfg(b).name || 'Boss'), x + 10, y + 8, b.phase === 3 ? '#ff9a7a' : '#ffd76a', { size: 11, weight: 700 });
-  ART.uiText(g, T('Fase') + ' ' + b.phase + '/3', x + w - 10, y + 8, b.phase === 3 ? '#ff8a6a' : '#cdbb9a', { size: 10, weight: 600, align: 'right' });
-  const bx = x + 10, by = y + 25, bw = w - 20, bh = 8;
-  ART.rect(g, bx - 1, by - 1, bw + 2, bh + 2, '#0d0706');
-  ART.rect(g, bx, by, bw, bh, '#3a1418');
-  const frac = clamp(b.hp / b.maxHp, 0, 1);
-  const col = b.phase === 1 ? '#f2b134' : b.phase === 2 ? '#f07a24' : '#e0433f';
-  const colHi = b.phase === 1 ? '#ffe08a' : b.phase === 2 ? '#ffb45a' : '#ff8a6a';
-  const fw = Math.round(bw * frac);
-  ART.rect(g, bx, by, fw, bh, col);
-  ART.rect(g, bx, by, fw, 2, colHi);
-  ART.rect(g, bx, by + bh - 2, fw, 2, 'rgba(60,10,10,0.42)');
-  for (let i = 1; i < 12; i++) ART.rect(g, bx + i * 16, by, 1, bh, 'rgba(0,0,0,0.22)');
-  for (const fx of [1 / 3, 2 / 3]) {
-    const sx = bx + Math.round(bw * fx);
-    ART.rect(g, sx - 1, by - 2, 2, bh + 4, '#0d0706');
-    ART.rect(g, sx - 1, by - 1, 1, bh + 2, '#ffe6b4');
-  }
+  const w = 252, x = 194, y = 23, f = clamp(b.hp / b.maxHp, 0, 1);
+  const col = b.phase === 1 ? '#b3222a' : b.phase === 2 ? '#c94a1c' : '#d92f2b';
+  const hi = b.phase === 1 ? '#e8564a' : b.phase === 2 ? '#f08a3a' : '#ff7a62';
+  ART.rect(g, x - 4, y - 3, w + 8, 20, INK); ART.rect(g, x - 3, y - 2, w + 6, 18, OTTD); ART.rect(g, x - 3, y - 2, w + 6, 1, OTTH);
+  ART.rect(g, x - 2, y - 1, w + 4, 16, '#3a2414'); ART.rect(g, x, y + 1, w, 12, INK); ART.rect(g, x + 1, y + 2, w - 2, 10, '#3a1015');
+  const fw = Math.round((w - 2) * f);
+  ART.rect(g, x + 1, y + 2, fw, 10, col); ART.rect(g, x + 1, y + 2, fw, 3, hi); ART.rect(g, x + 1, y + 10, fw, 2, 'rgba(40,0,0,0.4)');
+  [1 / 3, 2 / 3].forEach((q) => { const s = x + Math.round(w * q); ART.rect(g, s - 2, y - 2, 4, 18, INK); ART.rect(g, s - 1, y - 2, 2, 18, OTT); ART.diamond(g, s, y + 7, 4, INK); ART.diamond(g, s, y + 7, 3, OTTH); });
+  [x - 9, x + w + 9].forEach((q) => { ART.ell(g, q, y + 7, 14, 14, INK); ART.ell(g, q, y + 7, 13, 13, OTT); ART.ell(g, q, y + 7, 11.5, 11.5, OTTD); ART.ell(g, q, y + 7, 10.5, 10.5, '#2a1010'); drawUpIcon(g, 'stella', q, y + 7, 1.35); });
+  const name = sentence(bossCfg(b).name || 'Boss'), nw = uiMeasure(name, 12, 700);
+  ART.rect(g, 320 - nw / 2 - 11, 2, nw + 22, 19, INK); ART.rect(g, 320 - nw / 2 - 10, 3, nw + 20, 17, '#7a1c20');
+  ART.rect(g, 320 - nw / 2 - 10, 3, nw + 20, 1, OTT); ART.rect(g, 320 - nw / 2 - 10, 19, nw + 20, 1, OTT);
+  ART.uiText(g, name, 320, 5, '#ffe9c0', { align: 'center', size: 12, weight: 700, shadow: '#3a0c10' });
   if (b.bp === 'trans') {
     g.save(); g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 22);
-    ART.uiText(g, 'Cambio fase!', 320, by, '#fff6d0', { align: 'center', size: 10, weight: 700, outline: '#4a0e14' });
+    ART.uiText(g, 'Cambio fase!', 320, y + 2, '#fff6d0', { align: 'center', size: 10, weight: 700, outline: '#4a0e14' });
     g.restore();
   }
 }
@@ -147,151 +235,116 @@ function hudStatusPill(g, x, y, label, col, textCol, frac) {
   }
   return w + 5;
 }
-// oggetto attivabile: icona e tacche di ricarica, una per stanza
-function drawActiveSlot(g, x, y, t) {
-  const p = G.player, def = DATA.ACTIVES[p.act.id], ready = activeReady(p), s = 27;
-  if (G.actShake > 0) x += Math.round(Math.sin(t * 60) * 2);
-  ART.rect(g, x, y, s, s + 8, 'rgba(14,10,8,0.9)');
-  const edge = ready ? (Math.sin(t * 5) > 0 ? '#ffe9a0' : '#ffd24a') : '#5a4330';
-  ART.rect(g, x, y, s, 1, edge); ART.rect(g, x, y + s + 7, s, 1, edge); ART.rect(g, x, y, 1, s + 8, edge); ART.rect(g, x + s - 1, y, 1, s + 8, edge);
-  g.save(); if (!ready) g.globalAlpha = 0.45;
-  drawUpIcon(g, def.id, x + s / 2, y + s / 2, 1.7);
+const HUD_OUT = { size: 10, outline: INK };
+// quadrante tondo: si riempie in senso orario, verde quando e' pronto
+function hudDial(g, cx, cy, k, icon, ready) {
+  ART.ell(g, cx, cy, 12, 12, INK); ART.ell(g, cx, cy, 11, 11, '#3a2a1c');
+  if (k > 0) {
+    g.fillStyle = ready ? '#7fd06a' : '#d49a3a';
+    g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 10.67, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.fill();
+  }
+  ART.ell(g, cx, cy, 8.5, 8.5, '#1c120d');
+  g.save(); if (!ready) g.globalAlpha = 0.55; drawUpIcon(g, icon, cx, cy, 1.05); g.restore();
+}
+// proiettile in piedi; vuoto resta la sagoma del bossolo
+function hudBullet(g, x, y, full, s) {
+  const q = (a, b, w, h, c) => ART.rect(g, x + a * s, y + b * s, w * s, h * s, c);
+  q(-1, 0, 6, 10, INK); q(0, -1, 4, 12, INK);
+  if (full) { q(0, 3, 4, 7, '#e0a130'); q(0, 0, 4, 3, '#d9dde0'); q(1, 0, 1, 10, '#fff0a0'); q(3, 3, 1, 7, '#a86a1c'); }
+  else { q(0, 0, 4, 10, '#4a372a'); q(1, 1, 2, 8, '#2a1c14'); }
+}
+// colpi da mostrare: in ricarica rientrano uno alla volta
+function hudAmmo(w, def, isPrimary, p) {
+  if (!w.reloading) return w.mag;
+  const k = clamp(1 - w.reloadT / (def.reloadTime * modReload(p)), 0, 1);
+  const target = isPrimary ? def.mag : Math.min(def.mag, w.mag + w.reserve);
+  return w.mag + Math.floor(k * (target - w.mag));
+}
+// riga di un'arma: quella in mano e' piu' grande; restituisce l'altezza usata
+function hudGun(g, y, w, id, isPrimary, active, t) {
+  const p = G.player, def = DATA.WEAPONS[id], h = active ? 20 : 14, step = active ? 8 : 6, s = active ? 4 / 3 : 1;
+  g.save(); if (!active) g.globalAlpha *= 0.8;
+  gunArt(g, id, active ? 28 : 31, y + h / 2, active ? 38 : 28, true);
+  const n = def.mag, x0 = 52, shown = hudAmmo(w, def, isPrimary, p);
+  for (let i = 0; i < n; i++) hudBullet(g, x0 + i * step, y + (active ? 4 : 3), i < shown, s);
+  const xe = x0 + n * step + 5;
+  if (isPrimary) {
+    g.save(); g.translate(xe, y + h / 2 - 3); g.scale(s, s); ART.icons.infinity(g, 0, 0, CREMA); g.restore();
+    // ultimo colpo pronto: l'ultimo bossolo pulsa e un'etichetta lo segnala
+    if ((p.ups.ultimo || 0) > 0 && w.mag === 1 && !w.reloading) {
+      g.save(); g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 12);
+      ART.uiText(g, T('ULTIMO'), xe + 16, y + h / 2 - 4, '#ff7a5a', HUD_OUT);
+      g.restore();
+    }
+  } else {
+    ART.uiText(g, String(w.reserve), xe, y + h / 2 - 4, w.reserve > 0 ? CREMA : '#ff8a6a', HUD_OUT);
+  }
   g.restore();
-  const n = def.rooms, w = Math.floor((s - 5 - (n - 1)) / n);
-  for (let i = 0; i < n; i++) ART.rect(g, x + 3 + i * (w + 1), y + s + 1, w, 4, i < p.act.charge ? (ready ? '#ffd24a' : '#b98a3c') : '#33241a');
+  return h + 2;
+}
+// etichetta sotto la minimappa, allineata a destra; restituisce la y successiva
+function hudTag(g, y, label, col, icon) {
+  const w = uiMeasure(label, 10) + 20, x = 634 - w;
+  ART.rect(g, x - 1, y - 1, w + 2, 15, INK); ART.rect(g, x, y, w, 13, 'rgba(28,18,12,0.92)');
+  icon(x + 3, y + 3);
+  ART.uiText(g, label, x + 15, y + 3, col, { size: 10 });
+  return y + 17;
 }
 function drawHUD(g, t) {
   const p = G.player; if (!p) return;
+  const covered = (r) => [p].concat(G.enemies, G.boss ? [G.boss] : []).some((e) => !e.dead && e.x - view.x > r.x - 8 && e.x - view.x < r.x + r.w + 8 && e.y - view.y > r.y - 8 && e.y - view.y < r.y + r.h + 30);
 
-  // ---- card sinistra: vita, capriola, armi ----
-  const L = { x: 6, y: 5, w: 204, h: 40 };
-  const covered = (r) => [p].concat(G.enemies, G.boss ? [G.boss] : []).some((e) => !e.dead && e.x - view.x > r.x - 8 && e.x - view.x < r.x + r.w + 8 && e.y - view.y < r.y + r.h + 30);
+  // ---- alto a sinistra: vita, armi, capriola e oggetto ----
+  const L = { x: 6, y: 5, w: 170, h: 90 };
   g.save(); if (covered(L)) g.globalAlpha = 0.35;
-  flatPanel(g, L.x, L.y, L.w, L.h, '#b58645');
-  const nHearts = Math.min(p.maxHp, 12), hstep = nHearts > 10 ? 9 : 10;
-  for (let i = 0; i < nHearts; i++) ART.icons.heart(g, L.x + 7 + i * hstep, L.y + 4, i < p.hp);
-  {
-    const rtot = CFG.player.rollTime + CFG.player.rollRecover + CFG.player.rollCooldown;
-    const rk = clamp(1 - p.rollCD / rtot, 0, 1);
-    const ready = p.rollCD <= 0 && p.rollT <= 0 && p.rollRecT <= 0;
-    const lw = uiMeasure('capriola', 9), barW = 30, bx = L.x + L.w - 7 - lw - 6 - barW, by = L.y + 6;
-    ART.uiText(g, 'capriola', L.x + L.w - 7, L.y + 4, ready ? '#9fe08a' : '#917f66', { size: 9, align: 'right' });
-    ART.rect(g, bx - 1, by - 1, barW + 2, 7, '#0d0706');
-    ART.rect(g, bx, by, barW, 5, '#33241a');
-    ART.rect(g, bx, by, Math.round(barW * rk), 5, ready ? '#7fd06a' : (p.rollT > 0 ? '#ffd24a' : '#8a6a3a'));
-    ART.rect(g, bx, by, Math.round(barW * rk), 1, ready ? '#c8f0a8' : '#ffe6a0');
+  const nHearts = Math.min(p.maxHp, 12);
+  for (let i = 0; i < nHearts; i++) {
+    g.save(); g.translate(9 + (i % 10) * 16.67, 8 + (i / 10 | 0) * 14); g.scale(5 / 3, 5 / 3); ART.icons.heart(g, 0, 0, i < p.hp); g.restore();
   }
-  const pri = p.wep.primary, rdef = DATA.WEAPONS.revolver, priActive = p.active === 'primary';
-  const row1 = L.y + 13, row2 = L.y + 25;
-  ART.rect(g, L.x + 3, row1, 2, 8, priActive ? '#ffd24a' : '#4a3826');
-  ART.icons.weapon(g, 'revolver', L.x + 8, row1 + 1, priActive);
-  for (let i = 0; i < rdef.mag; i++) ART.icons.chamber(g, L.x + 23 + i * 6, row1, i < pri.mag);
-  ART.icons.infinity(g, L.x + 23 + rdef.mag * 6 + 6, row1 + 2, priActive ? '#ffe6b4' : '#9a8a70');
-  // ultimo colpo pronto: l'ultimo bossolo pulsa e un'etichetta lo segnala
-  if ((p.ups.ultimo || 0) > 0 && pri.mag === 1 && !pri.reloading) {
-    const pul = 0.55 + 0.45 * Math.sin(t * 12);
-    g.save(); g.globalAlpha = pul;
-    const lc = L.x + 23 + (rdef.mag - 1) * 6;
-    ART.rect(g, lc - 3, row1 - 3, 10, 12, '#ffd24a');
-    ART.rect(g, lc - 2, row1 - 2, 8, 10, '#7a1c20');
-    ART.rect(g, lc, row1 - 1, 4, 8, '#ffe36a');
-    g.restore();
-    ART.uiText(g, T('ULTIMO'), L.x + 23 + rdef.mag * 6 + 18, row1 + 1, '#ff7a5a', { size: 8, weight: 700 });
+  let y = nHearts > 10 ? 40 : 26;
+  y += hudGun(g, y, p.wep.primary, p.wep.primary.id, true, p.active === 'primary', t);
+  if (p.wep.secondary) y += hudGun(g, y, p.wep.secondary, p.wep.secondary.id, false, p.active === 'secondary', t);
+  y += 4;
+  const rtot = CFG.player.rollTime + CFG.player.rollRecover + CFG.player.rollCooldown;
+  const rollReady = p.rollCD <= 0 && p.rollT <= 0 && p.rollRecT <= 0;
+  hudDial(g, 21, y + 11, rollReady ? 1 : clamp(1 - p.rollCD / rtot, 0, 1), 'stivali', rollReady);
+  if (p.act) {
+    const def = DATA.ACTIVES[p.act.id], x = 50 + (G.actShake > 0 ? Math.round(Math.sin(t * 60) * 2) : 0);
+    hudDial(g, x, y + 11, clamp(p.act.charge / def.rooms, 0, 1), def.id, activeReady(p));
   }
-  const priLabel = pri.reloading ? 'ricarica' : (pri.mag === 0 ? 'vuoto' : 'revolver');
-  const priLabCol = pri.reloading ? '#ffd76a' : (pri.mag === 0 ? '#ff8a6a' : (priActive ? '#ffd76a' : '#a89878'));
-  ART.uiText(g, priLabel, L.x + L.w - 7, row1, priLabCol, { align: 'right', size: 10, weight: 600 });
-  if (pri.reloading) {
-    const total = rdef.reloadTime * modReload(p);
-    const k = clamp(1 - pri.reloadT / total, 0, 1);
-    const lw = uiMeasure(priLabel, 10, 600), barW = 30, bx = L.x + L.w - 7 - lw - 5 - barW, by = row1 + 1;
-    ART.rect(g, bx - 1, by - 1, barW + 2, 7, '#0d0706'); ART.rect(g, bx, by, barW, 5, '#33241a');
-    ART.rect(g, bx, by, Math.round(barW * k), 5, '#ffd24a'); ART.rect(g, bx, by, Math.round(barW * k), 1, '#fff3c4');
-  }
-  const sec = p.wep.secondary;
-  if (sec) {
-    const sdef = DATA.WEAPONS[sec.id], secActive = p.active === 'secondary';
-    ART.rect(g, L.x + 3, row2 - 1, 2, 9, secActive ? '#ffd24a' : '#4a3826');
-    ART.icons.weapon(g, sec.id, L.x + 8, row2 + 2, secActive);
-    const pipW = sdef.mag > 8 ? 3 : 4;
-    for (let i = 0; i < sdef.mag; i++) ART.rect(g, L.x + 23 + i * (pipW + 1), row2 + 1, pipW, 6, i < sec.mag ? (secActive ? '#ffd24a' : '#c9a25a') : '#3a2c20');
-    const px2 = L.x + 23 + sdef.mag * (pipW + 1) + 3;
-    ART.icons.reserve(g, px2, row2 + 1);
-    ART.uiText(g, sec.reserve + '/' + sdef.reserveMax, px2 + 7, row2, sec.reserve > 0 ? '#ffe6b4' : '#ff8a6a', { size: 10, weight: 600 });
-    ART.uiText(g, sentence(sdef.name), L.x + L.w - 7, row2, secActive ? '#ffd76a' : '#a89878', { align: 'right', size: 10, weight: 600 });
-    if (sec.reloading) {
-      const total = sdef.reloadTime * modReload(p);
-      const k = clamp(1 - sec.reloadT / total, 0, 1);
-      ART.rect(g, L.x + 22, row2 + 8, 50, 4, '#0d0706'); ART.rect(g, L.x + 23, row2 + 9, 48, 2, '#33241a');
-      ART.rect(g, L.x + 23, row2 + 9, Math.round(48 * k), 2, '#8fd0e0');
-    }
-  } else {
-    ART.uiText(g, 'secondaria vuota [2]', L.x + 9, row2 + 1, '#9a8a70', { size: 10 });
-  }
-  // stato temporaneo: frenesia e combo, in pillole sotto la card
-  let pillX = L.x + 1;
-  if (p.act) { drawActiveSlot(g, L.x + 1, L.y + L.h + 4, t); pillX += 34; }
-  const pillY = L.y + L.h + 4;
-  if ((p.frenzyT || 0) > 0) pillX += hudStatusPill(g, pillX, pillY, 'frenesia', '#ff7a4a', '#ffb08a', clamp(p.frenzyT / 2.4, 0, 1));
-  if ((p.combo || 0) >= 2) pillX += hudStatusPill(g, pillX, pillY, 'combo x' + p.combo, '#ffd24a', '#ffe9a0', null);
-
+  let pillX = 7;
+  if ((p.frenzyT || 0) > 0) pillX += hudStatusPill(g, pillX, y + 27, 'frenesia', '#ff7a4a', '#ffb08a', clamp(p.frenzyT / 2.4, 0, 1));
+  if ((p.combo || 0) >= 2) pillX += hudStatusPill(g, pillX, y + 27, 'combo x' + p.combo, '#ffd24a', '#ffe9a0', null);
   g.restore();
-  // ---- card destra: piano, luogo, credito, stato ----
-  const R = { x: 430, y: 5, w: 204, h: 40 };
+
+  // ---- alto a destra: stanza, piano, dollari, minimappa ----
+  const R = { x: 500, y: 5, w: 134, h: 36 };
   g.save(); if (covered(R)) g.globalAlpha = 0.35;
-  flatPanel(g, R.x, R.y, R.w, R.h, '#b58645');
-  const rx = R.x + 8, rr = R.x + R.w - 8;
-  ART.uiText(g, T('Piano') + ' ' + G.floor + '/' + DATA.FLOOR_COUNT + ' · ' + sentence(floorAreaName(G.floor)), rx, R.y + 5, '#ffd76a', { size: 10, weight: 600 });
-  ART.uiText(g, T('Stanze') + ' ' + G.roomsCleared, rr, R.y + 5, '#b8a888', { size: 10, align: 'right' });
-  const cflash = G.creditFlash > 0;
-  const credText = String(G.coins), cw = uiMeasure(credText, 11, 600);
-  const coinX = rr - cw - 8, coinY = R.y + 19;
-  drawUpIcon(g, 'dollaro', coinX, coinY, cflash ? 0.95 : 0.8);
-  ART.uiText(g, credText, rr, R.y + 15, cflash ? '#ffffff' : '#dfe8ee', { align: 'right', size: 11, weight: 600 });
-  const roomName = G.inSecret ? T('Stanza segreta') : (G.room ? sentence(themeLabel(G.room.theme)) + ' / ' + sentence(G.room.shapeName) : '');
-  ART.uiText(g, uiTruncate(roomName, coinX - 12 - rx, 11, 600), rx, R.y + 15, '#f0dfbe', { size: 11, weight: 600 });
+  const floorTxt = T('Piano') + ' ' + G.floor + '/' + DATA.FLOOR_COUNT;
+  ART.uiText(g, floorTxt, 632, 8, CREMA, { align: 'right', size: 10, outline: INK });
+  ART.uiText(g, T('Stanza') + ' ' + (G.roomsVisited || 1), 632 - uiMeasure(floorTxt, 10) - 10, 8, '#cdb68e', { align: 'right', size: 10, outline: INK });
+  const cflash = G.creditFlash > 0, coins = String(G.coins), cw = uiMeasure(coins, 12);
+  drawUpIcon(g, 'dollaro', 632 - cw - 11, 29, cflash ? 1.35 : 1.15);
+  ART.uiText(g, coins, 632, 22, cflash ? '#ffffff' : '#dfe8ee', { align: 'right', size: 12, outline: INK });
+  g.restore();
+  drawBossBar(g, t);
+  let ty = drawMinimap(g, t) + 5;
+
+  // ---- sotto la minimappa, solo quando servono: banditi, pericolo, contratto ----
   let alive = 0;
   for (let i = 0; i < G.enemies.length; i++) if (!G.enemies[i].dead) alive++;
-  let pending = false;
-  if (G.room && G.room.reinforce) for (let i = 0; i < G.room.reinforce.length; i++) if (!G.room.reinforce[i].done) pending = true;
-  let status, scol;
-  if (G.boss && !G.boss.dead) { status = sentence(bossCfg(G.boss).name); scol = '#ff9a7a'; }
-  else if (alive > 0) { status = T('Banditi') + ': ' + alive + (pending ? '+' : ''); scol = '#f2d8a0'; }
-  else if (pending) { status = 'In arrivo...'; scol = '#f2d8a0'; }
-  else { status = 'Via libera!'; scol = '#ffe36a'; }
-  let hz = (G.room && G.room.hazard && DATA.HAZARDS[G.room.hazard]) || null;
-  const hzTxt = hz ? T('Pericolo') + ': ' + sentence(hz.short) : '';
-  const hzW = hz ? uiMeasure(hzTxt, 10, 600) : 0;
-  if (hz) ART.uiText(g, hzTxt, rr, R.y + 26, hz.color, { size: 10, weight: 600, align: 'right' });
-  ART.uiText(g, uiTruncate(status, rr - rx - (hz ? hzW + 8 : 0), 10, 600), rx, R.y + 26, scol, { size: 10, weight: 600 });
-
-  // contratto attivo: pillola sotto la card destra
-  if (SAVE.contract && !G.contractDone) {
-    const cdef = Contracts.contractById(SAVE.contract.id);
-    if (cdef) {
-      const pr = G.contractProg || Contracts.progress(cdef, G.runStats);
-      let done = 0; for (let i = 0; i < pr.goals.length; i++) if (pr.goals[i].done) done++;
-      const label = T('contratto') + ': ' + sentence(cdef.name) + ' ' + done + '/' + pr.goals.length;
-      const lw = uiMeasure(label, 10, 600), w = lw + 16, x = R.x + R.w - w, y = R.y + R.h + 4;
-      ART.rect(g, x, y, w, 13, 'rgba(18,13,10,0.92)');
-      ART.rect(g, x, y, w, 1, '#5a4330'); ART.rect(g, x, y + 12, w, 1, '#2a1f17');
-      ART.rect(g, x, y, 2, 13, '#8fc47c');
-      ART.uiText(g, label, x + 8, y + 3, '#a8d898', { size: 10, weight: 600 });
-    }
+  const pending = !!(G.room && G.room.reinforce && G.room.reinforce.some((r) => !r.done));
+  if ((alive > 0 || pending) && !(G.boss && !G.boss.dead)) {
+    ty = hudTag(g, ty, alive + (pending ? '+' : ''), '#f2d8a0', (x, y2) => ART.icons.bandit(g, x, y2));
   }
-
-  g.restore();
-  // suggerimento nella stanza iniziale: una sola riga in basso
-  const inStart = G.room && G.room.kind === 'start' && G.roomsVisited <= 1;
-  if (inStart && !G.mapOpen) {
-    const hint = 'wasd muovi · mouse mira · clic spara · destro oggetto · spazio capriola · e interagisci · tab mappa';
-    const tw = uiMeasure(hint, 10, 600), hx = Math.round(320 - tw / 2), hy = 339;
-    ART.rect(g, hx - 9, hy - 4, tw + 18, 15, 'rgba(14,10,8,0.82)');
-    ART.rect(g, hx - 9, hy - 4, tw + 18, 1, 'rgba(138,94,46,0.55)');
-    ART.uiText(g, hint, 320, hy, '#e2d0b0', { align: 'center', size: 10, weight: 600 });
+  const hz = G.room && G.room.hazard && DATA.HAZARDS[G.room.hazard];
+  if (hz) ty = hudTag(g, ty, sentence(hz.short), hz.color, (x, y2) => { for (let i = 0; i < 4; i++) ART.rect(g, x + 4 - i, y2 + i * 2, 1 + i * 2, 2, hz.color); });
+  const cdef = SAVE.contract && !G.contractDone && Contracts.contractById(SAVE.contract.id);
+  if (cdef) {
+    const pr = G.contractProg || Contracts.progress(cdef, G.runStats);
+    const done = pr.goals.filter((q) => q.done).length;
+    hudTag(g, ty, done + '/' + pr.goals.length, '#a8d898', (x, y2) => { ART.rect(g, x + 1, y2 - 1, 7, 9, '#efe0c0'); ART.rect(g, x + 2, y2 + 1, 5, 1, '#8a6e4c'); ART.rect(g, x + 2, y2 + 3, 4, 1, '#8a6e4c'); ART.rect(g, x + 4, y2 + 5, 3, 3, '#a82a24'); });
   }
-  drawBossBar(g, t);
-  drawMinimap(g, t);
 }
 
 // ---------------- minimappa sempre visibile, centrata sulla stanza corrente ----------------
@@ -322,18 +375,18 @@ function fillRoom(g, n, x, y, w, h, aw, ah, pad, col) {
   g.fill();
 }
 function drawMinimap(g, t) {
-  const plan = G.floorPlan; if (!plan || G.mapOpen) return;
-  const cur = planNode(); if (!cur) return;
+  const plan = G.floorPlan; if (!plan || G.mapOpen) return 42;
+  const cur = planNode(); if (!cur) return 42;
   const CW = 15, CH = 11;
   const near = minimapCells(plan, cur.id).filter((n) => n.gx <= cur.gx + cur.w + 1 && n.gx + n.w > cur.gx - 2 && n.gy <= cur.gy + cur.h + 1 && n.gy + n.h > cur.gy - 2);
   const xs = near.map((n) => n.gx - cur.gx), ys = near.map((n) => n.gy - cur.gy);
   const x0 = Math.min(0, ...xs), y0 = Math.min(0, ...ys);
-  const w = (Math.max(...near.map((n, i) => xs[i] + n.w)) - x0) * CW + 6, h = (Math.max(...near.map((n, i) => ys[i] + n.h)) - y0) * CH + 6, x = 634 - w, y = 64;
+  const w = (Math.max(...near.map((n, i) => xs[i] + n.w)) - x0) * CW + 6, h = (Math.max(...near.map((n, i) => ys[i] + n.h)) - y0) * CH + 6, x = 634 - w, y = 46;
   g.save();
   // si fa trasparente quando qualcuno passa li sotto
   const under = [G.player].concat(G.enemies).some((e) => e && !e.dead && e.x - view.x > x - 12 && e.y - view.y < y + h + 16 && e.y - view.y > y - 12);
   g.globalAlpha = under ? 0.3 : 0.92;
-  ART.rect(g, x - 1, y - 1, w + 2, h + 2, '#8a6a3a');
+  ART.rect(g, x - 1, y - 1, w + 2, h + 2, INK);
   ART.rect(g, x, y, w, h, 'rgba(16,9,6,0.8)');
   for (let i = 0; i < near.length; i++) {
     const n = near[i], dx = n.gx - cur.gx, dy = n.gy - cur.gy;
@@ -360,6 +413,7 @@ function drawMinimap(g, t) {
   }
   if (plan.hasKey) drawUpIcon(g, 'chiave', x - 11, y + 9, 1.2);
   g.restore();
+  return y + h;
 }
 
 function drawTitleCard(g, t) {
@@ -403,31 +457,30 @@ function drawBanner(g, t) {
   ART.uiText(g, sub, 320, y + 23, '#e8d6b0', { align: 'center', size: 10, outline: '#140b08' });
   g.restore();
 }
+// l'avviso sta in alto; se c'e' una scritta centrale scende sotto di lei
+function toastY() {
+  const ti = G.title;
+  if (ti) return ti.big ? 146 : ti.small ? 74 : 116;
+  return G.bannerT > 0 ? 106 : G.boss && !G.boss.dead ? 46 : 54;
+}
 function drawToast(g, t) {
   const ts = G.toast; if (!ts) return;
   const k = clamp(Math.min(ts.t / 0.2, (ts.life - ts.t) / 0.3), 0, 1);
   if (k <= 0) return;
-  const w = 312, x = 320 - w / 2, tx = x + 46, maxW = w - 46 - 12;
-  const dlines = uiWrap(sentence(ts.desc || ''), maxW, 10, 500);
-  const lines = dlines.slice(0, 2);
-  const h = Math.max(50, 36 + lines.length * 10 + 4);
-  const y = 268 - h - (1 - Math.min(1, ts.t / 0.2)) * 14;
+  const name = sentence(ts.name), head = sentence(ts.title);
+  const lines = uiWrap(sentence(ts.desc || ''), 300, 10, 500).slice(0, 2);
+  const nw = uiMeasure(name, 12), hw = uiMeasure(head, 10);
+  const w = Math.round(66 + Math.max.apply(null, [nw + 10 + hw].concat(lines.map((l) => uiMeasure(l, 10)))) + 16);
+  const h = 26 + Math.max(1, lines.length) * 11, x = Math.round(320 - w / 2), y = toastY() - Math.round((1 - Math.min(1, ts.t / 0.2)) * 10);
   g.save(); g.globalAlpha = k;
-  flatPanel(g, x, y, w, h, ts.col || '#b58645');
-  ART.rect(g, x, y + 2, w - 2, 1, 'rgba(255,255,255,0.05)');
-  const ix = x + 24, iy = Math.round(y + h / 2);
-  if (ts.kind === 'weapon' && ts.icon) {
-    g.save(); g.translate(ix - 13, iy - 5); g.scale(2, 2);
-    ART.icons.weapon(g, ts.icon, 0, 0, true);
-    g.restore();
-  } else if (!drawUpIcon(g, ts.icon, ix, iy, 2)) {
-    ART.diamond(g, ix, iy, 10, '#0d0706');
-    ART.diamond(g, ix, iy, 8, ts.col || '#ffd24a');
-    ART.diamond(g, ix, iy - 1, 4, '#fff3c4');
-  }
-  ART.uiText(g, sentence(ts.title), tx, y + 7, ts.col || '#ffd76a', { size: 10, weight: 600 });
-  ART.uiText(g, sentence(ts.name), tx, y + 17, '#fff3d0', { size: 13, weight: 700 });
-  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], tx, y + 36 + i * 10, '#e0cfae', { size: 10 });
+  mCarta(g, x, y, w, h, 11);
+  const ix = x + 32, iy = y + Math.round(h / 2);
+  ART.ell(g, ix, iy, 27, 27, INK); ART.ell(g, ix, iy, 25.5, 25.5, ts.col || '#c9913c'); ART.ell(g, ix, iy, 23, 23, '#2a1712');
+  if (ts.kind === 'weapon' && ts.icon) gunArt(g, ts.icon, ix, iy, 42, true);
+  else if (!drawUpIcon(g, ts.icon, ix, iy, 2.6)) { ART.diamond(g, ix, iy, 10, '#0d0706'); ART.diamond(g, ix, iy, 8, ts.col || '#ffd24a'); ART.diamond(g, ix, iy - 1, 4, '#fff3c4'); }
+  ART.uiText(g, name, x + 66, y + 7, '#6d1a1c', { size: 12 });
+  ART.uiText(g, head, x + 66 + nw + 10, y + 10, '#8a5a34', { size: 10 });
+  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], x + 66, y + 24 + i * 11, '#45261a', { size: 10 });
   g.restore();
 }
 function drawSoundMsg(g, t) {
@@ -574,8 +627,8 @@ function hubMsg(text) { hub.msg = text; hub.msgT = 2.6; }
 function hubShopRows() {
   const out = [];
   if (hub.mode === 'arsenal') { for (let i = 0; i < DATA.LOCKED_WEAPONS.length; i++) out.push({ x: 116, y: 80 + i * 52, w: 408, h: 48, i: i }); }
-  else if (hub.mode === 'tailor') { for (let i = 0; i < DATA.SKINS.length; i++) out.push({ x: 104, y: 78 + i * 33, w: 432, h: 29, i: i }); }
-  else if (hub.mode === 'contracts') { const offs = hub.offers || []; for (let i = 0; i < offs.length; i++) out.push({ x: 92, y: 76 + i * 70, w: 456, h: 64, i: i }); }
+  else if (hub.mode === 'tailor') { for (let i = 0; i < DATA.SKINS.length; i++) out.push({ x: 214, y: 76 + i * 34, w: 324, h: 30, i: i }); }
+  else if (hub.mode === 'contracts') { const offs = hub.offers || []; for (let i = 0; i < offs.length; i++) out.push({ x: 92 + i * 156, y: 76, w: 144, h: 216, i: i }); }
   return out;
 }
 function hubPushOut(c, r) {
@@ -903,8 +956,12 @@ function drawHub(g, t) {
       const descMax = 622 - rhw - 14 - (18 + lw + 12);
       ART.uiText(g, uiTruncate(desc, descMax, 10), 18 + lw + 12, 339, '#e9d8b8', { size: 10 });
     } else {
-      const leftHint = SAVE.runs ? 'wasd o frecce: cammina' : 'wasd o frecce: cammina · la strada in alto per partire';
-      ART.uiText(g, leftHint, 18, 339, '#e9d8b8', { size: 10 });
+      ART.uiText(g, 'wasd muovi · mouse mira · clic spara · destro oggetto · spazio capriola · e interagisci · tab mappa', 18, 339, '#e9d8b8', { size: 10 });
+      if (!SAVE.runs) {
+        const first = T('La strada in alto per partire'), fw = uiMeasure(first, 10) + 20;
+        woodTag(g, 320 - fw / 2, 310, fw, 15);
+        ART.uiText(g, first, 320, 314, '#ffe9c0', { align: 'center', size: 10 });
+      }
     }
   }
   if (hub.mode === 'arsenal') drawHubArsenal(g, t);
@@ -920,122 +977,127 @@ function drawHub(g, t) {
     g.restore();
   }
 }
+function drawCredits(g, xr, y, col) {
+  const s = String(SAVE.credits), w = uiMeasure(s, 12);
+  drawUpIcon(g, 'moneta', xr - w - 9, y + 7, 1);
+  ART.uiText(g, s, xr, y, col, { align: 'right', size: 12, outline: INK });
+}
 function drawHubArsenal(g, t) {
   g.fillStyle = 'rgba(12,6,4,0.78)'; g.fillRect(0, 0, W, H);
-  flatPanel(g, 96, 40, 448, 280, '#b58645');
-  uiHeading(g, 'Arsenale di Roco', 320, 43, 19, { align: 'center', col: UI_STYLE.brassBright });
-  ART.uiText(g, 'Le armi sbloccate entrano nel pool delle casse', 320, 67, '#c9b696', { align: 'center', size: 10 });
-  {
-    const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
-    const cx = 532 - cw - 7, cy = 53.5;
-    drawUpIcon(g, 'moneta', cx - 1, cy + 1, 0.8);
-    ART.uiText(g, credText, 532, 50, '#ffd76a', { align: 'right', size: 11, weight: 600 });
-  }
+  mFerro(g, 96, 32, 448, 296);
+  ART.uiText(g, 'Arsenale di Roco', 116, 44, '#e6edf2', { size: 12, weight: 700, shadow: '#0b0d10' });
+  drawCredits(g, 524, 44, '#ffd76a');
+  ART.uiText(g, 'Le armi sbloccate entrano nel pool delle casse', 116, 66, '#b9c6d0', { size: 10 });
   const rows = hubShopRows();
   for (let i = 0; i < rows.length; i++) {
     const it = DATA.LOCKED_WEAPONS[i], def = DATA.WEAPONS[it.id], r = rows[i], sel = hub.sel2 === i;
     const owned = SAVE.unlocked.indexOf(it.id) >= 0;
     const ch = Contracts.challenge(it.challenge, SAVE.counters);
-    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : 'rgba(0,0,0,0.55)');
-    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#2c1d14' : '#1c1410');
-    ART.rect(g, r.x, r.y, 2, r.h, sel ? '#ffe08a' : '#5a4028');
-    ART.rect(g, r.x, r.y, r.w, 1, 'rgba(255,255,255,0.05)');
-    g.save();
-    g.imageSmoothingEnabled = false;
-    g.translate(r.x + 11, r.y + 20);
-    g.scale(1.5, 1.5);
-    ART.icons.weapon(g, it.id, 0, 0, sel || owned);
-    g.restore();
-    ART.uiText(g, sentence(def.name), r.x + 42, r.y + 6, owned ? '#9be08a' : '#fff0c8', { size: 13, weight: 700 });
-    ART.uiText(g, sentence(it.note), r.x + 42, r.y + 23, '#d2c0a0', { size: 10 });
-    if (ch) ART.uiText(g, T('Sfida') + ': ' + sentence(ch.label) + ' (' + ch.cur + '/' + ch.n + ')', r.x + 42, r.y + 35, ch.done ? '#9be08a' : '#8fd0e0', { size: 9 });
+    const free = !owned && ch && ch.done, poor = !owned && !free && SAVE.credits < it.cost;
+    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : '#0b0d10');
+    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#39434c' : '#20262b');
+    ART.rect(g, r.x + 4, r.y + 4, 92, r.h - 8, '#171b20');
+    g.save(); if (poor) g.globalAlpha = 0.45; gunArt(g, it.id, r.x + 50, r.y + r.h / 2, 80, true); g.restore();
+    const tx = r.x + 104;
+    ART.uiText(g, sentence(def.name), tx, r.y + 6, owned ? '#9be08a' : '#ffffff', { size: 10 });
+    ART.uiText(g, uiTruncate(sentence(it.note), 190, 10), tx, r.y + 19, '#b9c6d0', { size: 10 });
+    if (ch) ART.uiText(g, uiTruncate(sentence(ch.label) + ' ' + ch.cur + '/' + ch.n, r.w - 114, 10), tx, r.y + 33, ch.done ? '#9be08a' : '#8fd0e0', { size: 10 });
     const rx = r.x + r.w - 10;
-    if (owned) {
-      ART.uiText(g, 'Sbloccata', rx, r.y + 11, '#9be08a', { align: 'right', size: 11, weight: 600 });
-      ART.uiText(g, 'nel tuo pool', rx, r.y + 25, '#9a8a70', { align: 'right', size: 9 });
-    } else if (ch && ch.done) {
-      ART.uiText(g, 'Sfida completata', rx, r.y + 11, '#9be08a', { align: 'right', size: 11, weight: 600 });
-      ART.uiText(g, 'Invio: sblocca gratis', rx, r.y + 25, '#8fd0e0', { align: 'right', size: 9 });
-    } else {
-      ART.uiText(g, it.cost + ' ' + T('crediti'), rx, r.y + 11, SAVE.credits >= it.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 11, weight: 600 });
-      ART.uiText(g, 'o completa la sfida', rx, r.y + 25, '#9a8a70', { align: 'right', size: 9 });
+    if (owned) ART.uiText(g, 'Sbloccata', rx, r.y + 6, '#9be08a', { align: 'right', size: 10 });
+    else if (free) ART.uiText(g, 'Gratis', rx, r.y + 6, '#9be08a', { align: 'right', size: 10 });
+    else {
+      // troppo caro: prezzo spento e sbarrato dal lucchetto
+      const price = it.cost + ' ' + T('crediti');
+      ART.uiText(g, price, rx, r.y + 6, poor ? '#94706c' : '#ffd24a', { align: 'right', size: 10 });
+      if (poor) drawUpIcon(g, 'lucchetto', rx - uiMeasure(price, 10) - 8, r.y + 10, 0.8);
     }
   }
-  ART.rect(g, 116, 238, 408, 1, '#3a2a1e');
-  ART.uiText(g, 'Nel tuo pool', 116, 244, '#ffd76a', { size: 10, weight: 600 });
-  const poolText = weaponPool().map(function (id) { return sentence(DATA.WEAPONS[id].name); }).join(' · ');
-  const plines = uiWrap(poolText, 408, 10);
+  ART.uiText(g, 'Nel tuo pool', 116, 241, '#ffd76a', { size: 10 });
+  const plines = uiWrap(weaponPool().map((id) => sentence(DATA.WEAPONS[id].name)).join(' · '), 408, 10);
   for (let i = 0; i < plines.length && i < 2; i++) {
-    let line = plines[i];
-    if (i === 1 && plines.length > 2) line = uiTruncate(plines.slice(1).join(' '), 408, 10);
-    ART.uiText(g, line, 116, 256 + i * 10, '#d2c0a0', { size: 10 });
+    ART.uiText(g, i === 1 && plines.length > 2 ? uiTruncate(plines.slice(1).join(' '), 408, 10) : plines[i], 116, 255 + i * 12, '#dfe7ec', { size: 10 });
   }
-  ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: sblocca · Esc: indietro', 320, 300, '#b8a888', { align: 'center', size: 10 });
+  capRow(g, [['INVIO', 'sblocca'], ['ESC', 'indietro']], 320, 300, '#dfe7ec');
 }
 function drawHubContracts(g, t) {
   g.fillStyle = 'rgba(12,6,4,0.78)'; g.fillRect(0, 0, W, H);
-  flatPanel(g, 88, 36, 464, 288, '#b58645');
-  uiHeading(g, 'Bacheca dei contratti', 320, 41, 19, { align: 'center', col: UI_STYLE.brassBright });
-  ART.uiText(g, 'Scegli un contratto: completa i 3 obiettivi in una sola corsa', 320, 65, '#c9b696', { align: 'center', size: 10 });
+  mLegno(g, 80, 26, 480, 308);
+  uiHeading(g, 'Bacheca dei contratti', 320, 37, 19, { align: 'center', col: UI_STYLE.brassBright });
+  ART.uiText(g, 'Scegli un contratto: completa i 3 obiettivi in una sola corsa', 320, 59, '#c9b696', { align: 'center', size: 10 });
   const rows = hubShopRows();
   for (let i = 0; i < rows.length; i++) {
     const off = hub.offers && hub.offers[i], r = rows[i], sel = hub.sel2 === i;
     if (!off) continue;
     const signed = SAVE.contract && SAVE.contract.id === off.id;
     const other = SAVE.contract && SAVE.contract.id !== off.id;
-    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : 'rgba(0,0,0,0.55)');
-    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#2c1d14' : '#1c1410');
-    ART.rect(g, r.x, r.y, 2, r.h, sel ? '#ffe08a' : '#5a4028');
-    ART.rect(g, r.x, r.y, r.w, 1, 'rgba(255,255,255,0.05)');
-    // foglio del contratto con sigillo
-    ART.rect(g, r.x + 10, r.y + 12, 30, 40, '#0d0706');
-    ART.rect(g, r.x + 11, r.y + 13, 28, 38, signed ? '#cfe3b8' : '#efe0c0');
-    ART.rect(g, r.x + 15, r.y + 19, 20, 2, '#8a6e4c'); ART.rect(g, r.x + 15, r.y + 24, 16, 1, '#8a6e4c');
-    ART.rect(g, r.x + 15, r.y + 28, 18, 1, '#8a6e4c'); ART.rect(g, r.x + 15, r.y + 32, 14, 1, '#8a6e4c');
-    ART.rect(g, r.x + 15, r.y + 37, 18, 1, '#8a6e4c');
-    ART.rect(g, r.x + 31, r.y + 9, 8, 8, '#0d0706'); ART.rect(g, r.x + 32, r.y + 10, 6, 6, '#a82a24');
-    ART.uiText(g, sentence(off.name), r.x + 50, r.y + 6, signed ? '#9be08a' : '#fff0c8', { size: 13, weight: 700 });
+    const x = r.x, y = r.y - (sel ? 2 : 0), cx = x + r.w / 2;
+    if (sel) ART.rect(g, x - 4, y - 4, r.w + 8, r.h + 8, OTTH);
+    mCarta(g, x, y, r.w, r.h, 11 + i * 9);
+    chiodo(g, cx, y + 6);
+    ART.uiText(g, 'WANTED', cx, y + 14, '#3a1a10', { align: 'center', size: 20 });
+    ART.rect(g, x + 14, y + 39, r.w - 28, 1, '#8a5a34'); ART.rect(g, x + 14, y + 41, r.w - 28, 1, '#8a5a34');
+    ART.uiText(g, uiTruncate(sentence(off.name), r.w - 16, 10), cx, y + 47, '#8e1f22', { align: 'center', size: 10 });
+    let gy = y + 66;
     for (let k = 0; k < off.goals.length; k++) {
-      ART.uiText(g, '· ' + sentence(off.goals[k].label), r.x + 50 + (k % 2) * 200, r.y + 28 + Math.floor(k / 2) * 12, '#c9b79a', { size: 10 });
+      ART.rect(g, x + 10, gy, 9, 9, '#6b4526'); ART.rect(g, x + 11, gy + 1, 7, 7, '#f6e6c4');
+      const lines = uiWrap(sentence(off.goals[k].label), r.w - 34, 10).slice(0, 3);
+      for (let j = 0; j < lines.length; j++) ART.uiText(g, lines[j], x + 24, gy + j * 11, '#45261a', { size: 10 });
+      gy += lines.length * 11 + 8;
     }
-    const rx = r.x + r.w - 10;
-    if (signed) ART.uiText(g, 'Firmato', rx, r.y + 9, '#9be08a', { align: 'right', size: 11, weight: 600 });
-    else if (other) ART.uiText(g, 'Hai già un contratto', rx, r.y + 9, '#9a8a70', { align: 'right', size: 10 });
-    else ART.uiText(g, '+ ' + off.reward + ' ' + T('crediti'), rx, r.y + 9, '#ffd24a', { align: 'right', size: 11, weight: 600 });
+    const by = y + r.h - 36;
+    ART.rect(g, x + 14, by, r.w - 28, 22, signed ? '#2f6a2e' : other ? '#8a7a62' : '#7a1c20');
+    ART.rect(g, x + 14, by, r.w - 28, 1, 'rgba(255,255,255,0.25)');
+    const label = signed ? T('Firmato') : other ? T('Occupato') : '+' + off.reward + ' ' + T('crediti');
+    ART.uiText(g, label, cx, by + 7, '#ffe9c0', { align: 'center', size: 10 });
   }
-  ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: firma · Esc: indietro', 320, 300, '#b8a888', { align: 'center', size: 10 });
+  capRow(g, [['INVIO', 'firma'], ['ESC', 'indietro']], 320, 309);
+}
+// l'eroe come si vede in gioco, ingrandito il doppio: lo sprite ha misura fissa, quindi passa da un foglio a parte
+let previewSheet = null;
+function drawHeroPreview(g, skinId, set, cx, feet, t) {
+  if (typeof document === 'undefined' || !document.createElement) return;
+  if (!previewSheet) { previewSheet = document.createElement('canvas'); previewSheet.width = previewSheet.height = 180; }
+  const x = previewSheet.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 180, 180);
+  x.setTransform(3, 0, 0, 3, 90, 132); x.imageSmoothingEnabled = false;
+  // il disegno sceglie sprite o codice dalla skin indossata: per l'anteprima vale quella selezionata
+  const worn = SAVE.skin;
+  SAVE.skin = skinId;
+  try { ART.drawGunslinger(x, { aim: Math.PI * 0.42, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: set.arm, bowler: false, flaps: false, hero: true, t: t }, set.pal); }
+  finally { SAVE.skin = worn; }
+  g.save(); g.imageSmoothingEnabled = false; g.drawImage(previewSheet, cx - 60, feet - 100, 120, 120); g.restore();
 }
 function drawHubTailor(g, t) {
   g.fillStyle = 'rgba(12,6,4,0.78)'; g.fillRect(0, 0, W, H);
-  flatPanel(g, 88, 36, 464, 288, '#b58645');
-  uiHeading(g, 'Sarto di Donna Rosa', 320, 41, 19, { align: 'center', col: UI_STYLE.brassBright });
-  ART.uiText(g, 'Cambia la pelle al Forestiero', 320, 65, '#c9b696', { align: 'center', size: 10 });
-  {
-    const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
-    const cx = 540 - cw - 7, cy = 52;
-    drawUpIcon(g, 'moneta', cx - 1, cy + 1, 0.8);
-    ART.uiText(g, credText, 540, 48.5, '#ffd76a', { align: 'right', size: 11, weight: 600 });
-  }
+  mStoffa(g, 88, 28, 464, 304);
+  ART.uiText(g, 'Sarto di Donna Rosa', 102, 42, '#ffe9c0', { size: 12, weight: 700, shadow: '#2a0c13' });
+  drawCredits(g, 538, 42, '#ffd76a');
+  // anteprima: il Forestiero con la skin selezionata
+  const look = DATA.SKINS[hub.sel2] || DATA.SKINS[0], set = heroSet(look.id);
+  ART.rect(g, 101, 75, 102, 204, INK); ART.rect(g, 102, 76, 100, 202, '#2a1016');
+  ART.ell(g, 152, 244, 32, 8, '#4b1a25');
+  drawHeroPreview(g, look.id, set, 152, 244, t);
   const rows = hubShopRows();
   for (let i = 0; i < rows.length; i++) {
     const sk = DATA.SKINS[i], r = rows[i], sel = hub.sel2 === i;
     const owned = SAVE.skins.indexOf(sk.id) >= 0, equipped = SAVE.skin === sk.id;
-    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : 'rgba(0,0,0,0.55)');
-    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#2c1d14' : '#1c1410');
-    ART.rect(g, r.x, r.y, 2, r.h, sel ? '#ffe08a' : '#5a4028');
-    ART.rect(g, r.x, r.y, r.w, 1, 'rgba(255,255,255,0.05)');
+    ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? OTTH : '#2a0c13');
+    ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#7d2f3c' : '#3f131d');
     const pal = hubPal(sk.over);
-    ART.rect(g, r.x + 7, r.y + 9, 11, 11, '#0d0706'); ART.rect(g, r.x + 8, r.y + 10, 9, 9, pal.base);
-    ART.rect(g, r.x + 18, r.y + 9, 11, 11, '#0d0706'); ART.rect(g, r.x + 19, r.y + 10, 9, 9, pal.cloth);
-    ART.rect(g, r.x + 29, r.y + 9, 11, 11, '#0d0706'); ART.rect(g, r.x + 30, r.y + 10, 9, 9, pal.hat);
-    ART.uiText(g, sentence(sk.name), r.x + 48, r.y + 4, equipped ? '#9be08a' : '#fff0c8', { size: 11, weight: 700 });
-    ART.uiText(g, sentence(sk.desc), r.x + 48, r.y + 16, '#ad9a7e', { size: 10 });
-    const rx = r.x + r.w - 10;
-    if (equipped) ART.uiText(g, 'In dosso', rx, r.y + 11, '#9be08a', { align: 'right', size: 10, weight: 600 });
-    else if (owned) ART.uiText(g, 'Tua · Invio per indossarla', rx, r.y + 11, '#8fd0e0', { align: 'right', size: 10, weight: 600 });
-    else ART.uiText(g, sk.cost + ' ' + T('crediti'), rx, r.y + 11, SAVE.credits >= sk.cost ? '#ffd24a' : '#e07058', { align: 'right', size: 10, weight: 600 });
+    // campioni di stoffa, col bordino chiaro per staccare anche quelli scuri
+    [pal.base, pal.cloth, pal.hat].forEach((c, k) => {
+      const sx = r.x + 6 + k * 19, sy = r.y + 6;
+      ART.rect(g, sx - 1, sy - 1, 18, 20, INK); ART.rect(g, sx, sy, 16, 18, '#f2dcae'); ART.rect(g, sx + 1, sy + 1, 14, 16, c);
+      for (let q = 1; q < 15; q += 4) ART.rect(g, sx + q, sy + 1, 2, 16, 'rgba(255,255,255,0.14)');
+    });
+    const tx = r.x + 66, rx = r.x + r.w - 8;
+    const price = equipped ? T('In dosso') : owned ? T('Tua') : sk.cost + ' ' + T('crediti');
+    const poor = !owned && SAVE.credits < sk.cost;
+    ART.uiText(g, price, rx, r.y + 5, equipped ? '#a8e08a' : owned ? '#8fd0e0' : poor ? '#b08088' : '#ffd24a', { align: 'right', size: 10 });
+    ART.uiText(g, sentence(sk.name), tx, r.y + 5, equipped ? '#a8e08a' : CREMA, { size: 10 });
+    ART.uiText(g, uiTruncate(sentence(sk.desc), rx - tx, 10), tx, r.y + 17, '#d8b4ae', { size: 10 });
   }
-  ART.uiText(g, 'A/D o su/giù: scegli · Invio/clic: compra o indossa · Esc: indietro', 320, 296, '#b8a888', { align: 'center', size: 10 });
+  capRow(g, [['INVIO', 'compra o indossa'], ['ESC', 'indietro']], 320, 306);
 }
 function drawHubDialog(g, t) {
   g.fillStyle = 'rgba(12,6,4,0.30)'; g.fillRect(0, 0, W, H);
@@ -1247,7 +1309,7 @@ function drawHelp(g, t) {
   if (!menu.bg) menu.bg = ART.buildMenuBackground();
   g.drawImage(menu.bg, 0, 0, W, H);
   g.fillStyle = 'rgba(10,6,8,0.78)'; g.fillRect(0, 0, W, H);
-  flatPanel(g, 18, 24, 604, 312, '#b58645');
+  mLegno(g, 18, 24, 604, 312);
   uiHeading(g, 'Comandi e regole', 320, 31, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
   ART.rect(g, 36, 62, 568, 1, '#4d3a28');
   ART.rect(g, 320, 76, 1, 216, '#3a2a1e');
@@ -1291,7 +1353,7 @@ function drawHelp(g, t) {
     ART.uiText(g, rules[i][1], 346, y + 11, '#b9a78b', { size: 9 });
   }
   ART.rect(g, 36, 298, 568, 1, '#3a2a1e');
-  ART.uiText(g, G.state === 'pausedHelp' ? 'Invio, Esc o clic: torna alla pausa' : 'Invio, Esc o clic: torna al menu', 320, 308, '#d7c5a5', { align: 'center', size: 11 });
+  capRow(g, [['ESC', G.state === 'pausedHelp' ? 'torna alla pausa' : 'torna al menu']], 320, 308);
 }
 
 // ---------------- bottino a scelta: tre carte ----------------
@@ -1330,8 +1392,8 @@ function lootBtnRects(L) {
   const canReroll = !!(L && L.rerollsLeft > 0);
   const out = [];
   const w1 = 128, w2 = 132, gap = 12, total = w1 + w2 + gap, x0 = Math.round((W - total) / 2);
-  out.push({ x: x0, y: 293, w: w1, h: 19, id: 'reroll', label: T('R: cambia carte') + (canReroll ? ' (' + L.rerollsLeft + ')' : '') });
-  out.push({ x: x0 + w1 + gap, y: 293, w: w2, h: 19, id: 'skip', label: T('S: salta il bottino') });
+  out.push({ x: x0, y: 302, w: w1, h: 19, id: 'reroll', key: 'R', label: T('cambia carte') + (canReroll ? ' (' + L.rerollsLeft + ')' : '') });
+  out.push({ x: x0 + w1 + gap, y: 302, w: w2, h: 19, id: 'skip', key: 'S', label: T('salta il bottino') });
   return out;
 }
 function lootClick() {
@@ -1398,12 +1460,8 @@ function drawLoot(g, t) {
     g.save(); g.globalAlpha = sel ? 0.34 : 0.2;
     ART.ell(g, ix, iy, 29, 29, c.col || '#ffd24a');
     g.restore();
-    if (c.type === 'weapon' && typeof SCENERY !== 'undefined' && SCENERY.has('arma_' + c.id)) {
-      SCENERY.centred(g, 'arma_' + c.id, ix, iy, 58);
-    } else if (c.type === 'weapon') {
-      g.save(); g.translate(ix - 28, iy - 10); g.scale(4.5, 4.5);
-      ART.icons.weapon(g, c.id, 0, 0, true);
-      g.restore();
+    if (c.type === 'weapon') {
+      gunArt(g, c.id, ix, iy, 58, true);
     } else if (!drawUpIcon(g, c.icon || c.id, ix, iy, 4.2)) {
       ART.diamond(g, ix, iy, 11, '#0d0706');
       ART.diamond(g, ix, iy, 9, c.col || '#ffd24a');
@@ -1468,7 +1526,7 @@ function drawLoot(g, t) {
     }
     if (!sel) { g.save(); g.globalAlpha = 0.13; ART.rect(g, x, y, w, h, '#140b08'); g.restore(); }
   }
-  ART.uiText(g, '1 / 2 / 3 o clic: scegli · A/D: seleziona · Invio: conferma', 320, 281, '#ffe9c0', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
+  capRow(g, L.cards.length > 1 ? [['1-' + L.cards.length, 'scegli'], ['A D', 'seleziona'], ['INVIO', 'conferma']] : [['INVIO', 'conferma']], 320, 283);
   const btns = lootBtnRects(L);
   for (let i = 0; i < btns.length; i++) {
     const r = btns[i], hot = mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h;
@@ -1476,7 +1534,11 @@ function drawLoot(g, t) {
     ART.rect(g, r.x, r.y, r.w, r.h, hot && !off ? '#3d3021' : '#211914');
     ART.rect(g, r.x, r.y, r.w, 1, hot && !off ? '#e2b85f' : '#56412c');
     ART.rect(g, r.x, r.y + r.h - 1, r.w, 1, '#30231a');
-    ART.uiText(g, r.label, r.x + r.w / 2, r.y + 5, off ? '#9c8a70' : (hot ? '#fff0cd' : '#d3c0a0'), { align: 'center', size: 9, weight: 600 });
+    const bx = Math.round(r.x + (r.w - uiMeasure(r.label, 10) - 20) / 2);
+    g.save(); if (off) g.globalAlpha = 0.45;
+    keyCap(g, r.key, bx, r.y + 2);
+    ART.uiText(g, r.label, bx + 20, r.y + 5, hot && !off ? '#fff0cd' : '#d3c0a0', { size: 10 });
+    g.restore();
   }
 }
 const PAUSE_ROWS = [
@@ -1558,33 +1620,32 @@ function pauseClick() {
 function drawPause(g) {
   g.fillStyle = 'rgba(8,5,8,0.72)'; g.fillRect(0, 0, W, H);
   const x = 56, y = 18, w = 528, h = 324;
-  flatPanel(g, x, y, w, h, '#b58645');
+  mLegno(g, x, y, w, h);
   ART.rect(g, 292, y + 18, 1, h - 36, '#3a2a1e');
   const cx = 172;
   uiHeading(g, T('Pausa'), cx, 29, 22, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
   for (let i = 0; i < PAUSE_ROWS.length; i++) {
     const row = PAUSE_ROWS[i], selected = pauseMenu.sel === i || pauseMenu.hover === row.id;
-    if (!woodButton(g, 72, row.y, 200, 25, selected)) {
-    ART.rect(g, 72, row.y, 200, 25, selected ? '#3d3021' : '#211914');
-    ART.rect(g, 72, row.y, selected ? 3 : 1, 25, selected ? '#e2b85f' : '#56412c');
-    ART.rect(g, 72, row.y + 24, 200, 1, '#30231a');
-    }
-    const label = T(row.label);
-    if (selected) ART.star(g, 63, row.y + 12, 5, UI_STYLE.brassBright);
-    ART.uiText(g, label, 86, row.y + 6, selected ? '#fff0cd' : '#d3c0a0', { size: 12, weight: selected ? 700 : 500 });
-    if (row.id === 'shake') ART.uiText(g, shakeLabel(), 258, row.y + 6, selected ? '#ffe0a0' : '#bca887', { size: 10, weight: 600, align: 'right' });
-    else if (row.id === 'keys') ART.uiText(g, '›', 254, row.y + 2, selected ? '#e2b85f' : '#7d6d58', { size: 17, weight: 600, align: 'right' });
+    // voce scelta: barra d'ottone piena
+    ART.rect(g, 71, row.y - 1, 202, 27, selected ? INK : 'rgba(0,0,0,0)');
+    ART.rect(g, 72, row.y, 200, 25, selected ? OTT : '#38220f');
+    ART.rect(g, 72, row.y, 200, 1, selected ? OTTH : '#553619');
+    if (selected) ART.rect(g, 72, row.y + 23, 200, 2, OTTD);
+    const col = selected ? '#2a140c' : '#ecd5a6';
+    ART.uiText(g, T(row.label), 84, row.y + 8, col, { size: 10 });
+    if (row.id === 'shake') ART.uiText(g, shakeLabel(), 262, row.y + 8, col, { size: 10, align: 'right' });
+    else if (row.id === 'keys') ART.uiText(g, '›', 262, row.y + 8, col, { size: 10, align: 'right' });
   }
   const volSelected = pauseMenu.sel === 4 || pauseMenu.hover === 'voldown' || pauseMenu.hover === 'volume' || pauseMenu.hover === 'volup';
   const edge = volSelected ? '#e2b85f' : '#56412c';
-  if (!woodButton(g, 72, 204, 200, 28, volSelected)) ART.rect(g, 72, 204, 200, 28, '#211914');
-  if (volSelected) ART.star(g, 63, 218, 5, UI_STYLE.brassBright);
+  ART.rect(g, 71, 203, 202, 30, volSelected ? OTT : INK);
+  ART.rect(g, 72, 204, 200, 28, '#38220f');
   ART.uiText(g, '−', 86, 208, pauseMenu.hover === 'voldown' ? '#fff0cd' : '#ead8b8', { align: 'center', size: 16, weight: 600 });
   ART.uiText(g, G.muted ? 'Audio disattivato' : T('Audio') + '  ' + Math.round(G.volVal * 100) + '%', cx, 207, '#e7d4b1', { align: 'center', size: 11, weight: 600 });
   ART.rect(g, 110, 223, 124, 3, '#493522');
   if (!G.muted) ART.rect(g, 110, 223, Math.round(124 * G.volVal), 3, '#d2a74e');
   ART.uiText(g, '+', 258, 208, pauseMenu.hover === 'volup' ? '#fff0cd' : '#ead8b8', { align: 'center', size: 15, weight: 600 });
-  ART.uiText(g, 'Esc / P: riprendi', cx, 300, '#c6b28f', { align: 'center', size: 10 });
+  capRow(g, [['ESC', 'riprendi']], cx, 297);
 
   uiHeading(g, T('La tua corsa'), 316, 32, 16, { col: UI_STYLE.brassBright, shadow: null });
   ART.rect(g, 316, 56, 252, 1, '#3a2a1e');
@@ -1709,7 +1770,7 @@ function keysClick() {
 }
 function drawPausedKeys(g) {
   g.fillStyle = 'rgba(8,5,8,0.86)'; g.fillRect(0, 0, W, H);
-  flatPanel(g, 18, 24, 604, 312, '#b58645');
+  mLegno(g, 18, 24, 604, 312);
   uiHeading(g, T('Tasti e comandi'), 320, 31, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
   ART.rect(g, 36, 60, 568, 1, '#4d3a28');
   const rects = keysRects();
@@ -1726,5 +1787,5 @@ function drawPausedKeys(g) {
     ART.uiText(g, keyTxt, r.x + 383, r.y + 7, waiting ? '#ffe9c0' : (sel ? '#ffd76a' : '#c9b18a'), { size: 10, weight: 700, align: 'center' });
   }
   ART.rect(g, 36, 294, 568, 1, '#3a2a1e');
-  ART.uiText(g, T('Invio: cambia') + '   ·   ' + T('Backspace: tasti predefiniti') + '   ·   ' + T('Esc: annulla'), 320, 305, '#d7c5a5', { align: 'center', size: 10 });
+  capRow(g, keyBind.waiting ? [['CANC', 'predefiniti'], ['ESC', 'annulla']] : [['INVIO', 'cambia'], ['R', 'predefiniti'], ['ESC', 'indietro']], 320, 302);
 }

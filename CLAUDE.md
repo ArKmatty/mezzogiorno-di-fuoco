@@ -11,6 +11,8 @@ node scripts/build.js          # rigenera dist/, che è la cartella pubblicata
 node scripts/build.js --check
 ```
 
+A lavoro finito, con test e build a posto: commit e push su `main` subito, senza chiedere conferma, poi dirlo.
+
 - File JS nuovo o rimosso: aggiorna `index.html` e gli elenchi di file in `tests/game-tests.js` e `scripts/playtest.js`.
 - Testi a schermo: si scrivono in italiano nel codice; aggiungi la traduzione in `js/i18n.js`. La lingua predefinita è l'inglese.
 - PNG nuovo in `assets/sprites/`: registralo in `scripts/sprites.js` (e in `js/scenery.js` se è un arredo o una texture), poi `node scripts/sprites.js`. Non modificare `js/sprite-manifest.js` a mano.

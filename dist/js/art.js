@@ -223,8 +223,7 @@ const ART = (function () {
     return Math.ceil(ruler.measureText(str).width) + (bold ? 1 : 0);
   }
 
-  function uiGlyphPass(g, str, ox, oy, scale, col, bold) {
-    const px = facePx(scale);
+  function uiGlyphPass(g, str, ox, oy, px, col, bold) {
     g.font = FACE(px);
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
@@ -240,7 +239,10 @@ const ART = (function () {
     str = String(str);
     const scale = opt.scale || ((opt.size || 12) >= 12 ? 2 : 1);
     const bold = (opt.weight || 0) >= 650 && scale >= 2;
-    const width = uiTextWidth(str, scale, bold);
+    // opt.px: corpo esplicito (15 = testo dei pannelli), sulla griglia del font
+    const px = opt.px || facePx(scale);
+    let width = uiTextWidth(str, scale, bold);
+    if (opt.px && ruler && ruler.measureText) { ruler.font = FACE(px); width = Math.ceil(ruler.measureText(str).width); }
     let ox = Math.round(x);
     if (opt.align === 'center') ox = Math.round(x - width / 2);
     else if (opt.align === 'right') ox = Math.round(x - width);
@@ -249,12 +251,12 @@ const ART = (function () {
     if (opt.outline) {
       for (let i = 0; i < DIR4.length; i++) {
         const d = DIR4[i];
-        uiGlyphPass(g, str, ox + d[0], oy + d[1], scale, opt.outline, false);
+        uiGlyphPass(g, str, ox + d[0], oy + d[1], px, opt.outline, false);
       }
     }
-    if (opt.shadow) uiGlyphPass(g, str, ox + scale, oy + scale, scale, opt.shadow, false);
+    if (opt.shadow) uiGlyphPass(g, str, ox + scale, oy + scale, px, opt.shadow, false);
     // A 1x bold pass would close the gap between letters, so keep 1x text clean.
-    uiGlyphPass(g, str, ox, oy, scale, col, bold);
+    uiGlyphPass(g, str, ox, oy, px, col, bold);
     g.restore();
     return width;
   }

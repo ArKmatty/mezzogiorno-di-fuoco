@@ -231,8 +231,9 @@ function skinDef(id) {
   return DATA.SKINS[0];
 }
 const heroSetCache = {};
-function heroSet() {
-  const sk = skinDef(SAVE.skin);
+// id: skin da mostrare (anteprima del sarto); senza, quella indossata
+function heroSet(id) {
+  const sk = skinDef(id || SAVE.skin);
   if (!heroSetCache[sk.id]) {
     const pal = {};
     for (const k in ART.HERO_PAL) pal[k] = ART.HERO_PAL[k];
