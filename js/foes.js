@@ -179,6 +179,7 @@
   const dog = ART.drawDog;
   ART.drawDog = function (g, s, P) {
     const id = P.kind;
+    if (id === 'lupo' && s.foe && !s.corpse && ART.framesReady(id)) return ART.drawWolf(g, s, tintOf(P));
     if (!SPEC[id] || !views[id]) return dog(g, s, P);
     const pose = s.state === 'windup' ? 1 : s.state === 'pounce' ? 2 : 0;
     const a = views[id].anims || {}, left = Math.cos(s.aim) < 0, tc = tintOf(P);
@@ -197,6 +198,7 @@
 
   const rider = ART.drawRider;
   ART.drawRider = function (g, s, P, HP) {
+    if (s.foe && ART.framesReady('cavaliere')) return ART.drawHorseman(g, s, tintOf(P));
     if (!views.cavaliere) return rider(g, s, P, HP);
     const dir = Math.cos(s.aim) < 0 ? -1 : 1, tc = tintOf(P), px = SPEC.cavaliere.px;
     const k = scaleOf(g), lift = bobOf(g, s, px * 2), im = views.cavaliere[0];

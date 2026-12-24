@@ -162,7 +162,7 @@ function killEnemy(e, ang) {
   const pal = enemyHatPal(e);
   if (e.ai !== 'cane' && e.type !== 'caricatore' && !ART.FRAMED[e.type]) addHat(e.x, e.y - 9, pal, ang || 0, 130);
   if (e.type === 'caricatore' && !SCENERY.get('caricatore_a_morte')) addHat(e.x, e.y - 14, pal, ang || 0, 150);
-  if (e.type === 'cavaliere') addHat(e.x, e.y - 16, pal, ang || 0, 150);
+  if (e.type === 'cavaliere' && !SCENERY.get('cavaliere_a_morte')) addHat(e.x, e.y - 16, pal, ang || 0, 150);
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 130; spawnSpark(e.x, e.y - 4, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 3 === 0 ? '#b3272c' : (i % 3 === 1 ? '#e0c08a' : '#6b4a2e'), 0.5, i % 2 ? 2 : 3); }
   // scoppio bianco: due anelli e una raffica di scintille verso l'alto
   spawnRing(e.x, e.y - 4, 4, 76, 0.16, '255,240,200', 0.7);

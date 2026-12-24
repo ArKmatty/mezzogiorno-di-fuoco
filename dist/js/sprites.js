@@ -114,11 +114,13 @@
     return sheet ? { sheet: sheet, id: kind + face, i: i, dy: dy } : null;
   }
   // nemici a fotogrammi: nome dei fogli, discesa del busto per fotogramma e spostamento della spalla di profilo
-  ART.FRAMED = { pistolero: 'bandito', bandolero: 'bandolero', tiratore: 'tiratore', melee: 'melee', cecchino: 'cecchino', dinamitardo: 'dinamitardo', piromane: 'piromane', scudiero: 'scudiero', caricatore: 'caricatore' };
+  ART.FRAMED = { pistolero: 'bandito', bandolero: 'bandolero', tiratore: 'tiratore', melee: 'melee', cecchino: 'cecchino', dinamitardo: 'dinamitardo', piromane: 'piromane', scudiero: 'scudiero', caricatore: 'caricatore', lupo: 'lupo', cavaliere: 'cavaliere' };
   const GUNNERS = { bandolero: 1, tiratore: 1, cecchino: 1 }; // braccio e arma a parte, ruotati verso la mira
   const THROWERS = { dinamitardo: 1, piromane: 1 }; // braccio e oggetto gia' nei fotogrammi
   // scudiero: ogni mossa ha la copia senza scudo (_n)
   const SHIELD_MOVES = ['carica', 'spinta', 'fiato', 'stordito', 'fermo_n', 'passo_n', 'colpito_n', 'carica_n', 'spinta_n', 'fiato_n'];
+  // animali: solo profilo
+  const SIDE_MOVES = { lupo: ['fermo', 'corsa', 'colpito', 'carica', 'balzo', 'atterra'], cavaliere: ['fermo', 'passo', 'corsa', 'sciolto', 'colpito', 'impenna', 'frenata', 'sbattuto'] };
   const BRUTE_MOVES = ['rincorsa', 'corsa', 'frenata', 'stordito'];
   const MOVES = {
     bandito: { passo: [2, 3, 1, 0, 2, 3, 1, 0], mira: [1, 3, 3, 3], sparo: [2, 2, 3], colpito: [2, 3] },
@@ -136,6 +138,7 @@
     const who = ART.FRAMED[kind];
     if (!who || typeof SCENERY === 'undefined') return false;
     if (framesOk[who]) return true;
+    if (SIDE_MOVES[who]) return (framesOk[who] = !!SCENERY.get(who + '_a_morte') && SIDE_MOVES[who].every((m) => SCENERY.get(who + '_a_' + m + '_lato')));
     const moves = ['fermo', 'passo', 'colpito'].concat(who === 'melee' ? ['carica', 'fendente', 'fiato'] : THROWERS[who] ? ['carica', 'tiro'] : who === 'scudiero' ? SHIELD_MOVES : who === 'caricatore' ? BRUTE_MOVES : ['mira', 'sparo']);
     return (framesOk[who] = !!SCENERY.get(who + '_a_morte') && (who !== 'scudiero' || !!SCENERY.get('scudiero_a_morte_n')) && moves.every((m) => ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get(who + '_a_' + m + '_' + v))));
   };
@@ -209,12 +212,12 @@
     g.restore();
   }
   // foglio intero gia' disegnato: fw x fh per fotogramma, piedi alla riga base
-  function blitFrame(g, id, color, i, fw, fh, base, face, ax) {
-    const sheet = heroSheet({ sheet: SCENERY.get(id + '_' + face), id: id + face }, color), q = PX / (g.getTransform().a || 1);
+  function blitFrame(g, id, color, i, fw, fh, base, face, ax, px, feet) {
+    const sheet = heroSheet({ sheet: SCENERY.get(id + '_' + face), id: id + face }, color), q = (px || PX) / (g.getTransform().a || 1);
     g.save();
     if (face === 'davanti' ? ax > 0 : ax < 0) g.scale(-1, 1);
     g.imageSmoothingEnabled = false;
-    g.drawImage(sheet, i * fw, 0, fw, fh, -fw / 2 * q, FEET - base * q, fw * q, fh * q);
+    g.drawImage(sheet, i * fw, 0, fw, fh, -fw / 2 * q, (feet || FEET) - base * q, fw * q, fh * q);
     g.restore();
   }
   // scudo spaccato: resta a mani nude finche' non ricresce un punto
@@ -248,6 +251,32 @@
     else if (hurt < 0.2) { kind = 'colpito'; i = hurt < 0.09 ? 0 : 1; }
     else if (s.moving) { kind = 'passo'; i = walkFrame(s); }
     blitFrame(g, 'caricatore_a_' + kind, color, i, 128, 104, 92, face, ax);
+  };
+  // lupo: galoppo, ringhio acquattato, balzo e atterraggio (120x76, piedi alla riga 66)
+  ART.drawWolf = function (g, s, color) {
+    const e = s.foe, def = CFG.enemy.lupo, t = s.t || 0, hurt = hurtFor(e);
+    const done = (total) => Math.max(0, Math.min(1, 1 - (e.stateT || 0) / total));
+    let kind = 'fermo', i = Math.floor(t * 5) % 8;
+    if (e.state === 'windup') { const q = done(def.windup); kind = 'carica'; i = q < 0.25 ? 0 : q < 0.5 ? 1 : 2 + Math.floor(t * 16) % 2; }
+    else if (e.state === 'pounce') { const q = done(def.pounceTime); kind = 'balzo'; i = q < 0.25 ? 0 : q < 0.8 ? 1 : 2; }
+    else if (e.state === 'recover') { kind = 'atterra'; i = Math.min(3, Math.floor(done(def.recover) * 4)); }
+    else if (hurt < 0.18) { kind = 'colpito'; i = hurt < 0.09 ? 0 : 1; }
+    else if (s.moving) { kind = 'corsa'; i = walkFrame(s); }
+    blitFrame(g, 'lupo_a_' + kind, color, i, 120, 76, 66, 'lato', Math.cos(s.aim), 1.5);
+  };
+  // cavaliere: trotto, impennata, galoppo, frenata o botta contro il muro (184x176, zoccoli alla riga 162)
+  ART.drawHorseman = function (g, s, color) {
+    const e = s.foe, def = CFG.enemy.cavaliere, t = s.t || 0, hurt = hurtFor(e);
+    const done = (total) => Math.max(0, Math.min(1, 1 - (e.stateT || 0) / total));
+    let kind = 'fermo', i = Math.floor(t * 5) % 8;
+    if (e.state === 'windup') { kind = 'impenna'; i = [0, 1, 2, 3, 4, 3, 4, 5, 6][Math.min(8, Math.floor(done(def.windup) * 9))]; }
+    else if (e.state === 'charge') { kind = 'corsa'; i = Math.floor(done(def.chargeTime) * def.chargeTime * 20) % 8; }
+    else if (e.state === 'recover') {
+      if (e.crashed) { const q = done(def.recover + 0.35); kind = 'sbattuto'; i = q < 0.14 ? 0 : 1 + Math.floor(t * 7) % 4; }
+      else { kind = 'frenata'; i = Math.min(2, Math.floor(done(def.recover) * 3)); }
+    } else if (hurt < 0.2) { kind = 'colpito'; i = hurt < 0.09 ? 0 : 1; }
+    else if (s.moving) { kind = 'passo'; i = walkFrame(s); }
+    blitFrame(g, 'cavaliere_a_' + kind, color, i, 184, 176, 162, 'lato', Math.cos(s.aim), 1.5, 10);
   };
   const heroTints = {};
   function heroSheet(pose, color) {

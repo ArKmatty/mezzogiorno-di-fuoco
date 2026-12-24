@@ -39,6 +39,14 @@ function windupGlow(e) {
   }
   return 0;
 }
+// cadute a fotogrammi: riquadro, punto dei piedi, unita' per pixel, altezza dei piedi e ombra
+const FALLS = {
+  uomo: { w: 164, h: 92, x: 69, y: 82, u: 2 / 3, feet: 8 * FOE_S, shift: -12, rx: 11, ry: 5 },
+  caricatore: { w: 200, h: 116, x: 84, y: 104, u: 2 / 3, feet: 8 * 1.4, shift: 20, rx: 14, ry: 6 },
+  lupo: { w: 120, h: 76, x: 60, y: 66, u: 0.5, feet: 8 * 1.3, shift: 2, rx: 14, ry: 5 },
+  cavaliere: { w: 244, h: 176, x: 152, y: 162, u: 0.5, feet: 10 * FOE_S, shift: -22, rx: 14, ry: 5 }
+};
+const FACE_DOWN = { melee: 1, pistolero: 1, piromane: 1 };
 function drawScaled(g, s, fn) {
   const k = s * ART.RS; // pixel del canvas per unita d'arte
   const size = Math.ceil(SPR.S * k / 2) * 2; // lato pari: il centro cade su un pixel intero
@@ -894,15 +902,24 @@ function drawEntity(g, e, t) {
     // cadute a fotogrammi (piedi a 69, 82 in un riquadro 164x92); bandito, spadaccino e piromane finiscono di faccia, gli altri di schiena
     const fall = ART.FRAMED[e.type] && SCENERY.get(ART.FRAMED[e.type] + (e.type === 'scudiero' && ART.shieldBroken(e) ? '_a_morte_n' : '_a_morte'));
     if (fall) {
-      const big = e.type === 'caricatore'; // riquadro 200x116, piedi a 84, 104
-      const u = 2 / 3, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
-      g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
+      const f = FALLS[e.type] || FALLS.uomo, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
+      const lie = clamp((dt0 - 0.2) / 0.2, 0, 1);
+      g.save(); g.imageSmoothingEnabled = false;
+      // il cavallo senza uomo scappa nella direzione in cui guardava: solo scena
+      const horse = e.type === 'cavaliere' && SCENERY.get('cavaliere_a_sciolto_lato');
+      if (horse && dt0 < 1) {
+        const run = 40 * dt0 + 250 * dt0 * dt0, hu = 0.5;
+        g.save(); g.globalAlpha = clamp((1 - dt0) / 0.4, 0, 1);
+        g.translate(x + sd * run, y); g.scale(sd, 1);
+        ART.ell(g, 1, 7, 22, 6, 'rgba(0,0,0,0.35)');
+        g.drawImage(horse, Math.floor(dt0 * 20) % 8 * 184, 0, 184, 176, -92 * hu, f.feet - 162 * hu, 184 * hu, 176 * hu);
+        g.restore();
+      }
+      g.globalAlpha = clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
       g.translate(x + Math.cos(e.killAng || 0) * 18 * q, y + Math.sin(e.killAng || 0) * 10 * q);
       g.scale(sd, 1);
-      const lie = clamp((dt0 - 0.2) / 0.2, 0, 1);
-      ART.ell(g, 1 + (big ? 20 : e.type === 'melee' || e.type === 'pistolero' || e.type === 'piromane' ? 14 : -12) * lie, 7, (big ? 14 : 11) + 9 * lie, big ? 6 : 5, 'rgba(0,0,0,0.35)');
-      const fw = big ? 200 : 164, fh = big ? 116 : 92;
-      g.drawImage(fall, i * fw, 0, fw, fh, -(big ? 84 : 69) * u, big ? 8 * 1.4 - 104 * u : 8 * FOE_S - 82 * u, fw * u, fh * u);
+      ART.ell(g, 1 + (FACE_DOWN[e.type] ? 14 : f.shift) * lie, 7, f.rx + 9 * lie, f.ry, 'rgba(0,0,0,0.35)');
+      g.drawImage(fall, i * f.w, 0, f.w, f.h, -f.x * f.u, f.feet - f.y * f.u, f.w * f.u, f.h * f.u);
       g.restore();
       return;
     }
@@ -966,15 +983,15 @@ function drawEntity(g, e, t) {
   const warmA = windupGlow(e) * 0.42 * (0.72 + 0.28 * Math.sin(t * 24 + (e.variant || 0)));
   if (e.ai === 'cane') {
     const dp = e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL;
-    drawScaled(g, 1.3, function (o) { ART.drawDog(o, { hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce', state: e.state }, dp); });
+    drawScaled(g, 1.3, function (o) { ART.drawDog(o, { foe: e, moveAng: e.moveAng, hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce', state: e.state }, dp); });
     if (warmA > 0.03) {
       g.save(); g.globalAlpha = warmA;
-      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: true, state: e.state }, warmPal(dp)); });
+      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { foe: e, moveAng: e.moveAng, hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: true, state: e.state }, warmPal(dp)); });
       g.restore();
     }
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
-      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: false }, flashPal(dp)); });
+      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { foe: e, moveAng: e.moveAng, hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: false }, flashPal(dp)); });
       g.restore();
     }
   } else if (e.type === 'caricatore') {
@@ -1044,14 +1061,14 @@ function drawEntity(g, e, t) {
     const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: (e.type === 'scudiero' && !shieldUp(e)) ? null : set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant, anim: true, foe: e };
     if (e.type === 'cavaliere') {
       const hpal = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
-      drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
+      drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { foe: e, moveAng: e.moveAng, anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
       if (warmA > 0.03) {
         g.save(); g.globalAlpha = warmA;
-        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: true, charge: false }, warmPal(set.pal), warmPal(hpal)); });
+        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { foe: e, moveAng: e.moveAng, anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: true, charge: false }, warmPal(set.pal), warmPal(hpal)); });
         g.restore();
       }
       if (e.state === 'recover') {
-        for (let k = 0; k < 3; k++) { const a = t * 7 + k * TAU / 3; ART.rect(g, Math.cos(a) * 12, -24 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
+        for (let k = 0; k < 3; k++) { const a = t * 7 + k * TAU / 3; ART.rect(g, Math.cos(a) * 12, (ART.framesReady('cavaliere') ? -47 : -24) + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
       }
     } else {
       drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, s, set.pal); });
@@ -1065,7 +1082,7 @@ function drawEntity(g, e, t) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
       if (e.type === 'cavaliere') {
         const hp = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
-        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: false, charge: false }, flashPal(set.pal), flashPal(hp)); });
+        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { foe: e, moveAng: e.moveAng, anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: false, charge: false }, flashPal(set.pal), flashPal(hp)); });
       }
       else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: s.t, anim: s.anim, foe: e }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
       g.restore();

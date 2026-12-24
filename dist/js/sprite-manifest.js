@@ -1543,6 +1543,105 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "cavaliere_a_colpito_lato": {
+  "file": "assets/sprites/cavaliere_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    368,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_corsa_lato": {
+  "file": "assets/sprites/cavaliere_a_corsa_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1472,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_fermo_lato": {
+  "file": "assets/sprites/cavaliere_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1472,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_frenata_lato": {
+  "file": "assets/sprites/cavaliere_a_frenata_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    552,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_impenna_lato": {
+  "file": "assets/sprites/cavaliere_a_impenna_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1288,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_morte": {
+  "file": "assets/sprites/cavaliere_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    2440,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_passo_lato": {
+  "file": "assets/sprites/cavaliere_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1472,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_sbattuto_lato": {
+  "file": "assets/sprites/cavaliere_a_sbattuto_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    920,
+    176
+   ]
+  ]
+ },
+ "cavaliere_a_sciolto_lato": {
+  "file": "assets/sprites/cavaliere_a_sciolto_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1472,
+    176
+   ]
+  ]
+ },
  "cavaliere_walk": {
   "file": "assets/sprites/cavaliere_walk.png",
   "rects": [
@@ -3557,6 +3656,83 @@ var SPRITE_MANIFEST = {
     6,
     78,
     50
+   ]
+  ]
+ },
+ "lupo_a_atterra_lato": {
+  "file": "assets/sprites/lupo_a_atterra_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    480,
+    76
+   ]
+  ]
+ },
+ "lupo_a_balzo_lato": {
+  "file": "assets/sprites/lupo_a_balzo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    360,
+    76
+   ]
+  ]
+ },
+ "lupo_a_carica_lato": {
+  "file": "assets/sprites/lupo_a_carica_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    480,
+    76
+   ]
+  ]
+ },
+ "lupo_a_colpito_lato": {
+  "file": "assets/sprites/lupo_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    76
+   ]
+  ]
+ },
+ "lupo_a_corsa_lato": {
+  "file": "assets/sprites/lupo_a_corsa_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    960,
+    76
+   ]
+  ]
+ },
+ "lupo_a_fermo_lato": {
+  "file": "assets/sprites/lupo_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    960,
+    76
+   ]
+  ]
+ },
+ "lupo_a_morte": {
+  "file": "assets/sprites/lupo_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    1200,
+    76
    ]
   ]
  },

@@ -963,7 +963,7 @@ function updateCavaliere(e, dt, p, d, ta, los) {
     e.aim = e.lockAng; e.moving = false;
     e.stateT -= dt;
     if (Math.random() < dt * 16) spawnDust(e.x - Math.cos(e.lockAng) * 10, e.y + 8, 1, 'dash');
-    if (e.stateT <= 0) { e.state = 'charge'; e.stateT = def.chargeTime; e.hitDone = false; spawnDust(e.x, e.y + 4, 7, 'big'); Sfx.play('charge'); }
+    if (e.stateT <= 0) { e.state = 'charge'; e.crashed = false; e.stateT = def.chargeTime; e.hitDone = false; spawnDust(e.x, e.y + 4, 7, 'big'); Sfx.play('charge'); }
   } else if (e.state === 'charge') {
     e.vx = Math.cos(e.lockAng) * def.chargeSpeed; e.vy = Math.sin(e.lockAng) * def.chargeSpeed;
     e.wantVx = e.vx; e.wantVy = e.vy;
@@ -982,7 +982,7 @@ function updateCavaliere(e, dt, p, d, ta, los) {
       }
     }
     if (hitCollider(e.x + e.vx * dt * 1.5, e.y + e.vy * dt * 1.5, e.r * 0.8)) {
-      e.state = 'recover'; e.stateT = def.recover + 0.35; e.vx = 0; e.vy = 0; e.wantVx = 0; e.wantVy = 0;
+      e.state = 'recover'; e.crashed = true; e.stateT = def.recover + 0.35; e.vx = 0; e.vy = 0; e.wantVx = 0; e.wantVy = 0;
       Sfx.play('slam'); addShake(4, 0.24); G.hitstop = Math.max(G.hitstop, 0.03);
       const ix = e.x + Math.cos(e.lockAng) * e.r, iy = e.y + Math.sin(e.lockAng) * e.r;
       for (let i = 0; i < 10; i++) { const aa = Math.random() * TAU, sp = 40 + Math.random() * 120; spawnSpark(ix, iy, Math.cos(aa) * sp, Math.sin(aa) * sp - 30, i % 2 ? '#e0c08a' : '#a08a6a', 0.5, 2); }
