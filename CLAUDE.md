@@ -46,6 +46,15 @@ Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, gl
 
 Tutto passa da `Sfx.play(nome, x)` (`js/audio.js`): `x` e' la posizione nel mondo di chi suona e serve per i suoni dei nemici e del mondo. Un suono nuovo va in `SOUNDS` o `SAMPLE_MAP` e in `MIX` (gruppo e guadagno); bus, precedenza e limiti stanno in `GROUPS`. I livelli si tarano con `~/.claude/noonfire-arte/audio/misura.js`, non a occhio. Niente musica registrata su Content ID.
 
+Il suono di mira dei nemici e' stato tolto apposta (in stanze affollate era un caos): non rimetterlo. Campioni nuovi solo CC0 e approvati all'ascolto prima di montarli, con la fonte in `assets/audio/SOURCES.md`.
+
+## Portali (CrazyGames, itch.io)
+
+- Salvataggio nuovo: `Gioca` porta subito alla stanza 1, con oggetto e consigli a terra; il rifugio si apre alla prima corsa finita (`SAVE.finished`).
+- Skin e sfida del giorno sono nascoste, non cancellate: le skin non hanno le animazioni nuove, la sfida non era riproducibile (serve un seed pulito).
+- Il gioco sta in un iframe (focus al clic) e tace fuori focus. Il gancio `?debug` viene tolto da `dist/` in `scripts/build.js`.
+- Resta da fare: prova con 3-5 persone nuove; SDK di CrazyGames.
+
 ## Bilanciamento
 
 `node scripts/playtest.js --seeds 36 --suite natural` prima e dopo la modifica. Il bot serve a confrontare due versioni, non a dire se il gioco è difficile per una persona.
