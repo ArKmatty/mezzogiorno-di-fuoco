@@ -276,7 +276,7 @@ test('bacheca trofei: i quattro boss e il segreto', function () {
   g.run(HELPERS);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'icons.js'), 'utf8'), g.ctx, { filename: 'icons.js' });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
-  g.run('SAVE.bossKills = ["jefe", "toro", "reverendo", "verdugo"];');
+  g.run('I18N.setLang("it"); SAVE.bossKills = ["jefe", "toro", "reverendo", "verdugo"];');
   const lines = g.run('trophyLines()');
   assert.strictEqual(lines.length, 6, 'la bacheca deve elencare 4 boss, il segreto e un suggerimento');
   ['El Jefe', 'El Toro', 'Il Reverendo', 'El Verdugo', 'El Cuervo (segreto)'].forEach(function (n) {

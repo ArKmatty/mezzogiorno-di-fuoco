@@ -1,6 +1,26 @@
+<div align="center">
+
+<img src="docs/img/menu.jpg" alt="Noonfire main menu" width="100%">
+
 # Noonfire
 
-**Noonfire** is a single-player, top-down western roguelite shooter that runs in the browser. The game and its interface are in Italian, with an English option. It renders on a 1920 × 1080 canvas (640 × 360 logical units), with original art drawn in canvas, keyboard and mouse controls, procedural room layouts, and fully procedural western music and sound effects synthesized with Web Audio.
+**A top-down western roguelite shooter that runs in your browser.**
+
+Four floors · five bosses · branching rooms · upgrade synergies · daily challenge
+
+[The game](#the-game) · [Controls](#controls) · [Run locally](#run-locally) · [Project layout](#project-layout)
+
+</div>
+
+<div align="center">
+
+<img src="docs/img/boss.gif" alt="The fight against El Jefe" width="640">
+
+*The first boss, El Jefe.*
+
+</div>
+
+Single player, keyboard and mouse. Hand-made pixel art, procedural room layouts and no build step. English by default, Italian from the menu.
 
 ## The game
 
@@ -18,7 +38,7 @@ The refuge is the progression and preparation area. It includes an arsenal for u
 - **Accessibility:** Screen shake has three levels (off, half, full). Every gameplay key can be rebound from the pause menu.
 - **Long-term progression:** Earn credits, unlock weapons and skins, complete contracts and weapon challenges, and record boss victories.
 - **Bosses:** The four floors have their own bosses: El Jefe, El Toro, Il Reverendo, and El Verdugo. The first three each unlock a new weapon for your pool; El Verdugo pays a large credit bounty. Hidden rooms on floors two and three can lead to the secret boss El Cuervo, who guards a treasure.
-- **Presentation and audio:** Pixel art and UI are drawn on canvas. Music, ambience, and all effects are synthesized at runtime with Web Audio. Each weapon has its own pre-rendered gunshot with 7/8-bit grit, canyon echoes and mechanical layers (bolt, lever); impacts, kills, explosions and reloads use layered Western-flavoured effects.
+- **Presentation and audio:** Pixel art and UI drawn on canvas. Gunshots, hits, reloads, footsteps, coins and animals use short recorded samples; music, ambience and the remaining effects are synthesized with Web Audio.
 
 ## Controls
 
@@ -38,7 +58,7 @@ The refuge is the progression and preparation area. It includes an arsenal for u
 
 The floor map is an overlay; the game continues while it is open. In menus, use the arrow keys and `Enter`, or click an item. Gameplay keys can be changed from the pause menu (`Keys`).
 
-The main menu has a daily challenge item (second row) and a language item (fifth row, `L` key) that switches the interface between Italian and English and saves the choice. Add `?lang=en` or `?lang=it` to the page address to pick a language when no choice is saved yet. Without a saved choice or address parameter, the game follows the browser language (Italian for Italian browsers, English otherwise).
+The main menu has a daily challenge item (second row) and a language item (fifth row, `L` key) that switches between English (default) and Italian and saves the choice. `?lang=it` in the page address picks Italian when no choice is saved yet.
 
 ## Run locally
 
@@ -46,7 +66,7 @@ No install or build step is needed. Open the root [`index.html`](index.html) in 
 
 Add `?debug` to the page address to expose the testing hooks as `window.__mdf`.
 
-Browser audio starts after a user gesture. All audio is synthesized in the browser, so opening `index.html` directly from disk behaves the same as serving it from a static web server; no sound files need to load.
+Browser audio starts after a user gesture. The recorded samples are embedded in `js/samples.js`, so opening `index.html` directly from disk behaves the same as serving it from a static web server.
 
 ## Project layout
 
@@ -58,7 +78,8 @@ Browser audio starts after a user gesture. All audio is synthesized in the brows
 | [`style.css`](style.css) | Page layout and responsive canvas sizing. |
 | [`js/art.js`](js/art.js) | Pixel-art drawing primitives, bitmap lettering, palettes, and generated art. |
 | [`js/i18n.js`](js/i18n.js) | Italian to English dictionary, language selection and saved preference, text translation for drawn strings and page labels. |
-| [`js/audio.js`](js/audio.js) | Music, ambience, synthesized weapon shots and sound effects, volume, and adaptive moods. |
+| [`js/audio.js`](js/audio.js) | Music, ambience, recorded and synthesized effects, volume, and adaptive moods. |
+| [`js/samples.js`](js/samples.js) | Recorded sound effects, embedded as base64. |
 | [`js/data.js`](js/data.js) | Weapon, upgrade, synergy, floor, hazard, boss, and room-shape data. |
 | [`js/floorgen.js`](js/floorgen.js) | Floor room-graph generation and map layout helpers. |
 | [`js/contracts.js`](js/contracts.js) | Contract goals, progress, and weapon unlock challenges. |
@@ -76,7 +97,7 @@ The browser source uses classic script files rather than a bundler. Keep the scr
 
 ### Assets, tests, and deployment
 
-- `assets/audio/` is kept for provenance: it holds the former adapted revolver recording and its unedited download, with attribution and license notes in [`assets/audio/SOURCES.md`](assets/audio/SOURCES.md). The game no longer loads it; every shot is synthesized in `js/audio.js`.
+- `assets/audio/` holds the menu theme and the source and license notes for every recorded sound ([`assets/audio/SOURCES.md`](assets/audio/SOURCES.md)).
 - `dist/` contains the static deployment copy of the game, including its own `index.html`, CSS and JavaScript. It is generated by `scripts/build.js`; do not edit it by hand.
 - `tests/run-tests.js` covers data consistency, room generation, contracts, and the English dictionary. Run it with `node tests/run-tests.js` when Node.js is available; it uses Node's built-in `assert` module.
 - `tests/game-tests.js` covers chests, ambushes, the secret room, save loading, upgrade rules, loot reroll and skip, the shop, the daily challenge, key rebinding, the trophy board, the secret-boss floors, and UI drawing. Run it with `node tests/game-tests.js`.

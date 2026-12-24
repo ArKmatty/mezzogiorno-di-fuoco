@@ -623,8 +623,7 @@
     const search = (root.location && root.location.search) || '';
     const m = /[?&]lang=(en|it)\b/.exec(search);
     if (m) return m[1];
-    const nav = root.navigator && (root.navigator.language || root.navigator.userLanguage);
-    return (nav && !/^it\b/i.test(nav)) ? 'en' : 'it';
+    return 'en'; // predefinita; l'italiano si sceglie dal menu
   }
   function applyDom() {
     if (typeof document === 'undefined' || !document.documentElement) return;
