@@ -2072,10 +2072,24 @@ const ART = (function () {
     return true;
   }
 
+  // blocchi piccoli o bassi: coperture vere invece di un pezzo di muro
+  function paintCoverSprite(g, s, theme) {
+    const small = s.w <= 80 && s.h <= 80, low = s.h <= 40 && s.w > 80;
+    if ((!small && !low) || s.h > s.w * 1.8 || typeof SCENERY === 'undefined') return false;
+    const st = theme === 'street';
+    const id = small ? (st ? 'cop_pietra' : 'cop_casse') : (st && Math.round(s.x + s.y) % 2 ? 'cop_sacchi' : 'cop_assi');
+    const img = SCENERY.get(id);
+    if (!img) return false;
+    const h = s.h + 12, n = Math.max(1, Math.round(s.w / (h * img.width / img.height))), w = s.w / n;
+    g.save(); g.globalAlpha = 0.28; rect(g, s.x + 3, s.y + 5, s.w, s.h, '#140b07'); g.restore();
+    for (let i = 0; i < n; i++) g.drawImage(img, s.x + i * w, s.y + s.h - h, w, h);
+    return true;
+  }
+
   function paintSolids(g, solids, theme, rand) {
     if (!solids || !solids.length) return;
     const sorted = solids.slice().sort(function (a, b) { return a.y - b.y; });
-    for (const s of sorted) if (!paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
+    for (const s of sorted) if (!paintCoverSprite(g, s, theme) && !paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
   }
 
   function paintArenaMark(g, room, rand) {
@@ -2349,6 +2363,16 @@ const ART = (function () {
   /* door: { openT: 0..1 }  theme non necessario per la geometria */
   function drawDoor(g, door, t) {
     const o = door.openT;
+    const spr = typeof SCENERY !== 'undefined' && SCENERY.get(o < 0.5 ? 'porta_chiusa' : 'porta_aperta');
+    if (spr) {
+      g.drawImage(spr, 280, 12, 80, 32);
+      // luce che esce dalla porta aperta
+      for (let i = 0; i < 24 && o > 0.01; i++) {
+        const k = i / 23, half = Math.round(28 + i * 2.1);
+        rect(g, 320 - half, 44 + i * 2, half * 2, 2, 'rgba(255,196,96,' + (0.30 * o * (1 - k * 0.92)).toFixed(3) + ')');
+      }
+      return;
+    }
     // stipiti e architrave in legno dorato (vale per porte su ogni lato)
     rect(g, 280, 13, 80, 7, '#120a08');
     rect(g, 282, 14, 76, 4, '#d9a04a');
@@ -2418,7 +2442,7 @@ const ART = (function () {
   /* porta sui lati: x e' il filo del muro, out = -1 a sinistra, +1 a destra */
   function drawSideDoor(g, x, y, out, openT, t) {
     g.save();
-    g.translate(x, y); g.rotate(out < 0 ? -Math.PI / 2 : Math.PI / 2); g.translate(-320, -44);
+    g.translate(x, y); g.rotate(out < 0 ? -Math.PI / 2 : Math.PI / 2); g.scale(1, 0.5); g.translate(-320, -44);
     drawDoor(g, { openT: openT }, t);
     g.restore();
   }

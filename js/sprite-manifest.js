@@ -16,10 +16,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arma_doppietta.png",
   "rects": [
    [
-    2,
-    2,
-    69,
-    15
+    0,
+    0,
+    73,
+    22
    ]
   ]
  },
@@ -60,10 +60,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arma_winchester.png",
   "rects": [
    [
-    2,
-    2,
-    69,
-    16
+    0,
+    0,
+    73,
+    17
    ]
   ]
  },
@@ -324,6 +324,50 @@ var SPRITE_MANIFEST = {
   ],
   "base": "cecchino",
   "anim": "walk"
+ },
+ "cop_assi": {
+  "file": "assets/sprites/cop_assi.png",
+  "rects": [
+   [
+    0,
+    0,
+    226,
+    101
+   ]
+  ]
+ },
+ "cop_casse": {
+  "file": "assets/sprites/cop_casse.png",
+  "rects": [
+   [
+    0,
+    0,
+    108,
+    106
+   ]
+  ]
+ },
+ "cop_pietra": {
+  "file": "assets/sprites/cop_pietra.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    112
+   ]
+  ]
+ },
+ "cop_sacchi": {
+  "file": "assets/sprites/cop_sacchi.png",
+  "rects": [
+   [
+    0,
+    0,
+    215,
+    97
+   ]
+  ]
  },
  "cuervo": {
   "file": "assets/sprites/cuervo.png",
@@ -985,10 +1029,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/item_dinamite.png",
   "rects": [
    [
-    2,
-    2,
-    33,
-    45
+    1,
+    0,
+    39,
+    11
    ]
   ]
  },
@@ -1235,10 +1279,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/npc_arsenale.png",
   "rects": [
    [
-    2,
-    2,
-    84,
-    128
+    0,
+    0,
+    87,
+    132
    ]
   ]
  },
@@ -1246,10 +1290,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/npc_pianista.png",
   "rects": [
    [
-    2,
-    2,
-    81,
-    128
+    0,
+    0,
+    59,
+    132
    ]
   ]
  },
@@ -1257,10 +1301,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/npc_sarto.png",
   "rects": [
    [
-    2,
-    2,
-    90,
-    128
+    0,
+    0,
+    68,
+    132
    ]
   ]
  },
@@ -1268,10 +1312,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/npc_viejo.png",
   "rects": [
    [
-    2,
-    2,
-    88,
-    128
+    0,
+    0,
+    76,
+    132
    ]
   ]
  },
@@ -1394,6 +1438,28 @@ var SPRITE_MANIFEST = {
   ],
   "base": "piromane",
   "anim": "walk"
+ },
+ "porta_aperta": {
+  "file": "assets/sprites/porta_aperta.png",
+  "rects": [
+   [
+    0,
+    0,
+    180,
+    93
+   ]
+  ]
+ },
+ "porta_chiusa": {
+  "file": "assets/sprites/porta_chiusa.png",
+  "rects": [
+   [
+    0,
+    0,
+    180,
+    93
+   ]
+  ]
  },
  "proj_boss_bomb": {
   "file": "assets/sprites/proj_boss_bomb.png",

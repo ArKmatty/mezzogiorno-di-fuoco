@@ -17,7 +17,7 @@ var SCENERY = (function () {
   ('item_dinamite item_molotov item_rotolante item_cuore item_munizioni forziere_legno forziere_legno_aperto forziere_oro forziere_oro_aperto forziere_boss forziere_boss_aperto prop_sedia prop_sgabello prop_bottiglia prop_abbeveratoio prop_fieno prop_bancone_v prop_tavolo_giu prop_tavolo_taglio prop_carro_giu fac_finestra fac_lanterna fac_manifesto hub_rastrelliera trofeo_sombrero trofeo_corna trofeo_libro trofeo_ascia trofeo_piuma').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   ('icon_cuore icon_grilletto icon_ricarica icon_stivali icon_schivata icon_calibro icon_perforante icon_mira icon_sangue icon_frenesia icon_riflesso icon_fortuna icon_rimbalzo icon_ultimo icon_tuffo icon_fuoco icon_lazo icon_dinamite icon_carta icon_goccia icon_moneta ui_bg ui_logo ui_panel ui_button ui_button_sel ui_ribbon').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
-  ('muro_cima_saloon muro_fronte_saloon muro_cima_strada muro_fronte_strada tenda tenda_stretta telo telo_stretto panni_camicia panni_calzoni panni_mutandoni panni_lenzuolo panni_tovaglia panni_palo').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
+  ('muro_cima_saloon muro_fronte_saloon muro_cima_strada muro_fronte_strada tenda tenda_stretta telo telo_stretto panni_camicia panni_calzoni panni_mutandoni panni_lenzuolo panni_tovaglia panni_palo porta_chiusa porta_aperta cop_casse cop_pietra cop_sacchi cop_assi').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const art = {}; // id -> canvas ritagliato
   const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
 
@@ -42,7 +42,7 @@ var SCENERY = (function () {
       }) : c;
       if (typeof hub !== 'undefined') hub.bg = null;
       // stanze gia' disegnate prima che pavimento, muri, arredi o facciata fossero pronti
-      if (/^(floor_|wall_|prop_|fac_|muro_|tenda|telo|panni_)/.test(id) && typeof G !== 'undefined' && G) {
+      if (/^(floor_|wall_|prop_|fac_|muro_|tenda|telo|panni_|porta_|cop_)/.test(id) && typeof G !== 'undefined' && G) {
         new Set([G.room, ...Object.values(G.rooms || {}), ...Object.values(G.secretRooms || {})])
           .forEach((r) => { if (r && r.bg) r.bg = ART.buildBackground(r); });
       }

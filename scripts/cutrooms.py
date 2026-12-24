@@ -63,4 +63,5 @@ def main(folder):
         save('panni_' + name, part, 96 if name == 'palo' else round(part.shape[0] * scale))
 
 
-main(sys.argv[1])
+if __name__ == '__main__':
+    main(sys.argv[1])

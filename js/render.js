@@ -1344,7 +1344,7 @@ function drawDoors(g, t) {
     if (d.dir === 'N') {
       g.translate(d.x - 320 + shake, 0);
     } else if (d.dir === 'S') {
-      g.translate(d.x + shake, d.y); g.rotate(Math.PI); g.translate(-320, -44);
+      g.translate(d.x + shake, d.y); g.rotate(Math.PI); g.scale(1, 0.68); g.translate(-320, -44);
     }
     ART.drawDoor(g, { openT: open }, t);
     g.restore();
