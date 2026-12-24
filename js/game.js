@@ -55,6 +55,10 @@ function drawFloorMap(g, t) {
   // centro di una casella della griglia
   const cw = pos[0].cw, ch = pos[0].ch;
   const cellX = function (gx) { return 140 + cw * (gx - plan.minX + 0.5); }, cellY = function (gy) { return 78 + ch * (gy - plan.minY + 0.5); };
+  // la scritta sta al centro della stanza, o nel gomito di una L
+  const labelAt = function (n, p) {
+    return n.cut ? { x: Math.round(cellX(n.gx + (n.cut === 'SW' ? 1 : 0))), y: Math.round(cellY(n.gy)) } : { x: Math.round(p.x), y: Math.round(p.y) };
+  };
   // corridoi tra stanze note: uno per porta, sulla casella giusta
   for (let i = 0; i < plan.nodes.length; i++) {
     const nd = plan.nodes[i]; if (!nd.visited) continue;
@@ -74,14 +78,13 @@ function drawFloorMap(g, t) {
   for (let i = 0; i < plan.nodes.length; i++) {
     if (known[i]) continue;
     const p = pos[i]; if (!p) continue;
-    const sw = Math.round(20 + (plan.nodes[i].w - 1) * cw), sh = Math.round(14 + (plan.nodes[i].h - 1) * ch);
+    const un = plan.nodes[i], sw = Math.round(20 + (un.w - 1) * cw), sh = Math.round(14 + (un.h - 1) * ch);
     const gx = Math.round(p.x - sw / 2), gy = Math.round(p.y - sh / 2);
-    ART.rect(g, gx - 1, gy - 1, sw + 2, sh + 2, 'rgba(13,7,6,0.5)');
-    ART.rect(g, gx, gy, sw, sh, '#1b1410');
+    fillRoom(g, un, gx, gy, sw, sh, 20, 14, 1, 'rgba(13,7,6,0.5)');
+    fillRoom(g, un, gx, gy, sw, sh, 20, 14, 0, '#1b1410');
     ART.rect(g, gx, gy, sw, 1, '#463a2c');
-    ART.rect(g, gx, gy, 1, sh, '#2f261e');
-    ART.rect(g, gx, gy + sh - 1, sw, 1, 'rgba(0,0,0,0.3)');
-    ART.text(g, '?', Math.round(p.x), Math.round(p.y) - 3, '#6a5b48', { align: 'center' });
+    const at = labelAt(un, p);
+    ART.text(g, '?', at.x, at.y - 3, '#6a5b48', { align: 'center' });
   }
   for (let i = 0; i < plan.nodes.length; i++) {
     const nd = plan.nodes[i], p = pos[i]; if (!p || !known[nd.id]) continue;
@@ -93,15 +96,17 @@ function drawFloorMap(g, t) {
     g.save();
     if (!vis) g.globalAlpha = 0.85;
     const rx = Math.round(p.x - w / 2), ry = Math.round(p.y - h / 2);
-    ART.rect(g, rx - 2, ry - 2, w + 4, h + 4, '#0d0706');
-    ART.rect(g, rx - 1, ry - 1, w + 2, h + 2, isCur ? '#ffe08a' : look.rim);
-    ART.rect(g, rx, ry, w, h, look.body);
+    const box = function (pad, col) { fillRoom(g, nd, rx, ry, w, h, 24, 18, pad, col); };
+    box(2, '#0d0706');
+    box(1, isCur ? '#ffe08a' : look.rim);
+    box(0, look.body);
     ART.rect(g, rx, ry, w, 2, look.rim);
-    ART.rect(g, rx, ry + h - 2, w, 2, 'rgba(0,0,0,0.35)');
+    if (!nd.cut) ART.rect(g, rx, ry + h - 2, w, 2, 'rgba(0,0,0,0.35)');
     if (nd.type === 'treasure' || nd.type === 'boss') ART.star(g, rx + 4, ry + 4, 2, isCur ? '#2a120c' : look.rim);
-    if (!vis && Math.floor(t * 3 + i) % 4 === 0) ART.rect(g, rx - 3, ry - 3, w + 6, h + 6, 'rgba(255,233,160,0.14)');
-    if (isCur) { g.save(); g.globalAlpha = 0.3 + 0.2 * Math.sin(t * 5); ART.rect(g, rx - 4, ry - 4, w + 8, h + 8, '#ffd24a'); g.restore(); }
-    ART.text(g, look.ch, Math.round(p.x), Math.round(p.y) - 3, look.chCol, { align: 'center', outline: isCur ? '#ffe08a' : '#0d0706' });
+    if (!vis && Math.floor(t * 3 + i) % 4 === 0) box(3, 'rgba(255,233,160,0.14)');
+    if (isCur) { g.save(); g.globalAlpha = 0.3 + 0.2 * Math.sin(t * 5); box(4, '#ffd24a'); g.restore(); }
+    const at = labelAt(nd, p);
+    ART.text(g, look.ch, at.x, at.y - 3, look.chCol, { align: 'center', outline: isCur ? '#ffe08a' : '#0d0706' });
     if (nd.secret && vis) { ART.rect(g, rx + w + 1, ry - 1, 4, 4, '#0d0706'); ART.rect(g, rx + w + 2, ry, 2, 2, '#9fd0e8'); }
     // forziere non ancora aperto in una stanza gia visitata
     const rm = G.rooms && G.rooms[nd.id];

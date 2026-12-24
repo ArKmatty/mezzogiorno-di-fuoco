@@ -1576,11 +1576,11 @@ function drawDoorWarns(g, t) {
     const d = room.doors[i]; if (d.warnT <= 0) continue;
     g.save();
     g.globalAlpha = 0.3 + 0.45 * k;
-    if (d.dir === 'N') ART.rect(g, d.x - 28, A.y0 - 25, 56, 25, '#ffd24a');
-    else if (d.dir === 'S') ART.rect(g, d.x - 28, A.y1, 56, 18, '#ffd24a');
-    else ART.rect(g, d.dir === 'W' ? A.x0 - 14 : A.x1 - 2, d.y - 22, 16, 44, '#ffd24a');
+    if (d.dir === 'N') ART.rect(g, d.x - 28, d.y - 25, 56, 25, '#ffd24a');
+    else if (d.dir === 'S') ART.rect(g, d.x - 28, d.y, 56, 18, '#ffd24a');
+    else ART.rect(g, d.dir === 'W' ? d.x - 14 : d.x - 2, d.y - 22, 16, 44, '#ffd24a');
     g.globalAlpha = 0.9;
-    ART.rect(g, d.dir === 'N' || d.dir === 'S' ? d.x - 2 : (d.dir === 'W' ? A.x0 - 6 : A.x1 - 6), d.dir === 'N' ? A.y0 - 22 : d.dir === 'S' ? A.y1 + 2 : d.y - 16, d.dir === 'N' || d.dir === 'S' ? 4 : 12, d.dir === 'N' || d.dir === 'S' ? 20 : 32, '#fff6d0');
+    ART.rect(g, d.dir === 'N' || d.dir === 'S' ? d.x - 2 : d.x - 6, d.dir === 'N' ? d.y - 22 : d.dir === 'S' ? d.y + 2 : d.y - 16, d.dir === 'N' || d.dir === 'S' ? 4 : 12, d.dir === 'N' || d.dir === 'S' ? 20 : 32, '#fff6d0');
     g.restore();
   }
 }

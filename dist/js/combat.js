@@ -303,8 +303,8 @@ function updateWorld(dt) {
         if (sd) {
           sd.warnT = 0.85;
           Sfx.play('knock');
-          const tx = sd.dir === 'W' ? A.x0 + 18 : sd.dir === 'E' ? A.x1 - 18 : sd.x;
-          const ty = sd.dir === 'N' ? A.y0 + 8 : sd.dir === 'S' ? A.y1 - 18 : sd.y - 16;
+          const tx = sd.dir === 'W' ? sd.x + 18 : sd.dir === 'E' ? sd.x - 18 : sd.x;
+          const ty = sd.dir === 'N' ? sd.y + 8 : sd.dir === 'S' ? sd.y - 18 : sd.y - 16;
           addText(tx, ty, '!', '#ffd24a', 1.7);
           spawnDust(sd.x, sd.y, 3, 'dash');
         }

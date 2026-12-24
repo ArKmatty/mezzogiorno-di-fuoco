@@ -116,7 +116,7 @@ console.log('FLOORGEN');
 test('generate: mappa a griglia stabile su molti semi', function () {
   for (let fl = 1; fl <= 4; fl++) {
     const rg = FloorGen.FLOOR_ROOMS[fl];
-    let bigs = 0, irregular = 0, branches = 0, loopPlans = 0;
+    let bigs = 0, ells = 0, irregular = 0, branches = 0, loopPlans = 0;
     for (let s = 1; s <= 120; s++) {
       const rng = prng(s * 7919 + fl);
       const plan = FloorGen.generate(fl, rng);
@@ -130,10 +130,11 @@ test('generate: mappa a griglia stabile su molti semi', function () {
       assert.strictEqual(boss.doors.N, null, 'il boss non ha porte a nord');
       const cells = {};
       plan.nodes.forEach(function (n) {
-        for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) {
-          const k = (n.gx + x) + ',' + (n.gy + y);
+        FloorGen.cellsOf(n).forEach(function (c) {
+          const k = c.x + ',' + c.y;
           assert.ok(!cells[k], 'cella doppia ' + k); cells[k] = n;
-        }
+        });
+        if (n.cut) { ells++; assert.strictEqual(FloorGen.cellsOf(n).length, 3); }
         if (FloorGen.isBig(n)) {
           bigs++;
           assert.ok(['combat', 'elite', 'treasure'].indexOf(n.type) >= 0, 'stanza grande di tipo ' + n.type);
@@ -190,6 +191,7 @@ test('generate: mappa a griglia stabile su molti semi', function () {
       });
     }
     assert.ok(bigs >= 120 && bigs <= 240, 'una o due stanze grandi per piano (piano ' + fl + '): ' + bigs);
+    assert.ok(ells >= 10, 'poche stanze a L (piano ' + fl + '): ' + ells);
     assert.ok(irregular > 90, 'piani sempre rettangolari (piano ' + fl + ')');
     assert.ok(branches > 10, 'piani sempre a corridoio (piano ' + fl + ')');
     assert.ok(loopPlans > 10, 'piani senza anelli (piano ' + fl + ')');

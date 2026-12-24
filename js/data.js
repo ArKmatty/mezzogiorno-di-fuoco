@@ -683,17 +683,17 @@ const DATA = (function () {
         '..........................',
         '..n......MMM.....o.....n..',
         '.........MMM..............',
-        '..o...........b....MMM....',
-        '...................MMM....',
-        '....VVVV..................',
-        '....VVVV..................',
-        '.............o............',
-        '..o.......................',
-        '~~~~~~~~~~~.......VVV..o..',
-        '~~~~~~~~~~~..c....VVV.....',
-        '~~~~~~~~~~~...............',
-        '~~~~~~~~~~~.....o......n..',
-        '~~~~~~~~~~~...............',
+        '..............b...........',
+        '...VVVV............MMM....',
+        '..........o........MMM....',
+        '.o........................',
+        '~~~~~~~~~~~~~.............',
+        '~~~~~~~~~~~~~.........n...',
+        '~~~~~~~~~~~~~....VVV......',
+        '~~~~~~~~~~~~~....VVV..o...',
+        '~~~~~~~~~~~~~.............',
+        '~~~~~~~~~~~~~..b......c...',
+        '~~~~~~~~~~~~~..n.......o..',
       ],
     },
   };
@@ -704,8 +704,9 @@ const DATA = (function () {
   };
   // stanze grandi: una casella della mappa ogni 13x7 celle. Le porte si aprono al centro di ogni
   // casella: colonne 6 e 19, righe 3 e 10; restano libere come la meta' del lato in basso.
-  // 'elle' aspetta le stanze a L sulla mappa e per ora non si sorteggia.
-  const BIG_SHAPES = { '2x1': ['long', 'valico'], '1x2': ['vicolo', 'terrazzi'], '2x2': ['double', 'cratere'] };
+  // Nelle stanze a L manca una casella intera (~, in basso a sinistra; lo specchio la porta a destra):
+  // due porte possono aprirsi sui suoi muri interni.
+  const BIG_SHAPES = { '2x1': ['long', 'valico'], '1x2': ['vicolo', 'terrazzi'], '2x2': ['double', 'cratere'], L: ['elle'] };
 
   return {
     WEAPONS, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,

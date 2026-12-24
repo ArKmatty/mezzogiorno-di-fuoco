@@ -20,8 +20,9 @@
   // una porta per ogni casella del muro: 'N' 'E' 'S' 'W' per la prima (da sinistra o dall'alto),
   // 'N1' 'S1' per la seconda colonna, 'E1' 'W1' per la seconda riga
   const DOOR_KEYS = DIR_LIST.concat(DIR_LIST.map(function (d) { return d + '1'; }));
-  // stanze grandi: larghezza e altezza in caselle, peso di scelta
-  const BIG_SIZES = [[2, 1, 0.4], [1, 2, 0.3], [2, 2, 0.3]];
+  // stanze grandi: larghezza e altezza in caselle, peso di scelta, a L o no.
+  // Una stanza a L e' una 2x2 senza la casella in basso a sinistra (cut 'SW') o a destra ('SE')
+  const BIG_SIZES = [[2, 1, 0.33], [1, 2, 0.22], [2, 2, 0.22], [2, 2, 0.23, true]];
   const EVENT_TYPES = ['duel', 'poker', 'pact', 'prisoner'];
   const TYPE_DESC = {
     duel: 'DUELLO', poker: 'POKER', pact: 'UN FORESTIERO', prisoner: 'PRIGIONIERO',
@@ -40,9 +41,9 @@
     }
     return arr;
   }
-  function makeNode(id, gx, gy, theme, w, h) {
+  function makeNode(id, gx, gy, theme, w, h, cut) {
     return {
-      id: id, gx: gx, gy: gy, w: w || 1, h: h || 1, type: 'combat', theme: theme, layer: 0,
+      id: id, gx: gx, gy: gy, w: w || 1, h: h || 1, cut: cut || null, type: 'combat', theme: theme, layer: 0,
       visited: false, chest: false, secret: false, secretSide: 'L', secretY: 208,
       hazard: null, shapeId: null,
       doors: { N: null, E: null, S: null, W: null },
@@ -51,11 +52,22 @@
   function isBig(n) { return n.w * n.h > 1; }
   function doorDir(key) { return key.charAt(0); }
   function doorIndex(key) { return key.length > 1 ? 1 : 0; }
+  function hasCell(n, x, y) {
+    if (x < n.gx || y < n.gy || x >= n.gx + n.w || y >= n.gy + n.h) return false;
+    return !n.cut || y === n.gy || x !== n.gx + (n.cut === 'SW' ? 0 : 1);
+  }
+  function cellsOf(n) {
+    const out = [];
+    for (let y = n.gy; y < n.gy + n.h; y++) for (let x = n.gx; x < n.gx + n.w; x++) if (hasCell(n, x, y)) out.push({ x: x, y: y });
+    return out;
+  }
   // casella della stanza su cui si apre la porta e casella che le sta di fronte
   function doorCells(n, key) {
     const d = doorDir(key), i = doorIndex(key);
-    const x = d === 'W' ? n.gx : d === 'E' ? n.gx + n.w - 1 : n.gx + i;
-    const y = d === 'N' ? n.gy : d === 'S' ? n.gy + n.h - 1 : n.gy + i;
+    let x = d === 'W' ? n.gx : d === 'E' ? n.gx + n.w - 1 : n.gx + i;
+    let y = d === 'N' ? n.gy : d === 'S' ? n.gy + n.h - 1 : n.gy + i;
+    // sull'angolo mancante di una L la porta si apre sul muro interno
+    if (!hasCell(n, x, y)) { x -= d === 'S' ? 0 : DIRS[d][0]; y -= d === 'S' ? 1 : 0; }
     return { x: x, y: y, nx: x + DIRS[d][0], ny: y + DIRS[d][1] };
   }
   function slotsOf(n) {
@@ -86,10 +98,10 @@
     const recent = [start];
     let guard = 0, bigLeft = rng() < 0.35 ? 2 : 1;
     // stanza nuova sulla griglia: una porta su ogni casella che ne tocca un'altra
-    function place(gx, gy, w, h) {
-      const n = makeNode(nodes.length, gx, gy, rng() < 0.62 ? startTheme : flipTheme(startTheme), w, h);
+    function place(gx, gy, w, h, cut) {
+      const n = makeNode(nodes.length, gx, gy, rng() < 0.62 ? startTheme : flipTheme(startTheme), w, h, cut);
       nodes.push(n);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells[key(gx + x, gy + y)] = n;
+      cellsOf(n).forEach(function (c) { cells[key(c.x, c.y)] = n; });
       slotsOf(n).forEach(function (k) {
         if (n.doors[k] === undefined) n.doors[k] = null;
         const c = doorCells(n, k), o = cells[key(c.nx, c.ny)];
@@ -99,15 +111,14 @@
       });
       return n;
     }
-    function fits(gx, gy, w, h) {
-      for (let y = gy; y < gy + h; y++) for (let x = gx; x < gx + w; x++) {
-        if (Math.abs(x) > GRID_LIMIT || Math.abs(y) > GRID_LIMIT || cells[key(x, y)]) return false;
-      }
-      return true;
+    function fits(gx, gy, w, h, cut) {
+      return cellsOf({ gx: gx, gy: gy, w: w, h: h, cut: cut }).every(function (c) {
+        return Math.abs(c.x) <= GRID_LIMIT && Math.abs(c.y) <= GRID_LIMIT && !cells[key(c.x, c.y)];
+      });
     }
     // stanze gia presenti che confinano con quella nuova
-    function touching(gx, gy, w, h) {
-      const probe = { gx: gx, gy: gy, w: w, h: h }, out = [];
+    function touching(gx, gy, w, h, cut) {
+      const probe = { gx: gx, gy: gy, w: w, h: h, cut: cut }, out = [];
       slotsOf(probe).forEach(function (k) {
         const c = doorCells(probe, k), o = cells[key(c.nx, c.ny)];
         if (o && out.indexOf(o) < 0) out.push(o);
@@ -127,6 +138,7 @@
         // le ultime stanze del piano sono grandi per forza, se ancora ne manca una
         const big = bigLeft > 0 && (rng() < 0.22 || limit - nodes.length <= bigLeft + 1);
         const size = big ? pickSize() : [1, 1], w = size[0], h = size[1];
+        const cut = size[3] ? (rng() < 0.5 ? 'SW' : 'SE') : null;
         const slots = shuffle(slotsOf(base), rng);
         for (let di = 0; di < slots.length; di++) {
           const d = doorDir(slots[di]), c = doorCells(base, slots[di]);
@@ -135,8 +147,8 @@
           const gx = d === 'E' ? c.nx : d === 'W' ? c.nx - w + 1 : c.nx - slip * (w - 1);
           const gy = d === 'S' ? c.ny : d === 'N' ? c.ny - h + 1 : c.ny - slip * (h - 1);
           // la stanza nuova tocca solo quella da cui nasce: niente porte involontarie
-          if (!fits(gx, gy, w, h) || touching(gx, gy, w, h).length !== 1) continue;
-          const n = place(gx, gy, w, h);
+          if (!fits(gx, gy, w, h, cut) || touching(gx, gy, w, h, cut).length !== 1) continue;
+          const n = place(gx, gy, w, h, cut);
           if (big) bigLeft--;
           recent.push(n); if (recent.length > 4) recent.shift();
           break;
@@ -325,6 +337,6 @@
     generate: generate, nodeOf: nodeOf, neighborsOf: neighborsOf,
     parentsOf: parentsOf, isPreBoss: isPreBoss,
     layout: layout, reachableFrom: reachableFrom,
-    doorDir: doorDir, doorIndex: doorIndex, doorCells: doorCells, slotsOf: slotsOf, entryKey: entryKey, isBig: isBig, wallFree: wallFree,
+    doorDir: doorDir, doorIndex: doorIndex, doorCells: doorCells, cellsOf: cellsOf, slotsOf: slotsOf, entryKey: entryKey, isBig: isBig, wallFree: wallFree,
   };
 });

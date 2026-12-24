@@ -1546,10 +1546,10 @@ function updatePlayer(dt) {
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i];
       let inDoor = false;
-      if (d.dir === 'N') inDoor = p.y <= A.y0 + 13 && Math.abs(p.x - d.x) <= half;
-      else if (d.dir === 'S') inDoor = p.y >= A.y1 - 13 && Math.abs(p.x - d.x) <= half;
-      else if (d.dir === 'W') inDoor = p.x <= A.x0 + 13 && Math.abs(p.y - d.y) <= half;
-      else if (d.dir === 'E') inDoor = p.x >= A.x1 - 13 && Math.abs(p.y - d.y) <= half;
+      if (d.dir === 'N') inDoor = p.y <= d.y + 13 && Math.abs(p.x - d.x) <= half;
+      else if (d.dir === 'S') inDoor = Math.abs(p.y - d.y) <= 13 && Math.abs(p.x - d.x) <= half;
+      else if (d.dir === 'W') inDoor = Math.abs(p.x - d.x) <= 13 && Math.abs(p.y - d.y) <= half;
+      else if (d.dir === 'E') inDoor = Math.abs(p.x - d.x) <= 13 && Math.abs(p.y - d.y) <= half;
       if (!inDoor) continue;
       const locked = bossLocked(d);
       if (open && !locked) { exitRoom(d.key); return; }

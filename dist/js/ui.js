@@ -313,6 +313,14 @@ function minimapCells(plan, curId) {
   });
   return plan.nodes.filter((n) => known[n.id]);
 }
+// sagoma di una stanza sulle mappe: un rettangolo, o due bracci (larghi aw, alti ah) se e' a L
+function fillRoom(g, n, x, y, w, h, aw, ah, pad, col) {
+  g.fillStyle = col;
+  g.beginPath();
+  g.rect(x - pad, y - pad, w + pad * 2, (n.cut ? ah : h) + pad * 2);
+  if (n.cut) g.rect((n.cut === 'SW' ? x + w - aw : x) - pad, y - pad, aw + pad * 2, h + pad * 2);
+  g.fill();
+}
 function drawMinimap(g, t) {
   const plan = G.floorPlan; if (!plan || G.mapOpen) return;
   const cur = planNode(); if (!cur) return;
@@ -330,14 +338,15 @@ function drawMinimap(g, t) {
   for (let i = 0; i < near.length; i++) {
     const n = near[i], dx = n.gx - cur.gx, dy = n.gy - cur.gy;
     const rx = x + 3 + (dx - x0) * CW, ry = y + 3 + (dy - y0) * CH, here = n.id === cur.id;
-    const nw = n.w * CW, nh = n.h * CH, ix = rx + (nw - CW >> 1), iy = ry + (nh - CH >> 1);
-    ART.rect(g, rx, ry, nw - 1, nh - 1, '#080403');
-    ART.rect(g, rx + 1, ry + 1, nw - 3, nh - 3, here ? '#fff0cc' : n.visited ? '#b08a58' : '#4d3a29');
+    const nw = n.w * CW, nh = n.h * CH, ix = n.cut ? rx + (n.cut === 'SW' ? CW : 0) : rx + (nw - CW >> 1), iy = n.cut ? ry : ry + (nh - CH >> 1);
+    fillRoom(g, n, rx, ry, nw - 1, nh - 1, CW - 1, CH - 1, 0, '#080403');
+    fillRoom(g, n, rx, ry, nw - 1, nh - 1, CW - 1, CH - 1, -1, here ? '#fff0cc' : n.visited ? '#b08a58' : '#4d3a29');
     // passaggi tra stanze visitate
     if (n.visited) {
-      ['', '1'].forEach((k, j) => {
-        if (n.doors['E' + k] != null) ART.rect(g, rx + nw - 2, ry + j * CH + 4, 3, 2, '#b08a58');
-        if (n.doors['S' + k] != null) ART.rect(g, rx + j * CW + 5, ry + nh - 2, 3, 3, '#b08a58');
+      FloorGen.neighborsOf(plan, n.id).forEach((e) => {
+        const c = FloorGen.doorCells(n, e.key), px = rx + (c.x - n.gx) * CW, py = ry + (c.y - n.gy) * CH;
+        if (e.dir === 'E') ART.rect(g, px + CW - 2, py + 4, 3, 2, '#b08a58');
+        if (e.dir === 'S') ART.rect(g, px + 5, py + CH - 2, 3, 3, '#b08a58');
       });
     }
     const icon = MINI_ICONS[n.type];

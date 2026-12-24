@@ -543,14 +543,14 @@ test('stanze grandi: la forma corrisponde alle caselle e le porte stanno al cent
   const g = loadGame();
   g.run(HELPERS);
   g.run(SEED);
-  const r = JSON.parse(g.run('(function () { const bad = [], seen = {}; toMenu(); startRun(); for (let i = 0; i < 60; i++) { const f = 1 + i % 4; G.floor = f; G.floorPlan = makeFloorPlan(f); G.rooms = {}; G.secretRooms = {};'
+  const r = JSON.parse(g.run('(function () { const bad = [], seen = {}; toMenu(); startRun(); for (let i = 0; i < 70; i++) { const f = 1 + i % 4; G.floor = f; G.floorPlan = makeFloorPlan(f); G.rooms = {}; G.secretRooms = {};'
     + ' G.floorPlan.nodes.filter(function (n) { return n.w * n.h > 1; }).forEach(function (n) { G.node = n.id; enterNode(f, n.id, {}); const m = G.room; seen[m.shapeId] = 1;'
-    + ' if (m.sx !== n.w || m.sy !== n.h) bad.push("misura " + m.shapeId);'
+    + ' if (m.sx !== n.w || m.sy !== n.h || m.cut !== n.cut) bad.push("misura " + m.shapeId);'
     + ' const want = Object.keys(n.doors).filter(function (k) { return n.doors[k] != null; }).length; if (m.doors.length !== want) bad.push("porte " + m.shapeId);'
     + ' m.doors.forEach(function (d) { if (hitCollider(doorInside(d.key, 34).x, doorInside(d.key, 34).y, 8, true)) bad.push("ingombro " + m.shapeId + d.key); }); }); }'
     + ' return JSON.stringify({ bad: bad, seen: Object.keys(seen).sort() }); })()'));
   assert.deepStrictEqual(r.bad, []);
-  assert.deepStrictEqual(r.seen, ['cratere', 'double', 'terrazzi', 'valico', 'vicolo', 'long'].sort(), 'forme uscite: ' + r.seen);
+  assert.deepStrictEqual(r.seen, ['cratere', 'double', 'terrazzi', 'valico', 'vicolo', 'long', 'elle'].sort(), 'forme uscite: ' + r.seen);
 });
 
 test('stanze grandi: si esce camminando da ogni porta e si rientra da quella di fronte', function () {
@@ -565,6 +565,22 @@ test('stanze grandi: si esce camminando da ogni porta e si rientra da quella di 
     + ' return JSON.stringify({ bad: bad, keys: Object.keys(keys).length }); })()'));
   assert.deepStrictEqual(r.bad, []);
   assert.strictEqual(r.keys, 8, 'porte provate: ' + r.keys);
+});
+
+test('stanza a L: anche le porte sui muri interni si attraversano nei due versi', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  const r = JSON.parse(g.run('(function () { const bad = [], seen = {}; toMenu(); startRun(); for (let i = 0; i < 6000 && Object.keys(seen).length < 4; i++) { const plan = makeFloorPlan(2);'
+    + ' const n = plan.nodes.find(function (o) { return o.cut && (o.cut === "SW" ? o.doors.S != null || o.doors.W1 != null : o.doors.S1 != null || o.doors.E1 != null) && !Object.keys(o.doors).every(function (k) { return seen[o.cut + k] || o.doors[k] == null; }); }); if (!n) continue;'
+    + ' G.floor = 2; G.floorPlan = plan; plan.hasKey = true; G.rooms = {}; G.secretRooms = {};'
+    + ' (n.cut === "SW" ? ["S", "W1"] : ["S1", "E1"]).forEach(function (k) { if (n.doors[k] == null || seen[n.cut + k]) return; seen[n.cut + k] = 1; G.node = n.id; enterNode(2, n.id, {}); G.enemies = []; G.room.reinforce = []; G.door.state = "open"; G.state = "playing";'
+    + ' const at = doorInside(k, 9); G.player.x = at.x; G.player.y = at.y; updatePlayer(0.001); if (G.state !== "transitionOut") { bad.push("chiusa " + k); return; } finishTransitionOut(); if (G.node !== n.doors[k]) bad.push("meta " + k);'
+    + ' const back = G.room.doors.find(function (d) { return Math.hypot(d.x - G.player.x, d.y - G.player.y) < 40; }); G.enemies = []; G.room.reinforce = []; G.door.state = "open"; G.state = "playing"; exitRoom(back.key); finishTransitionOut();'
+    + ' const e = doorInside(k, 34); if (G.node !== n.id || Math.hypot(e.x - G.player.x, e.y - G.player.y) > 2) bad.push("ritorno " + k); if (hitCollider(G.player.x, G.player.y, 8, true)) bad.push("nel muro " + k); }); }'
+    + ' return JSON.stringify({ bad: bad, seen: Object.keys(seen).sort() }); })()'));
+  assert.deepStrictEqual(r.bad, []);
+  assert.deepStrictEqual(r.seen, ['SEE1', 'SES1', 'SWS', 'SWW1']);
 });
 
 test('stanze grandi: i rinforzi entrano dalla loro porta', function () {

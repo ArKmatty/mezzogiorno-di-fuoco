@@ -110,15 +110,20 @@ const CFG = {
 
 // scala delle stanze: 1 = 640x360 (tutta in schermata), >1 = stanza piu grande con camera a scorrimento
 const view = { x: 0, y: 0 }; // angolo in alto a sinistra della camera, in coordinate mondo
-function applyRoomBounds(sx, sy) {
+// cut: casella mancante delle stanze a L ('SW' o 'SE')
+function applyRoomBounds(sx, sy, cut) {
+  A.cut = cut || null;
   A.x1 = 16 + 608 * (sx || 1); A.y1 = 44 + 294 * (sy || 1);
-  CFG.door.centerX = Math.round((A.x0 + A.x1) / 2);
+  CFG.door.centerX = cut ? (cut === 'SW' ? 928 : 320) : Math.round((A.x0 + A.x1) / 2);
   CFG.spawn.x = CFG.door.centerX;
   CFG.spawn.y = Math.round(A.y1 - 36);
 }
 // posto di una porta sul muro: al centro della sua casella
 function doorSpot(key) {
   const dir = FloorGen.doorDir(key), i = FloorGen.doorIndex(key);
+  // muri interni della L: sopra e di fianco alla casella mancante
+  if (A.cut && dir === 'S' && i === (A.cut === 'SW' ? 0 : 1)) return { x: 320 + 608 * i, y: 338 };
+  if (A.cut && i === 1 && dir === (A.cut === 'SW' ? 'W' : 'E')) return { x: 624, y: 485 };
   return {
     x: dir === 'W' ? A.x0 : dir === 'E' ? A.x1 : 320 + 608 * i,
     y: dir === 'N' ? A.y0 : dir === 'S' ? A.y1 : 191 + 294 * i,
@@ -571,7 +576,7 @@ function nextTheme() { return G.lastTheme === 'saloon' ? 'street' : 'saloon'; }
 // le stanze grandi hanno le loro forme, una lista per ogni misura
 function pickShape(theme, avoid, node) {
   const skip = [].concat(avoid || []);
-  const all = (node && DATA.BIG_SHAPES[node.w + 'x' + node.h]) || DATA.THEME_SHAPES[theme];
+  const all = (node && DATA.BIG_SHAPES[node.cut ? 'L' : node.w + 'x' + node.h]) || DATA.THEME_SHAPES[theme];
   let pool = all.filter(function (id) { return skip.indexOf(id) < 0; });
   if (!pool.length) pool = all;
   return pool[Math.floor(Math.random() * pool.length)];
