@@ -610,15 +610,6 @@ const Sfx = (function () {
       strum([79, 83], 0.05, 0.3);
       noise({ type: 'highpass', f0: 5200, dur: 0.1, vol: 0.07 });
     },
-    hurt() {
-      // il giocatore incassa: pugno sordo, schiocco e trascinamento basso
-      const r = 0.94 + Math.random() * 0.12;
-      tone({ type: 'sawtooth', f0: 170 * r, f1: 52, dur: 0.22, vol: 0.24, slide: 0.16, attack: 0.002 });
-      tone({ type: 'triangle', f0: 98 * r, f1: 50, dur: 0.2, vol: 0.26, slide: 0.15, attack: 0.002 });
-      noise({ type: 'lowpass', f0: 1200 * r, f1: 140, dur: 0.18, vol: 0.30, attack: 0.001 });
-      noise({ type: 'bandpass', f0: 1900 * r, f1: 600, dur: 0.06, vol: 0.11, q: 1.1, attack: 0.001 });
-      tone({ type: 'square', f0: 330 * r, f1: 120, dur: 0.07, vol: 0.055, slide: 0.05, attack: 0.001, delay: 0.015 });
-    },
     impact() {
       // proiettile su muro/legno: thwack polveroso, a volte con fischio di rimbalzo
       const r = 0.85 + Math.random() * 0.3, pan = (Math.random() * 2 - 1) * 0.24;
@@ -633,26 +624,6 @@ const Sfx = (function () {
         tone({ type: 'sine', f0: f, f1: f * 0.42, dur: 0.24, vol: 0.022, slide: 0.2, delay: 0.02, pan: rp });
         tone({ type: 'triangle', f0: f * 1.5, f1: f * 0.62, dur: 0.16, vol: 0.009, slide: 0.14, delay: 0.02, pan: rp });
       }
-    },
-    slash() {
-      // fendente: soffio rapido e stridio d'acciaio
-      const r = 0.9 + Math.random() * 0.2, pan = (Math.random() * 2 - 1) * 0.2;
-      noise({ type: 'bandpass', f0: 1450 * r, f1: 3300, dur: 0.085, vol: 0.20, q: 1.6, attack: 0.01, pan: pan });
-      noise({ type: 'bandpass', f0: 2500 * r, f1: 480, dur: 0.13, vol: 0.17, q: 1.3, attack: 0.03, delay: 0.02, pan: pan });
-      noise({ type: 'highpass', f0: 3200 * r, f1: 5200, dur: 0.055, vol: 0.055, delay: 0.035, pan: -pan });
-      tone({ type: 'triangle', f0: 2550 * r, f1: 1950 * r, dur: 0.09, vol: 0.028, slide: 0.07, delay: 0.05, pan: pan });
-    },
-    windup() {
-      // colpo in arrivo: metallo che sale
-      tone({ type: 'triangle', f0: 900, f1: 1650, dur: 0.24, vol: 0.2, slide: 0.18, attack: 0.03 });
-      noise({ type: 'bandpass', f0: 1500, f1: 3800, dur: 0.2, vol: 0.2, q: 1.6, attack: 0.09 });
-    },
-    aim() {
-      // cane armato: due scatti ravvicinati
-      [0, 0.07].forEach(function (d, i) {
-      noise({ type: 'bandpass', f0: 2200 + i * 700, dur: 0.05, vol: 0.4, q: 2, delay: d, attack: 0.001 });
-      tone({ type: 'triangle', f0: 620 + i * 280, dur: 0.09, vol: 0.2, delay: d, attack: 0.001 });
-      });
     },
     locked() {
       tone({ type: 'sine', f0: 96, f1: 50, dur: 0.13, vol: 0.3 });
@@ -719,18 +690,6 @@ const Sfx = (function () {
     },
     bombThrow() {
       noise({ type: 'bandpass', f0: 600, f1: 1700, dur: 0.2, vol: 0.24, q: 1.0, attack: 0.03 });
-    },
-    explosion() {
-      // esplosione: schianto, fuoco che si allarga, sub profondo e detriti
-      const r = 0.9 + Math.random() * 0.2, pan = (Math.random() * 2 - 1) * 0.12;
-      noise({ type: 'highpass', f0: 2600 * r, f1: 900, dur: 0.05, vol: 0.30, attack: 0.001, pan: pan });
-      noise({ type: 'bandpass', f0: 1500 * r, f1: 260, dur: 0.2, vol: 0.42, q: 0.65, attack: 0.001, pan: pan });
-      noise({ type: 'lowpass', f0: 780 * r, f1: 60, dur: 0.48, vol: 0.5, attack: 0.002, pan: pan });
-      noise({ type: 'lowpass', f0: 300, f1: 70, dur: 0.6, vol: 0.2, attack: 0.05, delay: 0.09 });
-      tone({ type: 'sine', f0: 102 * r, f1: 27, dur: 0.36, vol: 0.42, slide: 0.28, attack: 0.001, pan: pan });
-      tone({ type: 'square', f0: 74 * r, f1: 32, dur: 0.16, vol: 0.10, slide: 0.11, attack: 0.001, pan: pan });
-      tone({ type: 'sawtooth', f0: 90, f1: 38, dur: 0.22, vol: 0.07, slide: 0.17, delay: 0.02 });
-      for (let i = 0; i < 3; i++) noise({ type: 'bandpass', f0: 1600 + Math.random() * 1400, f1: 480, dur: 0.06, vol: 0.05, q: 1.6, delay: 0.14 + i * 0.055 + Math.random() * 0.02, pan: (Math.random() * 2 - 1) * 0.4 });
     },
     charge() {
       tone({ type: 'sawtooth', f0: 70, f1: 122, dur: 0.5, vol: 0.2, attack: 0.06 });
@@ -829,16 +788,6 @@ const Sfx = (function () {
       noise({ type: 'bandpass', f0: 2200, dur: 0.02, vol: 0.2, q: 2.4 });
       strum([62, 65], 0.14, 0.35, 0.05);
     },
-    clank() {
-      // scudo che para un proiettile: colpo secco e risonanza metallica
-      const r = 0.9 + Math.random() * 0.2, pan = (Math.random() * 2 - 1) * 0.16;
-      noise({ type: 'highpass', f0: 3600 * r, f1: 1500, dur: 0.075, vol: 0.20, attack: 0.001, pan: pan });
-      noise({ type: 'bandpass', f0: 2300 * r, f1: 1300, dur: 0.06, vol: 0.12, q: 1.6, attack: 0.001, pan: pan });
-      tone({ type: 'square', f0: 520 * r, f1: 290, dur: 0.06, vol: 0.12, slide: 0.045, attack: 0.001, pan: pan });
-      tone({ type: 'triangle', f0: 1180 * r, f1: 1160 * r, dur: 0.22, vol: 0.095, slide: 0.2, attack: 0.001, pan: pan });
-      tone({ type: 'triangle', f0: 1790 * r, dur: 0.16, vol: 0.05, attack: 0.001, pan: pan - 0.1 });
-      tone({ type: 'sine', f0: 2630 * r, dur: 0.11, vol: 0.035, attack: 0.001, pan: pan + 0.1 });
-    },
     zap() {
       // scossa del telegrafo: schiocco secco e ronzio che cade
       const r = 0.9 + Math.random() * 0.25;
@@ -891,18 +840,19 @@ const Sfx = (function () {
     enemyShoot: ['revolver', 1.22, 0.2], tiratoreShot: ['rifle', 1.2, 0.25], sniperShot: ['rifle', 0.95, 0.4], bossShot: ['shotgun', 1.15, 0.35],
     dry: ['dry', 1], cock: ['cock', 1], reloadStart: ['reload', 1], hit: ['hit', 1], kill: ['death', 1],
     playerDie: ['death', 0.8], breakWood: ['wood', 1], woodHit: ['wood', 1.3], glass: ['glass', 1],
+    hurt: ['hurt', 1], explosion: ['explosion', 1], windup: ['rattle', 1], aim: ['hammer', 1], slash: ['knife', 1], clank: ['shield', 1],
     coin: ['coin', 1], bark: ['bark', 1], neigh: ['neigh', 1], step: ['step', 1],
   };
   // nome -> [gruppo, guadagno in dB]: tarati perche' ogni gruppo esca al suo livello
   const MIX = {
-    shoot: ['shot', -2.9], shootHeavy: ['shot', -2.7], shootRifle: ['shot', -2], shootLong: ['shot', -2.3], shootLever: ['shot', -2.5], shootTwin: ['shot', -4.9], shootCannon: ['shot', -1.7],
-    hurt: ['hurt', 20.5], playerDie: ['hurt', -1.5],
-    aim: ['alert', 7.4], windup: ['alert', 9.3], charge: ['alert', 3.2], eliteSpawn: ['alert', 1.8], locked: ['alert', 14.4], clock: ['alert', 1.4],
-    enemyShoot: ['enemyShot', -7.7], tiratoreShot: ['enemyShot', -5.9], sniperShot: ['enemyShot', -6.9], bossShot: ['enemyShot', -7],
+    shoot: ['shot', -2.9], shootHeavy: ['shot', 5], shootRifle: ['shot', -2], shootLong: ['shot', -2.3], shootLever: ['shot', -2.5], shootTwin: ['shot', -4.9], shootCannon: ['shot', 6.2],
+    hurt: ['hurt', 10.5], playerDie: ['hurt', -1.5],
+    aim: ['alert', 11.1], windup: ['alert', -6.7], charge: ['alert', 3.2], eliteSpawn: ['alert', 1.8], locked: ['alert', 14.4], clock: ['alert', 1.4],
+    enemyShoot: ['enemyShot', -7.7], tiratoreShot: ['enemyShot', -5.9], sniperShot: ['enemyShot', -6.9], bossShot: ['enemyShot', 4.2],
     hit: ['hit', -4.1], kill: ['hit', -4.4],
-    dash: ['self', 6.5], dodgeOk: ['self', 2.1], slash: ['self', 20], reloadStart: ['self', -5.6], reloadDone: ['self', 8.3], cock: ['self', -10.4], dry: ['self', -5.3], shockwave: ['self', 8.8], frenzy: ['self', -4.9], zap: ['self', 23.6],
+    dash: ['self', 6.5], dodgeOk: ['self', 2.1], slash: ['self', 3.5], reloadStart: ['self', -5.6], reloadDone: ['self', 8.3], cock: ['self', -10.4], dry: ['self', -5.3], shockwave: ['self', 8.8], frenzy: ['self', -4.9], zap: ['self', 23.6],
     bark: ['enemy', -6], howl: ['enemy', 0.4], neigh: ['enemy', -7.2], bossRoar: ['enemy', -2.2], phase: ['enemy', 4.7],
-    explosion: ['world', 11.8], slam: ['world', 5.4], breakWood: ['world', -7.3], glass: ['world', -4.6], clank: ['world', 18.6], flip: ['world', 14.8], knock: ['world', 1.1], trap: ['world', 10.3], ignite: ['world', 9.7], molotov: ['world', 18.1], bombThrow: ['world', 15.9], secretOpen: ['world', -0.4], whistle: ['world', 1.3], train: ['world', 3.5], newRoom: ['world', 2.5],
+    explosion: ['world', -4.9], slam: ['world', 5.4], breakWood: ['world', -7.3], glass: ['world', -4.6], clank: ['world', -1.6], flip: ['world', 14.8], knock: ['world', 1.1], trap: ['world', 10.3], ignite: ['world', 9.7], molotov: ['world', 18.1], bombThrow: ['world', 15.9], secretOpen: ['world', -0.4], whistle: ['world', 1.3], train: ['world', 3.5], newRoom: ['world', 2.5],
     coin: ['coin', -8.4],
     impact: ['impact', 24.3], woodHit: ['impact', -11],
     step: ['minor', -12], eject: ['minor', 10.9],
