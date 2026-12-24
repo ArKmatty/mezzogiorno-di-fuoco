@@ -21,6 +21,5 @@ Tagliati, equalizzati, leggermente compressi e ridotti a MP3 mono 22 kHz.
 - **hurt**: “Voice_AdultMale_PainGrunts_09”, MrFossy — https://freesound.org/s/547209/ — CC0
 - **explosion**: “Musket Explosion”, Willlewis — https://freesound.org/s/244345/ — CC0
 - **rattle**: “rattlesnake”, bjelicvuk — https://freesound.org/s/733002/ — CC0
-- **hammer**: “Cocking a revolver”, acidsnowflake — https://freesound.org/s/402790/ — CC0
 - **knife**: “FX - Swoosh - Knife (High Pitch)”, bolkmar — https://freesound.org/s/475136/ — CC0
 - **shield**: “shield guard”, nekoninja — https://freesound.org/s/370203/ — CC0

@@ -308,7 +308,7 @@ test('abbandona la corsa: serve premere due volte', function () {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
   g.run('goCombat(); G.state = "playing"; pauseGame(); pauseActivate(5);');
   assert.strictEqual(g.run('G.state'), 'paused');
-  g.run('pauseActivate(5);');
+  g.run('const r = pauseRects().find(function (x) { return x.id === "abandon"; }); mouse.x = r.x + 2; mouse.y = r.y + 2; pauseClick();');
   assert.strictEqual(g.run('G.state'), 'menu');
 });
 

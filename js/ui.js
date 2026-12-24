@@ -1648,6 +1648,7 @@ function pauseClick() {
     else if (r.id === 'volume') toggleMute();
     else if (r.id === 'shake') cycleShake();
     else if (r.id === 'keys') pauseActivate(2);
+    else if (r.id === 'abandon') pauseActivate(5);
     else pauseActivate(r.id === 'resume' ? 0 : 1);
     return;
   }

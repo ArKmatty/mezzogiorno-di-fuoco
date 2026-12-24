@@ -340,10 +340,8 @@ function revealEnemy(e) {
   if (e.type === 'cane') Sfx.play('bark', e.x);
   else if (e.type === 'lupo') Sfx.play('howl', e.x);
   else if (e.type === 'cavaliere') Sfx.play('neigh', e.x);
-  else if (e.type === 'piromane') Sfx.play('aim', e.x);
   else if (e.type === 'scudiero') Sfx.play('clank', e.x);
   else if (e.ai === 'cecchino') Sfx.play('windup', e.x);
-  else Sfx.play('aim', e.x);
 }
 
 // ------------------------------------------------------------
@@ -541,7 +539,6 @@ function updatePistolero(e, dt, p, d, ta, los) {
       // puo sparare anche mentre si sposta, se ha la visuale libera
       if (d < 330 && los && e.losT >= 0.2 && e.shootCD <= 0) {
         e.state = 'aim'; e.stateT = def.aimTime * 0.85; e.burstLeft = d < 110 ? 1 : pistoleroBurstN(e); e.peekDest = null;
-        Sfx.play('aim', e.x);
       }
       return;
     }
@@ -551,14 +548,12 @@ function updatePistolero(e, dt, p, d, ta, los) {
       e.destT = 0;
       if (los && e.shootCD <= 0 && e.losT >= 0.18) {
         e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e);
-        Sfx.play('aim', e.x);
       }
       return;
     }
     if (e.mode === 'post') {
       if (e.shootCD <= 0 && los && e.losT >= 0.18) {
         e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e);
-        Sfx.play('aim', e.x);
       } else if (!los) e.destT = Math.min(e.destT, 0.25);
     } else if (!los) {
       // in copertura senza visuale: non resta fermo ad aspettare, cerca subito un affaccio o un altro posto
@@ -573,7 +568,7 @@ function updatePistolero(e, dt, p, d, ta, los) {
       if (e.shootCD <= 0) {
         const pk = findPeekSpot(e, p);
         if (pk) { e.peekDest = { x: pk.x, y: pk.y }; e.peekT = 0; e.state = 'peek'; }
-        else if (e.losT >= 0.18) { e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e); Sfx.play('aim', e.x); }
+        else if (e.losT >= 0.18) { e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e); }
         else { if (e.dest) e.badSpot = { x: e.dest.x, y: e.dest.y, t: 5 }; e.destT = 0; }
       }
     }
@@ -587,7 +582,6 @@ function updatePistolero(e, dt, p, d, ta, los) {
     if (pd < 8 || (los && e.losT >= 0.1 && pd < 14)) {
       e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e);
       e.vx *= 0.2; e.vy *= 0.2;
-      Sfx.play('aim', e.x);
     } else if (e.peekT > 1.1) { e.state = 'chase'; if (e.dest) e.badSpot = { x: e.dest.x, y: e.dest.y, t: 4 }; e.peekDest = null; e.destT = 0; if (e.shootCD > 0.2) e.shootCD = 0.2; }
     return;
   }

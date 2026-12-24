@@ -840,14 +840,14 @@ const Sfx = (function () {
     enemyShoot: ['revolver', 1.22, 0.2], tiratoreShot: ['rifle', 1.2, 0.25], sniperShot: ['rifle', 0.95, 0.4], bossShot: ['shotgun', 1.15, 0.35],
     dry: ['dry', 1], cock: ['cock', 1], reloadStart: ['reload', 1], hit: ['hit', 1], kill: ['death', 1],
     playerDie: ['death', 0.8], breakWood: ['wood', 1], woodHit: ['wood', 1.3], glass: ['glass', 1],
-    hurt: ['hurt', 1], explosion: ['explosion', 1], windup: ['rattle', 1], aim: ['hammer', 1], slash: ['knife', 1], clank: ['shield', 1],
+    hurt: ['hurt', 1], explosion: ['explosion', 1], windup: ['rattle', 1], slash: ['knife', 1], clank: ['shield', 1],
     coin: ['coin', 1], bark: ['bark', 1], neigh: ['neigh', 1], step: ['step', 1],
   };
   // nome -> [gruppo, guadagno in dB]: tarati perche' ogni gruppo esca al suo livello
   const MIX = {
     shoot: ['shot', -2.9], shootHeavy: ['shot', 5], shootRifle: ['shot', -2], shootLong: ['shot', -2.3], shootLever: ['shot', -2.5], shootTwin: ['shot', -4.9], shootCannon: ['shot', 6.2],
     hurt: ['hurt', 10.5], playerDie: ['hurt', -1.5],
-    aim: ['alert', 11.1], windup: ['alert', -6.7], charge: ['alert', 3.2], eliteSpawn: ['alert', 1.8], locked: ['alert', 14.4], clock: ['alert', 1.4],
+    windup: ['alert', -6.7], charge: ['alert', 3.2], eliteSpawn: ['alert', 1.8], locked: ['alert', 14.4], clock: ['alert', 1.4],
     enemyShoot: ['enemyShot', -7.7], tiratoreShot: ['enemyShot', -5.9], sniperShot: ['enemyShot', -6.9], bossShot: ['enemyShot', 4.2],
     hit: ['hit', -4.1], kill: ['hit', -4.4],
     dash: ['self', 6.5], dodgeOk: ['self', 2.1], slash: ['self', 3.5], reloadStart: ['self', -5.6], reloadDone: ['self', 8.3], cock: ['self', -10.4], dry: ['self', -5.3], shockwave: ['self', 8.8], frenzy: ['self', -4.9], zap: ['self', 23.6],
