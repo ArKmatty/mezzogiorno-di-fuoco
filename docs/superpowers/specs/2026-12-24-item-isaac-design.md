@@ -1,6 +1,6 @@
 # Item stile Isaac: design
 
-Stato: pezzi 1 e 2 fatti (8 oggetti nuovi, 16 sinergie); resta il pezzo 3.
+Stato: pezzi 1 e 2 fatti (8 oggetti nuovi, 16 sinergie); pezzo 3: 8 item attivabili fatti, aspetto del personaggio in prova con due pezzi.
 
 ## Perché
 I nemici finiscono per morire in un colpo e i piani si possono correre dritti al boss.
