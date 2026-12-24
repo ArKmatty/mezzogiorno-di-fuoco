@@ -498,15 +498,16 @@ function drawSoundMsg(g, t) {
   ART.rect(g, x, y, 2, h, '#e2b85f');
   ART.uiText(g, msg, 320, y + 5, '#ffe9c0', { align: 'center', size: 10, weight: 600 });
 }
+// anello sottile con quattro tacche, un pixel per 2/3 di unita', con l'ombra bruna sotto
+const RETICLE = ['.....a.....', '.....a.....', '...aaaaa...', '..a.....a..', '..a.....a..', 'aaa.....aaa', '..a.....a..', '..a.....a..', '...aaaaa...', '.....a.....', '.....a.....'];
 function drawReticle(g) {
-  const x = Math.round(mouse.x), y = Math.round(mouse.y);
-  const col = '#fff0b8';
-  ART.rect(g, x - 6, y, 4, 1, '#1d110b'); ART.rect(g, x + 3, y, 4, 1, '#1d110b');
-  ART.rect(g, x, y - 6, 1, 4, '#1d110b'); ART.rect(g, x, y + 3, 1, 4, '#1d110b');
-  ART.rect(g, x - 5, y, 3, 1, col); ART.rect(g, x + 3, y, 3, 1, col);
-  ART.rect(g, x, y - 5, 1, 3, col); ART.rect(g, x, y + 3, 1, 3, col);
-  const p = G.player;
-  if (p && p.active === 'secondary') ART.rect(g, x, y, 1, 1, '#ffd24a');
+  const u = 2 / 3, x = Math.round(mouse.x * 3) / 3, y = Math.round(mouse.y * 3) / 3;
+  const x0 = x - 5.5 * u, y0 = y - 5.5 * u;
+  const p = G.player, dot = p && p.active === 'secondary' ? '#ffd24a' : '#f6ecd0';
+  for (const [off, col, mid] of [[u, 'rgba(42,26,18,0.85)', 'rgba(42,26,18,0.85)'], [0, '#e6cf8e', dot]]) {
+    RETICLE.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === 'a') ART.rect(g, x0 + i * u + off, y0 + j * u + off, u, u, col); }));
+    ART.rect(g, x0 + 5 * u + off, y0 + 5 * u + off, u, u, mid);
+  }
 }
 function drawHurt(g, t) {
   const p = G.player;

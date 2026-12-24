@@ -8,7 +8,7 @@ var SCENERY = (function () {
     prop_pianoforte: { w: 50 }, prop_tavolino: { w: 42 }, prop_bacheca: { w: 46 }, prop_bancone: { w: 96 },
     prop_tappeto: { w: 64 }, prop_carro: { w: 84 }, prop_staccionata: { w: 56 }, prop_veranda: { w: 138 },
     eroe_roll_davanti: { strip: true }, eroe_roll_lato: { strip: true }, eroe_roll_dietro: { strip: true },
-    proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
+    proj_player: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
     floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
     wall_saloon: {}, wall_strada: {}, door_leaf: {}, fx_boom: {},
     // effetti degli oggetti: fogli a fotogrammi, disegnati da item-art.js
@@ -30,6 +30,8 @@ var SCENERY = (function () {
     // bottega: mercante (riposo 12, vendita 8, rifiuto 6), bancarella a strati, tappeto, espositore, moneta
     fx_mercante: {}, fx_dollaro: {}, fx_bottega_retro: {}, fx_bottega_banco: {}, fx_bottega_tenda: {}, fx_bottega_tappeto: {}, fx_espositore: {},
     // stanze: roccia del dirupo, ponti e pareti di legno (2 pixel di schermo per pixel, si ripetono)
+    // facoltativi: finche' mancano resta il disegno a codice (detriti: 3 varianti affiancate)
+    prop_detriti: {}, prop_detriti_mini: {}, prop_piedistallo: {}, prop_lucchetto: {},
     muro_dirupo: {}, muro_ponte: {}, muro_ponte_stretto: {}, muro_assi: {}, muro_assi_cima: {}, muro_assi_taglio: {},
     bandito_walk: { strip: true },
   };
@@ -422,5 +424,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { strip, setEnv, ground, furniture, covers, coversReady, shaded, get, nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
+  return { put, strip, setEnv, ground, furniture, covers, coversReady, shaded, get, nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

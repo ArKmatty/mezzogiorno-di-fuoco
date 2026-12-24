@@ -4414,17 +4414,6 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
- "proj_enemy": {
-  "file": "assets/sprites/proj_enemy.png",
-  "rects": [
-   [
-    2,
-    2,
-    31,
-    16
-   ]
-  ]
- },
  "proj_pellet": {
   "file": "assets/sprites/proj_pellet.png",
   "rects": [

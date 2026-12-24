@@ -5,7 +5,7 @@
    K contorno · W chiaro · Y oro · O arancio · R rosso · S acciaio
    D acciaio scuro · B cuoio · L cuoio chiaro · G verde · A azzurro
    ============================================================ */
-const UP_ICON_PAL = { K: '#0d0706', W: '#fff6d8', Y: '#ffd24a', O: '#ff8a2a', R: '#e0433f', S: '#c9d4e0', D: '#6f7d8c', B: '#8a5a30', L: '#c98f4e', G: '#73d68a', A: '#8fd0e0' };
+const UP_ICON_PAL = { K: '#0d0706', W: '#fff6d8', Y: '#ffd24a', O: '#ff8a2a', k: '#2a1a12', h: '#f0d48a', b: '#c4963f', d: '#8a6428', i: '#9a8c7c', R: '#e0433f', S: '#c9d4e0', D: '#6f7d8c', B: '#8a5a30', L: '#c98f4e', G: '#73d68a', A: '#8fd0e0' };
 const UP_ICONS = {
   cuore: ['.............', '..KKK...KKK..', '.KRRRK.KRRRK.', 'KRWWRRKRRRRRK', 'KRWRRRRRRRRRK', 'KRRRRRRRRRRRK', '.KRRRRRRRRRK.', '..KRRRRRRRK..', '...KRRRRRK...', '....KRRRK....', '.....KRK.....', '......K......', '.............'],
   grilletto: ['.............', 'KKKKKKKKKKKK.', 'KSSSSSSSSSSSK', 'KDDDDDDDDDDDK', '.KKKKDKKKKKK.', '....KDK.Y....', '..K.KDKY..K..', '.KYKKDK..K...', '..KYBBBK.....', '...KBBBK.....', '...KBBBBK....', '....KKKKK....', '.............'],
@@ -26,7 +26,7 @@ const UP_ICONS = {
   lazo: ['.............', '....KKKKK....', '..KKLLLLLKK..', '.KLLKKKKKLLK.', 'KLLK.....KLLK', 'KLK.......KLK', 'KLLK.....KLLK', '.KLLKKKKKLLK.', '..KKLLLLLKK..', '....KKLKK....', '.....KLK.....', '....KLLK.....', '....KKK......'],
   dinamite: ['.........Y.Y.', '..........O..', '.........KY.Y', '........K....', '..KKKKKKK....', '..KRWRKRRK...', '..KRWRKRRK...', '..KLLLLLLK...', '..KRRRKRRK...', '..KRRRKRRK...', '..KLLLLLLK...', '..KRRRKRRK...', '..KKKKKKKK...'],
   chiave: ['.............', '..KKKK.......', '.KYYYYK......', 'KYWKKYYK.....', 'KYK..KYKKKKKK', 'KYK..KYYYYYYK', 'KYYKKYYKKYKYK', '.KYYYYK..KKKK', '..KKKK.......', '.............', '.............', '.............', '.............'],
-  lucchetto: ['.............', '....KKKKK....', '...KSSSSSK...', '..KSKKKKKSK..', '..KSK...KSK..', '..KSK...KSK..', '.KKKKKKKKKKK.', '.KYYYYYYYYYK.', '.KYWYYKYYYYK.', '.KYYYKKKYYYK.', '.KYYYYKYYYYK.', '.KOOOOOOOOOK.', '.KKKKKKKKKKK.'],
+  lucchetto: ['.............', '....kkkkk....', '...kiiiiik...', '..kikkkkkik..', '..kik...kik..', '..kik...kik..', '.kkkkkkkkkkk.', '.khhhhhhhhdk.', '.khbbbkbbbdk.', '.khbbkkkbbdk.', '.khbbbkbbbdk.', '.kdddddddddk.', '.kkkkkkkkkkk.'],
   // carte delle stanze evento
   carta: ['..KKKKKKKKK..', '..KRRRRRRRK..', '..KRYRRRYRK..', '..KRRRYRRRK..', '..KRRYWYRRK..', '..KRYWWWYRK..', '..KRRYWYRRK..', '..KRRRYRRRK..', '..KRYRRRYRK..', '..KRRRRRRRK..', '..KKKKKKKKK..', '.............', '.............'],
   goccia: ['......K......', '.....KRK.....', '.....KRK.....', '....KRRRK....', '...KRWRRRK...', '...KRWRRRK...', '..KRWRRRRRK..', '..KRRRRRRRK..', '..KRRRRRRRK..', '...KRRRRRK...', '....KKKKK....', '.............', '.............'],

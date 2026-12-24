@@ -10,9 +10,8 @@ function fireEB(x, y, ang, speed, r, dmg, kind) {
   if (G.turn) { allyShot(x, y, ang, speed, r, dmg); return; }
   G.eb.push({ x: x, y: y, px: x, py: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, r: r, dmg: dmg, life: 3.5, kind: kind || 'bullet' });
 }
-function rayEnd(x0, y0, ang, maxDist, r) {
+function rayEnd(x0, y0, ang, maxDist, r, step = 7) {
   const cx = Math.cos(ang), cy = Math.sin(ang);
-  const step = 7;
   let d = 0;
   while (d < maxDist) {
     d += step;

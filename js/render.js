@@ -294,7 +294,21 @@ function drawRubble(g, pr) {
     return;
   }
   const n = big ? 7 : 4;
-  ART.ell(g, cx, cy + 2, big ? 13 : 8, big ? 5 : 3, 'rgba(0,0,0,0.20)');
+  // ombra morbida: due ellissi leggere sovrapposte
+  ART.ell(g, cx, cy + 2, big ? 16 : 10, big ? 7 : 4, 'rgba(28,11,8,0.12)');
+  ART.ell(g, cx, cy + 2, big ? 11 : 7, big ? 4 : 2.5, 'rgba(28,11,8,0.16)');
+  // foglio di 3 varianti affiancate, se il PNG c'e'
+  const img = SCENERY.get(big ? 'prop_detriti' : 'prop_detriti_mini');
+  if (img) {
+    const fw = img.width / 3, w = fw * 2 / 3, h = img.height * 2 / 3;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(Math.round(cx), Math.round(cy));
+    if (rr() < 0.5) g.scale(-1, 1);
+    g.drawImage(img, Math.floor(rr() * 3) * fw, 0, fw, img.height, -w / 2, -h / 2, w, h);
+    g.restore();
+    return;
+  }
   for (let i = 0; i < n; i++) {
     const x = cx + (rr() - 0.5) * (big ? 18 : 9), y = cy + (rr() - 0.5) * (big ? 9 : 5);
     const a = rr() * Math.PI, len = (big ? 6 : 4) + rr() * 6, th = 1.2 + rr();
@@ -305,7 +319,7 @@ function drawRubble(g, pr) {
       g.moveTo(-l, -h); g.lineTo(l - 2, -h); g.lineTo(l + 1.5, -h * 0.1); g.lineTo(l - 1, h * 0.2); g.lineTo(l, h);
       g.lineTo(-l + 1, h); g.lineTo(-l - 1.5, h * 0.1); g.closePath(); g.fill();
     };
-    shard(1, '#1d110b'); shard(0, i % 3 ? '#8a5a2e' : '#a8743c');
+    shard(0.6, '#3a2416'); shard(0, i % 3 ? '#8a5a2e' : '#a8743c');
     g.fillStyle = '#d3a466'; g.fillRect(-len / 2 + 1, -th, len - 4, 0.7);
     g.restore();
   }
@@ -357,14 +371,15 @@ function drawPriceTag(g, c) {
 }
 // zoccolo, colonna e piano
 function drawPlinth(g, x, y) {
-  ART.rect(g, x - 12, y + 2, 24, 8, '#0d0706');
+  const k = '#2a1a12';
+  ART.rect(g, x - 12, y + 2, 24, 8, k);
   ART.rect(g, x - 11, y + 3, 22, 6, '#6f6258');
   ART.rect(g, x - 11, y + 3, 22, 1, '#9a8c7c');
-  ART.rect(g, x - 8, y - 6, 16, 9, '#0d0706');
+  ART.rect(g, x - 8, y - 6, 16, 9, k);
   ART.rect(g, x - 7, y - 6, 14, 9, '#8d8072');
   ART.rect(g, x - 7, y - 6, 3, 9, '#ac9d8b');
   ART.rect(g, x + 4, y - 6, 3, 9, '#5d5249');
-  ART.rect(g, x - 11, y - 11, 22, 6, '#0d0706');
+  ART.rect(g, x - 11, y - 11, 22, 6, k);
   ART.rect(g, x - 10, y - 10, 20, 4, '#b3a491');
   ART.rect(g, x - 10, y - 10, 20, 1, '#dccfba');
 }
@@ -374,16 +389,20 @@ function drawPedestal(g, c, t) {
   const col = itemDef(c.spec.id).col;
   const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
   const inShop = !!G.room.shop;
+  const stone = !inShop && SCENERY.get('prop_piedistallo');
+  // altezza dell'oggetto dal piano: segue lo sprite (y - 22 con lo zoccolo disegnato a codice)
+  const iy = stone ? y - 1 - Math.round(stone.height * 2 / 3) : y - 22;
   ART.ell(g, x + 1, y + 8, inShop ? 22 : 15, inShop ? 8 : 5, inShop ? 'rgba(12,4,6,0.6)' : 'rgba(0,0,0,0.34)');
   if (!c.open && !inShop) {
     g.save();
     g.globalAlpha = (0.2 + 0.08 * Math.sin(t * 3 + c.x)) * grow;
-    ART.ell(g, x, y - 20, 17, 17, col);
+    ART.ell(g, x, iy + 2, 17, 17, col);
     g.globalAlpha *= 0.5;
-    ART.ell(g, x, y - 20, 25, 23, col);
+    ART.ell(g, x, iy + 2, 25, 23, col);
     g.restore();
   }
-  if (!inShop || !itemFx(g, 'fx_espositore', 0, x, y + 10, { ay: 1 })) drawPlinth(g, x, y);
+  if (stone) SCENERY.put(g, stone, x, y + 10);
+  else if (!inShop || !itemFx(g, 'fx_espositore', 0, x, y + 10, { ay: 1 })) drawPlinth(g, x, y);
   if (c.open) return;
   if (inShop) {
     // fondo scuro a scalini dietro la merce: stacca dal pavimento qualunque sia il colore
@@ -400,9 +419,9 @@ function drawPedestal(g, c, t) {
   const bob = Math.round(Math.sin(t * 2.6 + c.x) * 2);
   g.save();
   g.globalAlpha = grow;
-  drawUpIcon(g, c.spec.id, x, y - 22 + bob - Math.round((1 - grow) * 10), 1.5);
+  drawUpIcon(g, c.spec.id, x, iy + bob - Math.round((1 - grow) * 10), 1.5);
   g.restore();
-  if (Math.floor(t * 3 + c.x) % 4 === 0) ART.star(g, x + 10, y - 29 + bob, 3, '#fff6d0');
+  if (Math.floor(t * 3 + c.x) % 4 === 0) ART.star(g, x + 10, iy - 7 + bob, 3, '#fff6d0');
 }
 // nome e descrizione dell'oggetto quando gli sei accanto
 function drawItemCard(g, it) {
@@ -647,17 +666,22 @@ function drawAim(g, t) {
   // dalla canna fino al mirino
   const sx = p.x + ax * 12, sy = p.y - 17.8 + ay * 12;
   const dx = mouse.x + view.x - sx, dy = mouse.y + view.y - sy, ang = Math.atan2(dy, dx);
-  const len = rayEnd(sx, sy, ang, Math.hypot(dx, dy), 1.5);
-  const col = p.active === 'secondary' ? '#ffd24a' : '#fff2c8';
+  const dist = Math.hypot(dx, dy), len = rayEnd(sx, sy, ang, dist, 1.5, 1);
+  const col = p.active === 'secondary' ? '#ffd98a' : '#f6ecd0';
   if (len < 14) return;
+  const cx = Math.cos(ang), cy = Math.sin(ang), end = Math.min(len - 2, dist - 8);
+  // puntini sul pixel del canvas, che scorrono in avanti: tenui vicino all'eroe, pieni verso il reticolo
+  const snap = (v) => Math.round(v * 3) / 3;
   g.save();
-  g.globalAlpha = 0.5;
-  g.strokeStyle = col; g.lineWidth = 1;
-  g.setLineDash([4, 4]); g.lineDashOffset = -((t * 26) % 8);
-  g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(ang) * (len - 4), sy + Math.sin(ang) * (len - 4)); g.stroke();
-  g.setLineDash([]);
-  g.globalAlpha = 0.85;
-  ART.rect(g, sx + Math.cos(ang) * (len - 5) - 1, sy + Math.sin(ang) * (len - 5) - 1, 3, 3, col);
+  for (let d = 4 + (t * 14) % 6; d < end; d += 6) {
+    g.globalAlpha = 0.3 + 0.6 * (d / end);
+    ART.rect(g, snap(sx + cx * d - 0.5), snap(sy + cy * d - 0.5), 1, 1, col);
+  }
+  // colpo fermato da un ostacolo: un punto piu' grosso dove arriva
+  if (len < dist) {
+    g.globalAlpha = 0.85;
+    ART.rect(g, snap(sx + cx * (len - 2) - 1), snap(sy + cy * (len - 2) - 1), 2, 2, col);
+  }
   g.restore();
 }
 
@@ -1175,6 +1199,17 @@ function drawEntity(g, e, t) {
   }
 }
 
+// ogiva del colpo nemico, rivolta a destra: bordo bruno, rosso vivo, arancio, nocciolo bianco-giallo
+const ENEMY_SHOT = ['......kkkkkk..', '...kkkrrrrrrk.', '.krrrooooyyork', 'krrooyyywwwyrk', '.krrrooooyyork', '...kkkrrrrrrk.', '......kkkkkk..'];
+const ENEMY_SHOT_PAL = { k: '#2a1a12', r: '#e8371f', o: '#ff8a1e', y: '#ffd84a', w: '#fffbe0' };
+let enemyShotImg = null;
+function enemyShotSprite() {
+  if (enemyShotImg) return enemyShotImg;
+  const c = document.createElement('canvas'); c.width = ENEMY_SHOT[0].length; c.height = ENEMY_SHOT.length;
+  const o = c.getContext('2d');
+  ENEMY_SHOT.forEach((row, y) => [...row].forEach((ch, x) => { if (ENEMY_SHOT_PAL[ch]) { o.fillStyle = ENEMY_SHOT_PAL[ch]; o.fillRect(x, y, 1, 1); } }));
+  return (enemyShotImg = c);
+}
 function drawBullets(g, t) {
   for (let i = 0; i < G.pb.length; i++) {
     const b = G.pb[i];
@@ -1209,32 +1244,21 @@ function drawBullets(g, t) {
     g.restore();
   }
   for (let i = 0; i < G.eb.length; i++) {
-    const b = G.eb[i];
-    // alone del colpo nemico: si legge subito anche sullo sfondo chiaro
-    const halo = b.r + 3.2 + 0.6 * Math.sin(t * 12 + i);
-    ART.ell(g, b.x, b.y, halo + 1, halo + 1, 'rgba(255,70,50,0.38)');
-    ART.ell(g, b.x, b.y, b.r + 1.6, b.r + 1.6, '#140604');
-    g.strokeStyle = '#ff5a3c'; g.lineWidth = 1; g.beginPath(); g.arc(b.x, b.y, b.r + 2.2, 0, TAU); g.stroke();
-    const tail = b.kind === 'heavy' ? 0.05 : b.kind === 'boss' ? 0.035 : 0.026;
-    const tx = b.x - b.vx * tail, ty = b.y - b.vy * tail;
-    if (SCENERY.shot(g, 'proj_enemy', b.x, b.y, Math.atan2(b.vy, b.vx), b.r * (b.kind === 'bullet' || !b.kind ? 4.6 : 4.2), 0.72)) continue;
-    if (b.kind === 'heavy') {
-      ART.line(g, tx, ty, b.x, b.y, '#b3272c', b.r * 1.9);
-      ART.line(g, tx, ty, b.x, b.y, '#ff8a4a', b.r * 1.2);
-      ART.ell(g, b.x, b.y, b.r, b.r, '#1d110b');
-      ART.ell(g, b.x, b.y, b.r - 1.2, b.r - 1.2, '#ffd24a');
-      ART.ell(g, b.x - 0.8, b.y - 0.8, b.r - 2.6, b.r - 2.6, '#fff6d0');
-    } else if (b.kind === 'boss') {
-      ART.line(g, tx, ty, b.x, b.y, '#e0433f', b.r * 1.7);
-      ART.ell(g, b.x, b.y, b.r, b.r, '#3a0d10');
-      ART.ell(g, b.x, b.y, b.r - 1.1, b.r - 1.1, '#ff7a4a');
-      ART.ell(g, b.x - 0.6, b.y - 0.6, b.r - 2.3, b.r - 2.3, '#fff0c0');
-    } else {
-      ART.line(g, tx, ty, b.x, b.y, '#ffb04a', b.r * 1.4);
-      ART.ell(g, b.x, b.y, b.r, b.r, '#1d110b');
-      ART.ell(g, b.x, b.y, b.r - 1, b.r - 1, '#ffd24a');
-      ART.rect(g, Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 2, '#fff6d0');
+    const b = G.eb[i], img = enemyShotSprite();
+    const u = b.r * 0.33; // lato di un pixel dell'ogiva: l'altezza segue il raggio che colpisce
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(b.x, b.y);
+    g.rotate(Math.atan2(b.vy, b.vx));
+    // scia corta: tre tacche che si spengono
+    for (let k = 1; k <= 3; k++) {
+      g.globalAlpha = 0.75 - 0.2 * k;
+      const s = (4 - k) * u * 0.8;
+      ART.rect(g, -u * (9 + k * 3) - s / 2, -s / 2, s * 1.6, s, k === 1 ? '#ff8a1e' : '#e8371f');
     }
+    g.globalAlpha = 1;
+    g.drawImage(img, -u * 9.5, -u * 3.5, u * img.width, u * img.height);
+    g.restore();
   }
 }
 function drawBombs(g, t) {
@@ -1563,10 +1587,13 @@ function drawDoors(g, t) {
       // il lucchetto sta appena dentro la stanza, davanti alla porta
       const lx = d.x + (d.dir === 'W' ? 9 : d.dir === 'E' ? -9 : 0), ly = d.y + (d.dir === 'N' ? 4 : d.dir === 'S' ? -9 : 0);
       g.save();
-      g.globalAlpha = 0.22 + 0.1 * Math.sin(t * 4);
-      ART.ell(g, lx, ly, 16, 14, '#ffd24a');
+      g.globalAlpha = 0.1 + 0.04 * Math.sin(t * 3);
+      ART.ell(g, lx, ly, 14, 13, '#ffb04a');
+      ART.ell(g, lx, ly, 9, 9, '#ffb04a');
       g.restore();
-      drawUpIcon(g, 'lucchetto', lx, ly + (d.warnT > 0 ? Math.round(Math.sin(t * 40)) : 0), 1.5);
+      const sy = ly + (d.warnT > 0 ? Math.round(Math.sin(t * 40)) : 0), img = SCENERY.get('prop_lucchetto');
+      if (img) SCENERY.centred(g, 'prop_lucchetto', lx, sy, img.width * 2 / 3);
+      else drawUpIcon(g, 'lucchetto', lx, sy, 1.5);
     }
   }
 }
