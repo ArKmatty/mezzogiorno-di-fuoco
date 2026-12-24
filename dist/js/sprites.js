@@ -177,6 +177,11 @@
       if (flip) g.scale(-1, 1);
       if (s.anim && !steps && !s.corpse) ART.drawBody(g, im, w, h, FEET - h, PX / k, s);
       else g.drawImage(im, -w / 2, FEET - h - bob, w, h);
+      // oggetti addosso, in pixel dello sprite
+      if (s.gear && !color) {
+        g.translate(-w / 2, FEET - h + (s.anim ? breath : 0)); g.scale(PX / k, PX / k);
+        drawGear(g, GEAR_BODY[face], 1.5);
+      }
       g.restore();
     };
     // morto: il braccio non resta teso, la pistola vola via girando

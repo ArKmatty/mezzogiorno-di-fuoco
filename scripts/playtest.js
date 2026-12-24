@@ -42,7 +42,7 @@ function loadGame() {
   };
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { warn: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'events'].forEach(function (n) {
+  ['i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'actives', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -156,7 +156,7 @@ var __BOT = {
             else {
               const dx = chest.x - p.x, dy = chest.y - p.y;
               __BOT.keyFor(dx, dy);
-              if (cd < 26) { openChest(chest); chestChase = 0; }
+              if (cd < 26) { openChest(chest); chest.taken = true; chestChase = 0; }
             }
           } else if (foes.length > 0) {
             chestChase = 0;
@@ -181,6 +181,7 @@ var __BOT = {
             const ax = tgt.x + (tgt.vx || 0) * lead, ay = (tgt.y - 2) + (tgt.vy || 0) * lead;
             mouse.x = ax - view.x; mouse.y = ay - view.y;
             mouse.down = !blind;
+            if (!blind && frame % 40 === 0 && p.act && activeReady(p)) wantActive = true;
             // movimento: orbita a distanza ~150, schiva i proiettili in arrivo
             let dx = p.x - tgt.x, dy = p.y - tgt.y, dl = Math.hypot(dx, dy) || 1;
             dx /= dl; dy /= dl;

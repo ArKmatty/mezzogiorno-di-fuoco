@@ -22,7 +22,7 @@ Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legen
 
 ## Oggetti e sinergie
 
-Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.
+Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, gli oggetti attivabili (tasto destro) in `js/actives.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.
 
 ## Bilanciamento
 

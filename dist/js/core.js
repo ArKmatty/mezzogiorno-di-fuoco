@@ -243,7 +243,7 @@ function addCredits(n, x, y, silent) {
 // ============================================================
 const keys = Object.create(null);
 const mouse = { x: 400, y: 215, down: false };
-let wantDash = false, wantInteract = false, wantReload = false, wantWeapon = 0;
+let wantDash = false, wantInteract = false, wantReload = false, wantWeapon = 0, wantActive = false;
 let mouseClientX = null, mouseClientY = null;
 // ricalcola la posizione logica del mirino dalla posizione del puntatore e dal rettangolo attuale del canvas
 function applyMouseClient() {
@@ -358,6 +358,7 @@ window.addEventListener('mousemove', function (e) {
   else if (G.state === 'hub') hubHover();
 });
 canvas.addEventListener('mousedown', function (e) {
+  if (e.button === 2 && G.state === 'playing' && !G.mapOpen) { setMouse(e); wantActive = true; }
   if (e.button !== 0) return;
   e.preventDefault();
   Sfx.init();

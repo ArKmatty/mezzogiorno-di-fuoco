@@ -7,6 +7,7 @@
 //  PROIETTILI E NEMICI
 // ============================================================
 function fireEB(x, y, ang, speed, r, dmg, kind) {
+  if (G.turn) { allyShot(x, y, ang, speed, r, dmg); return; }
   G.eb.push({ x: x, y: y, px: x, py: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, r: r, dmg: dmg, life: 3.5, kind: kind || 'bullet' });
 }
 function rayEnd(x0, y0, ang, maxDist, r) {
@@ -159,6 +160,7 @@ function updateBullets(dt) {
     if (dead) { shotEnd(b); G.pb.splice(i, 1); }
   }
   // proiettili nemici
+  dt *= foeTime();
   for (let i = G.eb.length - 1; i >= 0; i--) {
     const b = G.eb[i];
     b.px = b.x; b.py = b.y;
@@ -211,7 +213,7 @@ function updateBullets(dt) {
 }
 
 function resolveSlash(e, def, ang) {
-  const p = G.player; if (p.dead) return;
+  const p = G.turn || G.player; if (p.dead) return;
   const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
   if (d < def.slashReach + p.r && Math.abs(angDiff(Math.atan2(dy, dx), ang)) < def.slashArc * 0.62) {
     if (p.rollIF > 0) collectDodge(p);

@@ -147,6 +147,19 @@ function hudStatusPill(g, x, y, label, col, textCol, frac) {
   }
   return w + 5;
 }
+// oggetto attivabile: icona e tacche di ricarica, una per stanza
+function drawActiveSlot(g, x, y, t) {
+  const p = G.player, def = DATA.ACTIVES[p.act.id], ready = activeReady(p), s = 27;
+  if (G.actShake > 0) x += Math.round(Math.sin(t * 60) * 2);
+  ART.rect(g, x, y, s, s + 8, 'rgba(14,10,8,0.9)');
+  const edge = ready ? (Math.sin(t * 5) > 0 ? '#ffe9a0' : '#ffd24a') : '#5a4330';
+  ART.rect(g, x, y, s, 1, edge); ART.rect(g, x, y + s + 7, s, 1, edge); ART.rect(g, x, y, 1, s + 8, edge); ART.rect(g, x + s - 1, y, 1, s + 8, edge);
+  g.save(); if (!ready) g.globalAlpha = 0.45;
+  drawUpIcon(g, def.id, x + s / 2, y + s / 2, 1.7);
+  g.restore();
+  const n = def.rooms, w = Math.floor((s - 5 - (n - 1)) / n);
+  for (let i = 0; i < n; i++) ART.rect(g, x + 3 + i * (w + 1), y + s + 1, w, 4, i < p.act.charge ? (ready ? '#ffd24a' : '#b98a3c') : '#33241a');
+}
 function drawHUD(g, t) {
   const p = G.player; if (!p) return;
 
@@ -217,6 +230,7 @@ function drawHUD(g, t) {
   }
   // stato temporaneo: frenesia e combo, in pillole sotto la card
   let pillX = L.x + 1;
+  if (p.act) { drawActiveSlot(g, L.x + 1, L.y + L.h + 4, t); pillX += 34; }
   const pillY = L.y + L.h + 4;
   if ((p.frenzyT || 0) > 0) pillX += hudStatusPill(g, pillX, pillY, 'frenesia', '#ff7a4a', '#ffb08a', clamp(p.frenzyT / 2.4, 0, 1));
   if ((p.combo || 0) >= 2) pillX += hudStatusPill(g, pillX, pillY, 'combo x' + p.combo, '#ffd24a', '#ffe9a0', null);
@@ -271,7 +285,7 @@ function drawHUD(g, t) {
   // suggerimento nella stanza iniziale: una sola riga in basso
   const inStart = G.room && G.room.kind === 'start' && G.roomsVisited <= 1;
   if (inStart && !G.mapOpen) {
-    const hint = 'wasd muovi · mouse mira · clic spara · spazio capriola · e interagisci · tab mappa';
+    const hint = 'wasd muovi · mouse mira · clic spara · destro oggetto · spazio capriola · e interagisci · tab mappa';
     const tw = uiMeasure(hint, 10, 600), hx = Math.round(320 - tw / 2), hy = 339;
     ART.rect(g, hx - 9, hy - 4, tw + 18, 15, 'rgba(14,10,8,0.82)');
     ART.rect(g, hx - 9, hy - 4, tw + 18, 1, 'rgba(138,94,46,0.55)');
@@ -1230,7 +1244,7 @@ function drawHelp(g, t) {
   const controls = [
     ['Muovi', keyLabel('up') + ' ' + keyLabel('left') + ' ' + keyLabel('down') + ' ' + keyLabel('right') + ' / FRECCE'],
     ['Mira', 'MOUSE'],
-    ['Spara', 'CLIC SINISTRO'],
+    ['Spara / oggetto', 'CLIC SINISTRO / DESTRO'],
     ['Capriola', keyLabel('roll') + ' / SHIFT'],
     ['Ricarica', keyLabel('reload')],
     ['Arma', '1 / 2 / Q / ROTELLA'],

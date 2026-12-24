@@ -326,7 +326,7 @@ function drawCrack(g, ck, t) {
 // piedistallo di pietra con l'oggetto che galleggia sopra
 function drawPedestal(g, c, t) {
   const x = Math.round(c.x), y = Math.round(c.y);
-  const col = DATA.UPGRADES[c.spec.id].col;
+  const col = itemDef(c.spec.id).col;
   const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
   ART.ell(g, x + 1, y + 8, 15, 5, 'rgba(0,0,0,0.34)');
   if (!c.open) {
@@ -358,10 +358,18 @@ function drawPedestal(g, c, t) {
 }
 // nome e descrizione dell'oggetto quando gli sei accanto
 function drawItemCard(g, it) {
-  const c = it.ref, def = DATA.UPGRADES[c.spec.id], w = 190;
+  const c = it.ref, def = itemDef(c.spec.id), w = 190;
   const desc = uiWrap(sentence(def.desc), w - 16, 10, 500).slice(0, 3);
   const syn = synHintsFor(c.spec.id, G.player).find(function (h) { return h.ready; });
-  const h = 26 + desc.length * 10 + (syn ? 13 : 0);
+  // attivabile: come si usa, cosa lasci in cambio, con quali oggetti presi si combina
+  const act = DATA.ACTIVES[c.spec.id], own = G.player.act, notes = [];
+  if (act) {
+    notes.push([T('Tasto destro') + ' · ' + T('si ricarica in') + ' ' + act.rooms + ' ' + T(act.rooms > 1 ? 'stanze' : 'stanza'), '#8fd0e0']);
+    const bo = activeBoosts(act.id, G.player);
+    if (bo.length) notes.push([uiTruncate(T('Si combina con') + ' ' + bo.map(function (k) { return sentence(itemDef(k).name); }).join(', '), w - 12, 10, 700), '#ffe36a']);
+    if (own) notes.push([T('Lasci qui') + ': ' + sentence(itemDef(own.id).name), '#c9b48a']);
+  }
+  const h = 26 + desc.length * 10 + (syn ? 13 : 0) + (notes.length ? 3 + notes.length * 11 : 0);
   const x = clamp(Math.round(c.x - w / 2), A.x0 + 4, A.x1 - w - 4);
   // sopra l'oggetto; se non ci sta, sotto il personaggio
   let y = Math.round(c.y) - 62 - h;
@@ -369,6 +377,7 @@ function drawItemCard(g, it) {
   flatPanel(g, x, y, w, h, def.col);
   ART.uiText(g, sentence(def.name), x + w / 2, y + 7, '#fff0cd', { align: 'center', size: 13, weight: 700 });
   for (let i = 0; i < desc.length; i++) ART.uiText(g, desc[i], x + w / 2, y + 22 + i * 10, '#e0cca4', { align: 'center', size: 10 });
+  for (let i = 0; i < notes.length; i++) ART.uiText(g, notes[i][0], x + w / 2, y + 24 + desc.length * 10 + i * 11, notes[i][1], { align: 'center', size: 10, weight: 600 });
   if (syn) ART.uiText(g, T('Sinergia pronta:') + ' ' + sentence(syn.name), x + w / 2, y + 24 + desc.length * 10, '#ffe36a', { align: 'center', size: 10, weight: 700 });
 }
 function drawChest(g, c, t) {
@@ -730,7 +739,7 @@ function drawPlayer(g, t) {
     g.globalAlpha = 1;
     // con i fotogrammi disegnati il giro e' gia' nelle pose; altrimenti si ruota il disegno a codice
     if (p.rollIF > 0) g.globalAlpha = 0.88;
-    if (!SCENERY.roll(g, p.rollAng, 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1), 12)) {
+    if (!SCENERY.roll(g, p.rollAng, 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1), 12, function (face, i) { drawGear(g, GEAR_ROLL[face][i], 3); })) {
       // capriola: il corpo si accuccia in una palla, salta e compie un giro completo nella direzione del tuffo
       const ball = 1 - ROLL_TUCK_BALL * tuck;
       g.translate(0, cy);
@@ -752,7 +761,7 @@ function drawPlayer(g, t) {
       t: t, phase: 0.4, moving: p.moving, walk: p.walk || 0,
       attack: clamp((p.recoil || 0) / 4.5, 0, 1), hit: p.hitFlash || 0, kx: p.kx || 0, ky: p.ky || 0
     });
-    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, bowler: false, flaps: false, hero: true, t: t }, heroSet().pal); });
+    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, bowler: false, flaps: false, hero: true, gear: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
       drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: null, bowler: false, flaps: false, hero: true, t: t }, flashPal(heroSet().pal)); });
@@ -860,7 +869,7 @@ function drawEntity(g, e, t) {
   ART.ell(g, x + 1, y + 7, e.r + 4, Math.max(5, e.r * 0.7), 'rgba(0,0,0,0.55)');
   // anello a terra: legge subito il nemico
   {
-    const ringCol = e.type === 'boss' ? (e.phase === 1 ? '#ffd24a' : e.phase === 2 ? '#ff8a3c' : '#ff5a4a') : (e.elite ? '#ffd24a' : '#e0433f');
+    const ringCol = e.type === 'boss' ? (e.phase === 1 ? '#ffd24a' : e.phase === 2 ? '#ff8a3c' : '#ff5a4a') : (e.ally ? '#7fe07a' : e.elite ? '#ffd24a' : '#e0433f');
     g.save(); g.globalAlpha = (e.state === 'spawn' ? 0.25 : 0.7);
     g.strokeStyle = ringCol; g.lineWidth = 1;
     g.beginPath(); g.ellipse(x, y + 7, e.r + 4, (e.r + 4) * 0.42, 0, 0, TAU); g.stroke();
@@ -1144,6 +1153,10 @@ function drawBombs(g, t) {
     ART.ell(g, b.x, b.y + 4, 5, 2.5, 'rgba(0,0,0,0.28)');
     const y = Math.round(b.y - b.h), x = Math.round(b.x);
     ART.ell(g, x, y - 2, 9, 9, 'rgba(255,214,120,0.34)');
+    if (b.kind === 'whisky' && SCENERY.has('icon_whisky')) {
+      g.save(); g.translate(x, y - 2); g.rotate(b.t * 13); SCENERY.centred(g, 'icon_whisky', 0, 0, 13); g.restore();
+      continue;
+    }
     if (b.kind === 'molotov' && drawSpun(g, 'item_molotov', x, y - 2, b.t * 9)) continue;
     if (b.kind === 'dinamite' && drawSpun(g, 'item_dinamite', x, y - 2, b.t * 9)) continue;
     if (b.kind === 'molotov') {
@@ -1507,6 +1520,7 @@ function drawScene(g, t) {
   drawGroundFx(g, t);
   drawFires(g, t);
   drawPickups(g, t);
+  drawRails(g, t);
   const items = [];
   if (G.tumble) items.push({ y: G.tumble.y + 6, k: 0 });
   for (let i = 0; i < room.dyn.length; i++) {
@@ -1522,6 +1536,8 @@ function drawScene(g, t) {
     if (e.state === 'spawn') { items.push({ y: e.y, k: 6, ref: e }); continue; }
     items.push({ y: e.y + (e.dead ? -2 : (e.type === 'boss' ? 9 : 5)), k: 5, ref: e });
   }
+  for (let i = 0; G.allies && i < G.allies.length; i++) items.push({ y: G.allies[i].y + 5, k: 5, ref: G.allies[i] });
+  if (G.train) items.push({ y: G.train.y + ACTIVE.trainHalf - 8, k: 8 });
   items.sort(function (a, b) { return a.y - b.y; });
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
@@ -1531,6 +1547,7 @@ function drawScene(g, t) {
     else if (it.k === 3) drawChest(g, it.ref, t);
     else if (it.k === 4) drawPlayer(g, t);
     else if (it.k === 6) drawSpawnWarn(g, it.ref, t);
+    else if (it.k === 8) drawTrain(g, t);
     else if (it.k === 7) drawEntity(g, it.ref, t);
     else drawEntity(g, it.ref, t);
   }
@@ -1542,6 +1559,7 @@ function drawScene(g, t) {
   drawItemAuras(g, t);
   drawBullets(g, t);
   drawZaps(g, t);
+  drawActiveFx(g, t);
   drawHats(g);
   drawParticles(g, t);
   drawTexts(g);

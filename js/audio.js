@@ -863,6 +863,26 @@ const Sfx = (function () {
       tone({ type: 'sawtooth', f0: 1500 * r, f1: 190, dur: 0.1, vol: 0.05, slide: 0.08, attack: 0.001 });
       tone({ type: 'square', f0: 110 * r, dur: 0.09, vol: 0.04, attack: 0.002 });
     },
+    whistle() {
+      // fischio a vapore: tre note insieme che salgono e calano, poi un secondo fischio piu' lungo
+      [[0, 0.24], [0.32, 0.62]].forEach(function (b) {
+        [587, 740, 880].forEach(function (f, i) { tone({ type: i ? 'triangle' : 'sawtooth', f0: f * 0.93, f1: f, slide: 0.07, dur: b[1], vol: i ? 0.09 : 0.035, delay: b[0], attack: 0.03 }); });
+        noise({ type: 'bandpass', f0: 2600, f1: 2100, q: 0.7, dur: b[1], vol: 0.09, delay: b[0], attack: 0.03 });
+      });
+    },
+    train() {
+      // passaggio del treno: rombo e colpi delle ruote che accelerano
+      noise({ type: 'lowpass', f0: 420, f1: 130, dur: 1.5, vol: 0.4, attack: 0.12 });
+      for (let i = 0; i < 11; i++) {
+        noise({ type: 'bandpass', f0: 900, f1: 380, q: 1.2, dur: 0.07, vol: 0.2, delay: 0.04 + i * 0.13, attack: 0.002 });
+        tone({ type: 'sine', f0: 96, f1: 46, dur: 0.09, vol: 0.2, delay: 0.04 + i * 0.13, attack: 0.002 });
+      }
+    },
+    clock() {
+      // quattro ticchettii che rallentano, sopra una nota che scende
+      [0, 0.13, 0.31, 0.56].forEach(function (d, i) { tone({ type: 'square', f0: i % 2 ? 1500 : 2050, dur: 0.03, vol: 0.09, delay: d, attack: 0.001 }); noise({ type: 'highpass', f0: 5000, dur: 0.02, vol: 0.08, delay: d, attack: 0.001 }); });
+      tone({ type: 'sine', f0: 520, f1: 130, slide: 0.6, dur: 0.7, vol: 0.12, attack: 0.01 });
+    },
     molotov() {
       // lancio della bottiglia infuocata: fruscio in salita
       noise({ type: 'bandpass', f0: 800, f1: 2300, dur: 0.18, vol: 0.15, q: 1.1, attack: 0.02 });

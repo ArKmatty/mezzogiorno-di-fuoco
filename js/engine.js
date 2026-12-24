@@ -700,11 +700,11 @@ function spawnChest(kind) {
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; spawnSpark(sp.x, sp.y, Math.cos(a) * (40 + Math.random() * 50), Math.sin(a) * (30 + Math.random() * 40) - 30, '#ffe36a', 0.45, 2); }
 }
 function spawnPedestal(spec) {
-  if (!spec.id) spec.id = pickUpgrades(1)[0];
+  if (!spec.id) spec.id = pickPedestalItem();
   const sp = findChestSpot(CFG.door.centerX, G.room.kind === 'boss' ? 186 : CFG.spawn.y - 150);
   G.chests.push({ x: sp.x, y: sp.y, kind: 'item', spec: spec, open: false, spawnT: 0.7, t: 0 });
   Sfx.play('ammo');
-  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; spawnSpark(sp.x, sp.y, Math.cos(a) * (40 + Math.random() * 50), Math.sin(a) * (30 + Math.random() * 40) - 30, DATA.UPGRADES[spec.id].col, 0.45, 2); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; spawnSpark(sp.x, sp.y, Math.cos(a) * (40 + Math.random() * 50), Math.sin(a) * (30 + Math.random() * 40) - 30, itemDef(spec.id).col, 0.45, 2); }
 }
 // entrando in una stanza tornano i premi apparsi e non ancora presi
 function respawnRewards(room) {
@@ -716,16 +716,20 @@ function countChest() {
 }
 // prende l'oggetto dal piedistallo; nella stanza del tesoro puo scattare un'imboscata
 function takeItem(c) {
-  const room = G.room, p = G.player;
+  const room = G.room, p = G.player, first = !c.spec.counted;
+  const active = !!DATA.ACTIVES[c.spec.id];
+  if (active) takeActive(c);
+  else {
   c.open = true; c.t = 0; c.spec.taken = true;
-  countChest();
+  if (first) countChest();
   const toast = applyUpgrade(c.spec.id); toast.life = 3.4;
   G.toast = null; showToast(toast);
   Sfx.play('itemGet');
   G.hudFlash = 0.4;
   spawnRing(c.x, c.y - 14, 4, 60, 0.3, '255,230,140', 0.7);
   for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 90; spawnSpark(c.x, c.y - 18, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 2 ? DATA.UPGRADES[c.spec.id].col : '#fff6d0', 0.5, 2); }
-  if (room && room.mod === 'tesoro' && room.kind === 'combat' && rollAmbush(room, c.x, c.y, 0.32 + (G.floor - 1) * 0.06)) {
+  }
+  if (first && room && room.mod === 'tesoro' && room.kind === 'combat' && rollAmbush(room, c.x, c.y, 0.32 + (G.floor - 1) * 0.06)) {
     // l'imboscata si paga in crediti
     addCredits(Math.round(25 * (1 + 0.5 * (p.ups.fortuna || 0))), c.x, c.y - 34);
   }
@@ -892,18 +896,18 @@ function updatePickups(dt) {
 }
 function spawnBomb(sx, sy, tx, ty, T, hMax, r, kind, fireLife) {
   tx = clamp(tx, A.x0 + 14, A.x1 - 14); ty = clamp(ty, A.y0 + 12, A.y1 - 14);
-  G.bombs.push({ sx: sx, sy: sy, tx: tx, ty: ty, x: sx, y: sy, h: 0, t: 0, T: T, hMax: hMax, r: r, spin: Math.random() * TAU, kind: kind || 'bomba', fireLife: fireLife || 3.2 });
+  G.bombs.push({ sx: sx, sy: sy, tx: tx, ty: ty, x: sx, y: sy, h: 0, t: 0, T: T, hMax: hMax, r: r, spin: Math.random() * TAU, kind: kind || 'bomba', fireLife: fireLife || 3.2, friendly: !!G.turn });
 }
 function updateBombs(dt) {
   for (let i = G.bombs.length - 1; i >= 0; i--) {
     const b = G.bombs[i];
     if (!b) continue; // l'esplosione che uccide il boss svuota la lista a meta' giro
-    b.t += dt;
+    b.t += b.friendly ? dt : dt * foeTime();
     const u = clamp(b.t / b.T, 0, 1);
     b.x = b.sx + (b.tx - b.sx) * u; b.y = b.sy + (b.ty - b.sy) * u;
     b.h = Math.sin(u * Math.PI) * b.hMax;
     if (u >= 1 && pullBeforeBoom(b, dt)) continue;
-    if (u >= 1) { G.bombs.splice(i, 1); if (b.friendly) boomStrike({ x: b.tx, y: b.ty, r: b.r, friendly: true }); else if (b.kind === 'molotov') igniteMolotov(b); else explodeBomb(b); }
+    if (u >= 1) { G.bombs.splice(i, 1); if (b.kind === 'whisky') spillBottle(b); else if (b.friendly) boomStrike({ x: b.tx, y: b.ty, r: b.r, friendly: true }); else if (b.kind === 'molotov') igniteMolotov(b); else explodeBomb(b); }
   }
 }
 function explodeBomb(b) {
@@ -955,6 +959,7 @@ function explodeKeg(pr) {
   Sfx.play('explosion'); addShake(5.5, 0.3); G.hitstop = Math.max(G.hitstop, 0.035);
   spawnDust(cx, cy, 8, 'big');
   for (let i = 0; i < 18; i++) { const a = Math.random() * TAU, sp = 60 + Math.random() * 190; spawnSpark(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 3 === 0 ? '#ffd24a' : i % 2 ? '#e8761e' : '#ff5a3c', 0.5, i % 3 === 0 ? 3 : 2); }
+  if (pr.mine) kegBlast(pr);
   // danno ad area: giocatore, nemici, arredi, altre botti
   const p = G.player;
   if (p && !p.dead) {
@@ -971,7 +976,7 @@ function explodeKeg(pr) {
     if (d > 72 + e.r) continue;
     if (e.type === 'boss' && e.bp === 'trans') continue;
     const dx = e.x - cx, dy = e.y - cy;
-    hitEnemy(e, { dmg: 3, vx: dx * 3, vy: dy * 3, knock: 170, x: cx, y: cy, r: 3, noShield: true, kind: 'heavy' });
+    hitEnemy(e, { dmg: pr.mine ? 5 : 3, vx: dx * 3, vy: dy * 3, knock: 170, x: cx, y: cy, r: 3, noShield: true, kind: 'heavy' });
   }
   const room = G.room;
   if (room) {
@@ -1396,6 +1401,7 @@ function collectDodge(p) {
   }
 }
 function damagePlayer(p, dmg, fx, fy) {
+  if (p.foe) { allyHit(p.foe, dmg, fx, fy); return; } // il colpo e' di un bandito passato dalla tua parte
   if (p.dead || p.iframe > 0 || p.rollIF > 0) return;
   p.hp = Math.max(0, p.hp - dmg);
   p.iframe = CFG.player.hitIFrames * (1 + 0.45 * (p.ups.sangue || 0));
@@ -1459,7 +1465,10 @@ function updatePlayer(dt) {
   if (keyDown('down')) iy += 1;
   const il = Math.hypot(ix, iy);
   if (il > 0) { ix /= il; iy /= il; }
+  // Tonico: per un po' i passi sbandano
+  if (p.dizzyT > 0 && il > 0) { const a = Math.atan2(iy, ix) + Math.sin(G.runTime * 4.2) * 0.75; ix = Math.cos(a) * 0.82; iy = Math.sin(a) * 0.82; }
   const locked = G.state === 'transitionIn' || G.state === 'transitionOut';
+  if (wantActive) { wantActive = false; if (!locked) useActive(p); }
   if (wantDash) {
     wantDash = false;
     // capriola: solo se quella precedente e il recupero sono finiti

@@ -37,7 +37,7 @@ function loadGame(storage) {
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { info: function () {}, warn: function () {}, error: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'events'].forEach(function (n) {
+  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'actives', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -605,6 +605,64 @@ test('banditi: la vita cresce con il piano, quella dei boss no', function () {
   const base = g.run('CFG.enemy.pistolero.hp');
   assert.deepStrictEqual(Array.from(hp), [1, 1.35, 1.7, 2.1].map(function (m) { return Math.round(base * m); }));
   assert.ok(g.run('(function () { G.floor = 4; const e = makeEnemy("pistolero", 0, 100, 100, Math.random, true); return e.hp === e.maxHp && e.hp > ' + hp[3] + '; })()'), 'l\'elite non ha più vita del bandito');
+});
+
+// ---------------- oggetti attivabili ----------------
+const GIVE = 'function give(id) { G.player.act = { id: id, charge: DATA.ACTIVES[id].rooms }; mouse.x = 330 - view.x; mouse.y = 180 - view.y; G.player.aim = 0; return useActive(G.player); }' +
+  'function tick(s) { for (let i = 0; i < s * 60; i++) { G.hitstop = 0; G.slowT = 0; G.player.iframe = Math.max(G.player.iframe, 0); update(1 / 60); } }';
+function activeGame() { const g = arenaGame(); g.run(GIVE); return g; }
+
+test('attivabili: si usano da carichi, si ricaricano pulendo le stanze e si scambiano sul piedistallo', function () {
+  const g = activeGame();
+  g.run('arena([], [[300, 180]]);');
+  assert.ok(g.run('give("orologio") && G.player.act.charge === 0'));
+  assert.strictEqual(g.run('useActive(G.player)'), false, 'scarico non parte');
+  g.run('for (let i = 0; i < 9; i++) chargeActive(G.player);');
+  assert.strictEqual(g.run('G.player.act.charge'), 3, 'non supera il massimo');
+  g.run('goCombat(); G.player.act = { id: "treno", charge: 0 }; G.room.itemSpec = null; settle();');
+  assert.strictEqual(g.run('G.player.act.charge'), 1, 'una stanza pulita, una tacca');
+  g.run('arena([], []); G.player.act = { id: "treno", charge: 1 }; G.chests = []; spawnPedestal({ id: "dado" }); G.chests[0].spawnT = 0; openChest(G.chests[0]);');
+  assert.ok(g.run('G.player.act.id === "dado" && G.player.act.charge === 4 && !G.chests[0].open && G.chests[0].spec.id === "treno"'));
+  g.run('var n = G.runStats.chests; openChest(G.chests[0]);');
+  assert.ok(g.run('G.player.act.id === "treno" && G.player.act.charge === 1 && G.runStats.chests === n'), 'la carica resta quella di prima e lo scambio non conta come premio');
+});
+test('attivabili: barile, bottiglia e treno', function () {
+  const g = activeGame();
+  g.run('arena([], [[300, 180]]); give("barile"); tick(0.4); var k = G.room.dyn[0]; G.player.x = 60; G.enemies[0].x = k.x + 30; G.enemies[0].y = k.y; explodeKeg(k);');
+  assert.ok(g.run('lost(0) >= 5'));
+  g.run('arena(["dinamite", "fuoco"]); give("barile"); G.player.x = 60; explodeKeg(G.room.dyn[0]);');
+  assert.ok(g.run('G.bombs.length === 3 && G.bombs[0].friendly && G.room.puddles[0].flame'), 'candelotti e fiamme');
+  g.run('arena([], [[330, 180], [330, 300]]); give("whisky"); for (let i = 0; i < 40; i++) updateBombs(1 / 60);');
+  assert.ok(g.run('G.room.puddles.length === 1 && foeTime(G.enemies[0]) < 1 && foeTime(G.enemies[1]) === 1'), 'la pozza rallenta');
+  g.run('arena(["fuoco"]); give("whisky"); for (let i = 0; i < 40; i++) updateBombs(1 / 60);');
+  assert.ok(g.run('G.room.puddles[0].burn > 0'));
+  g.run('arena(["telegrafo"], [[330, 180]]); give("whisky"); for (let i = 0; i < 40; i++) updateBombs(1 / 60);');
+  assert.ok(g.run('lost(0) >= 1'), 'la pozza conduce la scossa');
+  g.run('arena([], [[330, 180], [330, 300]]); G.player.x = 330; give("treno"); var hp = G.player.hp; for (let i = 0; i < 240; i++) updateTrain(1 / 60);');
+  assert.ok(g.run('lost(0) === 10 && lost(1) === 0 && G.player.hp === hp && G.train === null'), 'travolge solo chi sta sui binari');
+});
+test('attivabili: orologio, mezzogiorno, tonico, taglia e dado', function () {
+  const g = activeGame();
+  g.run('arena([], [[500, 180]]); fireEB(400, 100, 0, 100, 2, 1); give("orologio"); var x0 = G.eb[0].x; updateBullets(0.1);');
+  assert.ok(Math.abs(g.run('G.eb[0].x - x0') - 3.5) < 0.01, 'proiettili al rallentatore');
+  g.run('arena(["serpente"], [[300, 180], [300, 260]]); give("mezzogiorno"); for (let i = 0; i < 40; i++) updateActives(1 / 60); fly(0.6);');
+  assert.ok(g.run('lost(0) >= 2 && lost(1) >= 2 && G.enemies[1].poisT > 0'));
+  assert.strictEqual(g.run('arena([]); give("mezzogiorno")'), false, 'senza bersagli non si spreca');
+  assert.ok(g.run('G.player.act.charge === 3'));
+  assert.strictEqual(g.run('arena([]); G.player.hp = G.player.maxHp; give("tonico")'), false);
+  assert.ok(g.run('G.player.hp = 1; give("tonico"); G.player.hp === 2 && G.player.dizzyT > 0'));
+  assert.ok(g.run('arena(["cuore"]); G.player.hp = 1; give("tonico"); G.player.hp === 3'));
+  g.run('arena([], [[330, 180], [380, 180]]); G.player.iframe = 99; give("taglia");');
+  assert.ok(g.run('G.enemies.length === 1 && G.allies.length === 1'));
+  g.run('var hp = G.player.hp; G.player.iframe = 0; G.player.x = 60; G.player.y = 60; for (let i = 0; i < 240; i++) updateAllies(1 / 60);');
+  assert.ok(g.run('lost(0) > 0 && G.player.hp === hp && G.turn === null'), 'il bandito colpisce i suoi');
+  ['pistolero', 'cecchino', 'dinamitardo', 'cane', 'caricatore', 'cavaliere', 'scudiero', 'piromane', 'lupo', 'bandolero', 'tiratore'].forEach(function (type) {
+    g.run('arena([], [[380, 180, 900]]); G.player.x = 60; G.player.y = 60; var a = makeEnemy("' + type + '", 0, 300, 180, Math.random, false); a.state = "chase"; G.enemies.push(a); recruit(a);' +
+      'var hp = G.player.hp; for (let i = 0; i < 900; i++) { updateAllies(1 / 60); updateBullets(1 / 60); updateBombs(1 / 60); G.enemies[0].x = 380; G.enemies[0].y = 180; }');
+    assert.ok(g.run('lost(0) > 0 && G.player.hp === hp && G.eb.length === 0'), type + ' alleato combatte e non ferisce il giocatore');
+  });
+  g.run('arena([]); G.allies = []; G.chests = []; spawnPedestal({ id: "stivali" }); spawnPedestal({ id: "treno" }); give("dado");');
+  assert.ok(g.run('G.chests[0].spec.id !== "stivali" && !!DATA.UPGRADES[G.chests[0].spec.id] && G.chests[1].spec.id !== "treno" && !!DATA.ACTIVES[G.chests[1].spec.id]'));
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');

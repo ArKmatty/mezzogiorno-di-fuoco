@@ -111,7 +111,7 @@ function steerShot(b, dt) {
     turnShot(b, Math.atan2(dy, dx));
     return false;
   }
-  const mag = upN('calamita');
+  const mag = upN('calamita') * (clockOn() ? 3 : 1);
   if (mag && b.shot) {
     const cur = Math.atan2(b.vy, b.vx);
     const foe = nearestFoe(b.x, b.y, 110 + 30 * mag, b.hit, function (e) { return Math.abs(angDiff(Math.atan2(e.y - 2 - b.y, e.x - b.x), cur)) < 1.2; });
@@ -139,7 +139,7 @@ function splitShot(b, skip, count) {
   if (!b.shot || b.shard) return;
   const a = Math.atan2(b.vy, b.vx), n = Math.min(4, count);
   for (let i = 0; i < n && G.pb.length < ITEM.maxShots; i++) {
-    pushShot(b.x, b.y, a + (n === 1 ? 0 : (i / (n - 1) - 0.5) * 1.3), 430, { r: 1.9, dmg: Math.max(0.5, b.dmg * 0.5), life: 0.3, kind: 'scheggia', shard: true, hit: skip ? [skip] : [], knock: 20 });
+    pushShot(b.x, b.y, a + (n === 1 ? 0 : (i / (n - 1) - 0.5) * 1.3), 430, { r: 1.9, dmg: Math.max(0.5, b.dmg * 0.5), life: clockOn() ? 0.75 : 0.3, kind: 'scheggia', shard: true, hit: skip ? [skip] : [], knock: 20 });
   }
 }
 // rimbalzo su muro o arredo
@@ -153,6 +153,7 @@ function shotBounced(b) {
 
 // ---------------- impatto ----------------
 function shotHit(b, e) {
+  if (b.ally && upN('serpente') && !e.dead) poison(e);
   if (!b.shot) return;
   if (upN('punte')) splitShot(b, e, 1 + upN('punte'));
   if (upN('serpente') && !e.dead) poison(e);
@@ -160,7 +161,7 @@ function shotHit(b, e) {
   if (wire) {
     const next = nearestFoe(e.x, e.y - 2, ITEM.zapRange, [e]);
     if (next) zap(e.x, e.y - 4, next, ITEM.zapDmg, wire - 1, [e]);
-    if (synOn('corto')) shockPuddles(e.x, e.y, e);
+    if (wetWire()) shockPuddles(e.x, e.y, e);
   }
 }
 // il colpo e' finito: quello col whisky lascia la pozza
@@ -198,7 +199,7 @@ function zap(x, y, e, dmg, jumps, done) {
   done = done.concat(e);
   const ex = e.x, ey = e.y;
   chipHurt(e, dmg, Math.atan2(ey - y, ex - x));
-  if (synOn('corto')) shockPuddles(ex, ey, e);
+  if (wetWire()) shockPuddles(ex, ey, e);
   if (jumps > 0) {
     const next = nearestFoe(ex, ey - 2, ITEM.zapRange, done);
     if (next) zap(ex, ey - 4, next, dmg, jumps - 1, done);

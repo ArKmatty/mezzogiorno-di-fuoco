@@ -109,6 +109,20 @@ const DATA = (function () {
   };
   const UPGRADE_IDS = ['doppia', 'ferro', 'calamita', 'punte', 'serpente', 'telegrafo', 'fiaschetta', 'stella', 'fuoco', 'lazo', 'dinamite', 'cuore', 'grilletto', 'ricarica', 'stivali', 'schivata', 'calibro', 'perforante', 'mira', 'sangue', 'frenesia', 'riflesso', 'fortuna', 'rimbalzo', 'ultimo', 'tuffo'];
 
+  // ---------------- OGGETTI ATTIVABILI ----------------
+  // tasto destro; rooms = stanze da pulire per ricaricarlo; boost = oggetti che ne cambiano l'effetto (actives.js)
+  const ACTIVES = {
+    barile: { id: 'barile', name: 'Barile di polvere', desc: 'Lo fai rotolare avanti: esplode quando gli spari', col: '#e0433f', rooms: 2, boost: ['dinamite', 'fuoco'] },
+    whisky: { id: 'whisky', name: 'Bottiglia di whisky', desc: 'Lancia una grande pozza che rallenta i banditi e poi prende fuoco', col: '#d9902a', rooms: 1, boost: ['fiaschetta', 'telegrafo', 'fuoco'] },
+    treno: { id: 'treno', name: 'Fischietto del treno', desc: 'Un treno attraversa la stanza dove miri e travolge tutti', col: '#c9d4e0', rooms: 4, boost: [] },
+    orologio: { id: 'orologio', name: 'Orologio da taschino', desc: 'Banditi e proiettili nemici rallentano per 4 secondi', col: '#8fd0e0', rooms: 3, boost: ['calamita', 'punte'] },
+    mezzogiorno: { id: 'mezzogiorno', name: 'Mezzogiorno', desc: 'Un colpo a ogni bandito che vedi, tutti insieme', col: '#ffd24a', rooms: 3, boost: ['fuoco', 'serpente', 'telegrafo', 'punte', 'doppia'] },
+    tonico: { id: 'tonico', name: 'Tonico del ciarlatano', desc: 'Cura 1 vita, ma per un po\' barcolli', col: '#9be05a', rooms: 4, boost: ['cuore'] },
+    taglia: { id: 'taglia', name: 'Manifesto di taglia', desc: 'Il bandito che punti combatte per te fino a fine stanza', col: '#e8cf9a', rooms: 2, boost: ['serpente'] },
+    dado: { id: 'dado', name: 'Dado truccato', desc: 'Cambia gli oggetti sui piedistalli della stanza', col: '#f2e8d0', rooms: 4, boost: [] },
+  };
+  const ACTIVE_IDS = Object.keys(ACTIVES);
+
   // ---------------- SINERGIE ----------------
   // due oggetti diversi insieme cambiano il modo di giocare; gli effetti stanno in items.js
   const SYNERGIES = [
@@ -606,7 +620,7 @@ const DATA = (function () {
 
   return {
     WEAPONS, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,
-    SKINS, UPGRADES, UPGRADE_IDS, SYNERGIES,
+    SKINS, UPGRADES, UPGRADE_IDS, ACTIVES, ACTIVE_IDS, SYNERGIES,
     FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, SPECIAL_SHAPES,
   };
 })();

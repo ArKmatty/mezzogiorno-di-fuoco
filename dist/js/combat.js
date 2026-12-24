@@ -214,6 +214,7 @@ function openDoor() {
   // nella stanza d'ingresso la porta e gia aperta: niente striscione che coprirebbe il titolo del piano
   G.bannerT = (room && room.kind === 'start') ? 0 : 2.8;
   if (freshClear) G.roomsCleared++;
+  if (freshClear && room.kind !== 'start' && room.kind !== 'secret') chargeActive(G.player);
   Sfx.setMusicMood('explore');
   if (room) { room.cleared = true; room.rewarded = true; }
   if (freshClear && room.kind !== 'boss' && room.kind !== 'start') addCredits(room.kind === 'secret' ? 25 : 5, null, null, true);
@@ -265,6 +266,7 @@ function updateBurn(dt) {
 function updateWorld(dt) {
   updateBurn(dt);
   updateItems(dt);
+  updateActives(dt);
   updatePuddles(dt);
   if (G.door.state === 'open') G.door.openT = Math.min(1, G.door.openT + dt / CFG.door.openTime);
   const room = G.room;
@@ -286,7 +288,7 @@ function updateWorld(dt) {
       if (e.deadT > 0.85) G.enemies.splice(i, 1);
       continue;
     }
-    if (!p.dead) updateEnemy(e, dt, p); else { e.vx = 0; e.vy = 0; e.moving = false; }
+    if (!p.dead) updateEnemy(e, dt * foeTime(e), p); else { e.vx = 0; e.vy = 0; e.moving = false; }
     if (!e.dead) alive++;
   }
   // rinforzi dalle porte laterali: avviso, poi entrano

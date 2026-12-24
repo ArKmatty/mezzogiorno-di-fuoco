@@ -1635,6 +1635,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_binari": {
+  "file": "assets/sprites/fx_binari.png",
+  "rects": [
+   [
+    0,
+    1,
+    48,
+    38
+   ]
+  ]
+ },
  "fx_boom": {
   "file": "assets/sprites/fx_boom.png",
   "rects": [
@@ -1654,6 +1665,28 @@ var SPRITE_MANIFEST = {
     2,
     391,
     20
+   ]
+  ]
+ },
+ "fx_cappello": {
+  "file": "assets/sprites/fx_cappello.png",
+  "rects": [
+   [
+    6,
+    0,
+    277,
+    34
+   ]
+  ]
+ },
+ "fx_distintivo": {
+  "file": "assets/sprites/fx_distintivo.png",
+  "rects": [
+   [
+    0,
+    0,
+    13,
+    13
    ]
   ]
  },
@@ -1679,6 +1712,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_fumo": {
+  "file": "assets/sprites/fx_fumo.png",
+  "rects": [
+   [
+    13,
+    2,
+    334,
+    38
+   ]
+  ]
+ },
  "fx_gas": {
   "file": "assets/sprites/fx_gas.png",
   "rects": [
@@ -1687,6 +1731,17 @@ var SPRITE_MANIFEST = {
     7,
     538,
     25
+   ]
+  ]
+ },
+ "fx_mirino": {
+  "file": "assets/sprites/fx_mirino.png",
+  "rects": [
+   [
+    0,
+    0,
+    328,
+    42
    ]
   ]
  },
@@ -1734,6 +1789,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_treno": {
+  "file": "assets/sprites/fx_treno.png",
+  "rects": [
+   [
+    0,
+    1,
+    3552,
+    139
+   ]
+  ]
+ },
  "fx_vortice": {
   "file": "assets/sprites/fx_vortice.png",
   "rects": [
@@ -1753,6 +1819,17 @@ var SPRITE_MANIFEST = {
     2,
     198,
     91
+   ]
+  ]
+ },
+ "icon_barile": {
+  "file": "assets/sprites/icon_barile.png",
+  "rects": [
+   [
+    2,
+    2,
+    100,
+    116
    ]
   ]
  },
@@ -1797,6 +1874,17 @@ var SPRITE_MANIFEST = {
     2,
     126,
     115
+   ]
+  ]
+ },
+ "icon_dado": {
+  "file": "assets/sprites/icon_dado.png",
+  "rects": [
+   [
+    2,
+    2,
+    96,
+    108
    ]
   ]
  },
@@ -1910,6 +1998,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "icon_mezzogiorno": {
+  "file": "assets/sprites/icon_mezzogiorno.png",
+  "rects": [
+   [
+    2,
+    2,
+    116,
+    104
+   ]
+  ]
+ },
  "icon_mira": {
   "file": "assets/sprites/icon_mira.png",
   "rects": [
@@ -1929,6 +2028,17 @@ var SPRITE_MANIFEST = {
     2,
     126,
     123
+   ]
+  ]
+ },
+ "icon_orologio": {
+  "file": "assets/sprites/icon_orologio.png",
+  "rects": [
+   [
+    2,
+    2,
+    96,
+    116
    ]
   ]
  },
@@ -2042,6 +2152,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "icon_taglia": {
+  "file": "assets/sprites/icon_taglia.png",
+  "rects": [
+   [
+    2,
+    2,
+    90,
+    114
+   ]
+  ]
+ },
  "icon_telegrafo": {
   "file": "assets/sprites/icon_telegrafo.png",
   "rects": [
@@ -2050,6 +2171,28 @@ var SPRITE_MANIFEST = {
     2,
     128,
     112
+   ]
+  ]
+ },
+ "icon_tonico": {
+  "file": "assets/sprites/icon_tonico.png",
+  "rects": [
+   [
+    2,
+    2,
+    72,
+    110
+   ]
+  ]
+ },
+ "icon_treno": {
+  "file": "assets/sprites/icon_treno.png",
+  "rects": [
+   [
+    2,
+    2,
+    116,
+    110
    ]
   ]
  },
@@ -2072,6 +2215,17 @@ var SPRITE_MANIFEST = {
     2,
     123,
     126
+   ]
+  ]
+ },
+ "icon_whisky": {
+  "file": "assets/sprites/icon_whisky.png",
+  "rects": [
+   [
+    2,
+    2,
+    68,
+    116
    ]
   ]
  },

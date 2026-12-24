@@ -8,6 +8,7 @@
 const ITEM_FX = {
   fx_fiamma: [30, 44, 12, 14], fx_gas: [46, 38, 12, 9], fx_stella: [30, 30, 12, 14], fx_cannone: [50, 24, 8, 16],
   fx_scheggia: [16, 7, 1, 1], fx_pozza: [96, 58, 8, 6], fx_vortice: [150, 108, 10, 18], fx_scarica: [40, 40, 6, 30],
+  fx_treno: [444, 140, 8, 24], fx_fumo: [44, 44, 8, 10], fx_cappello: [24, 34, 12, 14], fx_distintivo: [13, 13, 1, 1], fx_mirino: [42, 42, 8, 15], fx_binari: [48, 40, 1, 1],
 };
 const FX_UNIT = 2 / 3; // un pixel del foglio = 2 pixel di schermo, come gli altri sprite
 // disegna un fotogramma col centro in x,y (ax, ay = punto di appoggio, 0..1). false se manca il file
@@ -133,4 +134,74 @@ function drawItemAuras(g, t) {
 // Pacco regalo: polvere risucchiata verso il candelotto
 function drawPull(g, b, t) {
   if (b.fuse > 0) itemFx(g, 'fx_vortice', fxFrame('fx_vortice', t), b.tx, b.ty, { scale: 1.6 + b.fuse * 0.8, alpha: 0.55 });
+}
+
+// ---------------- oggetti addosso all'eroe ----------------
+// punti sul corpo, in pixel dello sprite: s = stella sul petto, h = cima del cappello [x, y, giro].
+// Di schiena la stella non si vede; nella capriola ogni figura ha i suoi punti.
+const GEAR_BODY = { davanti: { s: [30, 33], h: [24, 4] }, lato: { s: [30, 34], h: [30, 6] }, dietro: { h: [26, 5] } };
+const GEAR_ROLL = {
+  davanti: [{ s: [82, 68], h: [63, 15] }, { h: [191, 62] }, { s: [332, 66, Math.PI], h: [312, 115, Math.PI] }, { s: [450, 74], h: [433, 20] }],
+  lato: [{ s: [84, 72], h: [92, 12] }, { h: [260, 88, 1.57] }, { h: [352, 116, 2.5] }, { s: [464, 78], h: [474, 24] }],
+  dietro: [{ h: [72, 12] }, {}, { h: [300, 118, Math.PI] }, { h: [427, 20] }],
+};
+// scale = quanti pixel dello sprite vale un'unita' di gioco
+function drawGear(g, at, scale) {
+  if (at.s && upN('stella')) itemFx(g, 'fx_distintivo', 0, at.s[0], at.s[1], { scale: scale, rot: at.s[2] });
+  if (at.h && upN('fuoco')) itemFx(g, 'fx_cappello', fxFrame('fx_cappello', G.runTime), at.h[0], at.h[1], { scale: scale, rot: at.h[2], ay: 0.88 });
+}
+
+// ---------------- oggetti attivabili ----------------
+// binari: spuntano da un lato all'altro mentre il treno fischia, tremano, poi svaniscono dietro di lui
+function drawRails(g, t) {
+  const tr = G.train; if (!tr) return;
+  const k = clamp(tr.t / (ACTIVE.trainWarn * 0.45), 0, 1), w = A.x1 - A.x0, sp = trainSpan(tr);
+  const gone = tr.dir > 0 ? sp[0] > A.x1 : sp[1] < A.x0;
+  const jit = tr.t > ACTIVE.trainWarn * 0.45 && !gone ? Math.round(Math.sin(t * 70)) / 3 : 0;
+  g.save();
+  g.beginPath(); g.rect(tr.dir > 0 ? A.x0 : A.x1 - w * k, tr.y - 20, w * k, 44); g.clip();
+  if (gone) g.globalAlpha = clamp(1 - (tr.dir > 0 ? sp[0] - A.x1 : A.x0 - sp[1]) / 200, 0, 1);
+  for (let x = A.x0 + 16; x < A.x1 + 16; x += 32) itemFx(g, 'fx_binari', 0, x, tr.y + 3 + jit, {});
+  g.restore();
+}
+// esce da una parete ed entra nell'altra: si vede solo dentro la stanza
+function drawTrain(g, t) {
+  const tr = G.train; if (!tr || tr.t < ACTIVE.trainWarn) return;
+  const cx = Math.round((tr.x - tr.dir * ACTIVE.trainLen / 2) * 1.5) / 1.5, base = tr.y + 12;
+  g.save();
+  g.beginPath(); g.rect(A.x0, tr.y - 130, A.x1 - A.x0, 160); g.clip();
+  ART.rect(g, cx - ACTIVE.trainLen / 2 + 4, base - 3, ACTIVE.trainLen - 8, 6, 'rgba(0,0,0,0.35)');
+  if (!itemFx(g, 'fx_treno', fxFrame('fx_treno', t), cx, base + Math.round(Math.sin(t * 38) * 0.6) / 1.5, { ay: 1, flip: tr.dir < 0 })) {
+    ART.rect(g, cx - ACTIVE.trainLen / 2, base - 60, ACTIVE.trainLen, 54, '#2b2724');
+  }
+  g.restore();
+}
+function drawActiveFx(g, t) {
+  const p = G.player; if (!p) return;
+  if (G.train) G.train.puffs.forEach(function (q) { itemFx(g, 'fx_fumo', Math.min(7, q.t * 10), q.x, q.y - q.t * 26, { alpha: 0.92 }); });
+  if (p.noon || p.clockT > 0) {
+    // aria ferma: velo caldo per Mezzogiorno, freddo per l'orologio (negli ultimi istanti svanisce)
+    const a = p.noon ? 0.2 : 0.13 * clamp(p.clockT / 0.5, 0, 1);
+    ART.rect(g, view.x, view.y, W, H, (p.noon ? 'rgba(255,170,60,' : 'rgba(80,190,220,') + a.toFixed(3) + ')');
+  }
+  if (p.noon) {
+    const u = 1 - p.noon.t / ACTIVE.noon;
+    p.noon.list.forEach(function (e) { if (!e.dead) itemFx(g, 'fx_mirino', Math.min(7, u * 11), Math.round(e.x), Math.round(e.y - 9), {}); });
+  }
+  if (p.clockT > 0) {
+    // quadrante attorno ai piedi: dodici tacche che si spengono col tempo
+    const left = Math.ceil(p.clockT / ACTIVE.clock * 12);
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 - (i + 0.5) / 12 * TAU;
+      ART.rect(g, Math.round(p.x + Math.cos(a) * 24) - 1, Math.round(p.y + 6 + Math.sin(a) * 13) - 1, 2, 2, i < left ? '#c8f0f8' : 'rgba(20,50,60,0.6)');
+    }
+  }
+  if (p.dizzyT > 0) for (let i = 0; i < 4; i++) {
+    const a = t * 5 + i * TAU / 4, x = Math.round(p.x + Math.cos(a) * 13), y = Math.round(p.y - 36 + Math.sin(a) * 4);
+    ART.rect(g, x - 1, y, 3, 1, i % 2 ? '#c4e87a' : '#ffe36a'); ART.rect(g, x, y - 1, 1, 3, i % 2 ? '#c4e87a' : '#ffe36a');
+  }
+  if (G.allies) G.allies.forEach(function (e) {
+    const y = Math.round(e.y - 42 + Math.sin(t * 4) * 1.5), x = Math.round(e.x);
+    for (let i = 0; i < 4; i++) ART.rect(g, x - 3 + i, y + i, 7 - i * 2, 1, i ? '#7fe07a' : '#d6ffcf');
+  });
 }
