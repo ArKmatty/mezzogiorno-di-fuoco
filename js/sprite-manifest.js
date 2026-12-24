@@ -4513,6 +4513,28 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "prop_detriti": {
+  "file": "assets/sprites/prop_detriti.png",
+  "rects": [
+   [
+    0,
+    0,
+    144,
+    32
+   ]
+  ]
+ },
+ "prop_detriti_mini": {
+  "file": "assets/sprites/prop_detriti_mini.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    20
+   ]
+  ]
+ },
  "prop_fieno": {
   "file": "assets/sprites/prop_fieno.png",
   "rects": [
@@ -4524,6 +4546,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "prop_lucchetto": {
+  "file": "assets/sprites/prop_lucchetto.png",
+  "rects": [
+   [
+    0,
+    0,
+    24,
+    28
+   ]
+  ]
+ },
  "prop_pianoforte": {
   "file": "assets/sprites/prop_pianoforte.png",
   "rects": [
@@ -4532,6 +4565,17 @@ var SPRITE_MANIFEST = {
     1,
     150,
     152
+   ]
+  ]
+ },
+ "prop_piedistallo": {
+  "file": "assets/sprites/prop_piedistallo.png",
+  "rects": [
+   [
+    1,
+    0,
+    34,
+    32
    ]
   ]
  },
