@@ -891,7 +891,7 @@ function drawEntity(g, e, t) {
   if (x < view.x - 64 || x > view.x + W + 64 || y < view.y - 64 || y > view.y + H + 64) return;
   if (e.dead) {
     const dt0 = e.deadT || 0;
-    // cadute a fotogrammi (piedi a 69, 82 in un riquadro 164x92); bandolero e tiratore finiscono di schiena
+    // cadute a fotogrammi (piedi a 69, 82 in un riquadro 164x92); bandito, spadaccino e piromane finiscono di faccia, gli altri di schiena
     const fall = ART.FRAMED[e.type] && SCENERY.get(ART.FRAMED[e.type] + '_a_morte');
     if (fall) {
       const u = 2 / 3, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
@@ -899,7 +899,7 @@ function drawEntity(g, e, t) {
       g.translate(x + Math.cos(e.killAng || 0) * 18 * q, y + Math.sin(e.killAng || 0) * 10 * q);
       g.scale(sd, 1);
       const lie = clamp((dt0 - 0.2) / 0.2, 0, 1);
-      ART.ell(g, 1 + (e.type === 'bandolero' || e.type === 'tiratore' ? -12 : 14) * lie, 7, 11 + 9 * lie, 5, 'rgba(0,0,0,0.35)');
+      ART.ell(g, 1 + (e.type === 'melee' || e.type === 'pistolero' || e.type === 'piromane' ? 14 : -12) * lie, 7, 11 + 9 * lie, 5, 'rgba(0,0,0,0.35)');
       g.drawImage(fall, i * 164, 0, 164, 92, -69 * u, 8 * FOE_S - 82 * u, 164 * u, 92 * u);
       g.restore();
       return;
@@ -1116,7 +1116,7 @@ function drawEntity(g, e, t) {
     }
     if (e.type === 'piromane' && e.state === 'throw') {
       const fx2 = Math.cos(e.aim) * 16, fy2 = -5 + Math.sin(e.aim) * 16;
-      ART.rect(g, fx2 - 2, fy2 - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
+      if (!ART.framesReady('piromane')) ART.rect(g, fx2 - 2, fy2 - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
       g.save(); g.globalAlpha = 0.25 + 0.2 * e.aimT;
       g.strokeStyle = '#ff9a4a'; g.lineWidth = 1; g.setLineDash([3, 3]);
       g.beginPath(); g.moveTo(0, -3); g.lineTo(Math.cos(e.aim) * 96, -3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
@@ -1124,7 +1124,7 @@ function drawEntity(g, e, t) {
     }
     if (e.type === 'dinamitardo' && e.state === 'throw') {
       const fx = Math.cos(e.aim) * 15, fy = -5 + Math.sin(e.aim) * 15;
-      ART.rect(g, fx - 2, fy - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
+      if (!ART.framesReady('dinamitardo')) ART.rect(g, fx - 2, fy - 2, 4, 4, Math.floor(t * 20) % 2 ? '#ffe36a' : '#ff8a2a');
       g.save(); g.globalAlpha = 0.25 + 0.2 * e.aimT;
       g.strokeStyle = '#ff7a4a'; g.lineWidth = 1; g.setLineDash([3, 3]);
       g.beginPath(); g.moveTo(0, -3); g.lineTo(Math.cos(e.aim) * 96, -3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
