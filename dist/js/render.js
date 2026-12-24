@@ -1338,7 +1338,7 @@ function drawDoors(g, t) {
   for (let i = 0; i < room.doors.length; i++) {
     const d = room.doors[i];
     const shake = d.knockT > 0 ? Math.round(Math.sin(t * 52) * 1.8) : 0;
-    if (d.dir === 'W' || d.dir === 'E') { ART.drawSideDoor(g, d.x, d.y + shake, d.dir === 'W' ? -1 : 1, open); continue; }
+    if (d.dir === 'W' || d.dir === 'E') { ART.drawSideDoor(g, d.x, d.y + shake, d.dir === 'W' ? -1 : 1, open, t); continue; }
     g.save();
     if (d.dir === 'N') {
       g.translate(d.x - 320 + shake, 0);

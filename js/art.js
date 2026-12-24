@@ -1885,17 +1885,12 @@ const ART = (function () {
     // vano porta (fondo scuro, le ante sono disegnate a parte)
     rect(g, 292, 19, 56, 25, '#140c08');
 
-    // insegna appesa
-    rect(g, 276, 2, 88, 18, '#120a08');
-    rect(g, 278, 3, 84, 16, '#3a1c12');
-    rect(g, 280, 4, 80, 14, '#2a140e');
-    rect(g, 280, 4, 80, 2, '#5a2a1a');
-    rect(g, 280, 5, 80, 1, '#d9a04a'); rect(g, 280, 16, 80, 1, '#d9a04a');
-    rect(g, 280, 5, 1, 12, '#d9a04a'); rect(g, 359, 5, 1, 12, '#d9a04a');
-    rect(g, 282, 7, 2, 2, '#ffe2a0'); rect(g, 356, 7, 2, 2, '#ffe2a0');
-    rect(g, 282, 14, 2, 2, '#ffe2a0'); rect(g, 356, 14, 2, 2, '#ffe2a0');
-    rect(g, 286, 2, 3, 3, '#c9913c'); rect(g, 351, 2, 3, 3, '#c9913c');
-    text(g, st ? 'TIENDA' : 'SALOON', 320, 5, '#ffe08a', { align: 'center', scale: 2, shadow: '#7a3a10' });
+    // insegna appesa (finisce sopra l'architrave, a y 13)
+    rect(g, 282, 0, 76, 13, '#120a08');
+    rect(g, 284, 1, 72, 11, '#2a140e');
+    rect(g, 284, 1, 72, 1, '#d9a04a'); rect(g, 284, 11, 72, 1, '#d9a04a');
+    rect(g, 286, 5, 2, 2, '#ffe2a0'); rect(g, 352, 5, 2, 2, '#ffe2a0');
+    text(g, st ? 'TIENDA' : 'SALOON', 320, 2, '#ffe08a', { align: 'center', scale: 1, shadow: '#7a3a10' });
     if (dx) g.restore();
   }
 
@@ -2420,37 +2415,12 @@ const ART = (function () {
     }
   }
 
-  /* porta sui lati, vista dall'alto: x e' il filo del muro, out = -1 a sinistra, +1 a destra */
-  function drawSideDoor(g, x, y, out, openT) {
-    const spr = typeof SCENERY !== 'undefined' && SCENERY.get(openT < 0.5 ? 'porta_lato_chiusa' : 'porta_lato_aperta');
-    if (spr) { SCENERY.stand(g, openT < 0.5 ? 'porta_lato_chiusa' : 'porta_lato_aperta', x + out, y + 37, 0, out > 0); return; }
-    const o = openT, at = (dx, w) => (out < 0 ? x - dx - w : x + dx); // dx misurato verso l'esterno
-    const box = (dx, yy, w, h, col) => rect(g, at(dx, w), yy, w, h, col);
-    box(-2, y - 27, 18, 54, '#140c08'); // vano nel muro
-    if (o > 0.01) {
-      g.save(); g.globalAlpha = Math.min(1, o);
-      box(0, y - 22, 14, 44, '#b8732e'); box(6, y - 22, 8, 44, '#f4b452'); box(11, y - 22, 3, 44, '#ffe9a8');
-      g.restore();
-      for (let i = 0; i < 20; i++) box(-3 - i * 2, y - 22 - i, 2, 44 + i * 2, 'rgba(255,196,96,' + (0.26 * o * (1 - i / 22)).toFixed(3) + ')');
-    }
-    // due ante che si ritirano verso gli stipiti
-    const lh = Math.round(22 - o * 17);
-    for (const top of [y - 22, y + 22 - lh]) {
-      box(0, top, 7, lh, '#1d110b'); box(1, top + 1, 5, Math.max(0, lh - 2), '#8a5a2e');
-      box(1, top + 1, 1, Math.max(0, lh - 2), '#b98a4a');
-      for (let yy = top + 5; yy < top + lh - 2; yy += 6) box(1, yy, 5, 1, '#4a2c16');
-    }
-    // stipiti
-    for (const yy of [y - 29, y + 21]) {
-      box(-4, yy, 20, 8, '#120a08'); box(-3, yy + 1, 18, 6, '#a9743a'); box(-3, yy + 1, 18, 2, '#dcae66');
-    }
-    // asse di traverso finche' la porta e' chiusa
-    if (o < 0.55) {
-      g.save(); g.globalAlpha = 1 - o / 0.55;
-      box(-4, y - 19, 7, 38, '#1d110b'); box(-3, y - 18, 5, 36, '#b07c3c'); box(-3, y - 18, 1, 36, '#d9a55c');
-      box(-2, y - 15, 2, 2, '#3a2214'); box(-2, y + 13, 2, 2, '#3a2214');
-      g.restore();
-    }
+  /* porta sui lati: x e' il filo del muro, out = -1 a sinistra, +1 a destra */
+  function drawSideDoor(g, x, y, out, openT, t) {
+    g.save();
+    g.translate(x, y); g.rotate(out < 0 ? -Math.PI / 2 : Math.PI / 2); g.translate(-320, -44);
+    drawDoor(g, { openT: openT }, t);
+    g.restore();
   }
 
   // ---------------- effetti pre-renderizzati ----------------

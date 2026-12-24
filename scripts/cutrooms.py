@@ -1,4 +1,4 @@
-"""Porta laterale, muri, tende e panni dai fogli su magenta.
+"""Muri, tende e panni dai fogli su magenta.
 Uso: python scripts/cutrooms.py <cartella immagini>"""
 import os, sys
 import numpy as np
@@ -45,10 +45,6 @@ def save(name, a, height):
 
 
 def main(folder):
-    closed, opened = pieces(load(folder, 'Pixel_art_saloon_door'), 40)
-    save('porta_lato_chiusa', closed, 222)
-    save('porta_lato_aperta', opened, 222)
-
     tiles = load(folder, 'Pixel_art_western_tile')
     h = tiles.shape[0]
     for theme, half in (('saloon', tiles[:h // 2]), ('strada', tiles[h // 2:])):

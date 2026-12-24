@@ -50,6 +50,9 @@ function shapeValid(solids, k) {
 }
 
 function dynPlaceOk(room, x, y, rad, small) {
+  // il margine copre il disegno (sprite piu' alti del loro ingombro)
+  const near = (room.drapes || []).some(function (d) { return x + rad + 10 > d.x && x - rad - 10 < d.x + d.w && y + rad + 18 > d.y - 14 && y - rad - 18 < d.y + d.h; });
+  if (near) return false;
   const k = room.k || 1, cx = CFG.door.centerX;
   if (x - rad < A.x0 + 14 || x + rad > A.x1 - 14 || y - rad < A.y0 + (small ? 10 : 26) || y + rad > A.y1 - 14) return false;
   if (Math.hypot(x - CFG.spawn.x, y - CFG.spawn.y) < 54 + rad) return false;
@@ -528,7 +531,11 @@ function buildRoom(cfg) {
     const solids = scaleShapeList(shapeDef.build(rnd), k);
     if (!shapeValid(solids, k)) continue;
     const noDrapes = cfg.kind === 'boss' || cfg.kind === 'secret';
-    const drapes = noDrapes ? [] : scaleShapeList(shapeDef.drapes ? shapeDef.drapes(rnd) : [], k);
+    const drapes = (noDrapes ? [] : scaleShapeList(shapeDef.drapes ? shapeDef.drapes(rnd) : [], k)).filter(function (d) {
+      // i capi possono appoggiarsi a un muro, il mezzo no
+      const ex = d.w > d.h ? d.w * 0.2 : 0, ey = d.h > d.w ? d.h * 0.2 : 0;
+      return !solids.some(function (s) { return d.x + ex < s.x + s.w && d.x + d.w - ex > s.x && d.y + ey < s.y + s.h && d.y + d.h - ey > s.y; });
+    });
     const room = {
       floor: cfg.floor, node: cfg.node, theme: cfg.theme, shapeId: cfg.shapeId, shapeName: shapeDef.name,
       kind: cfg.kind, mod: cfg.mod || null, seed: seed, solids: solids, drapes: drapes, staticProps: [], colliders: [], dyn: [],

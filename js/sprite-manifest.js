@@ -1395,28 +1395,6 @@ var SPRITE_MANIFEST = {
   "base": "piromane",
   "anim": "walk"
  },
- "porta_lato_aperta": {
-  "file": "assets/sprites/porta_lato_aperta.png",
-  "rects": [
-   [
-    0,
-    0,
-    117,
-    222
-   ]
-  ]
- },
- "porta_lato_chiusa": {
-  "file": "assets/sprites/porta_lato_chiusa.png",
-  "rects": [
-   [
-    0,
-    0,
-    117,
-    222
-   ]
-  ]
- },
  "proj_boss_bomb": {
   "file": "assets/sprites/proj_boss_bomb.png",
   "rects": [
