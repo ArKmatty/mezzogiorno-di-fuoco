@@ -1169,6 +1169,8 @@ function menuClick() {
 }
 function drawMenu(g, t) {
   if (typeof SCENERY !== 'undefined' && SCENERY.has('ui_bg') && SCENERY.has('ui_bg_eroe')) drawMenuArt(g, t);
+  // mentre le immagini si caricano resta il buio: il vecchio sfondo serve solo se non arrivano mai
+  else if (typeof SCENERY !== 'undefined' && t < 3) { g.fillStyle = '#1a0d0a'; g.fillRect(0, 0, W, H); }
   else drawMenuCode(g, t);
   const items = menuItems(), boxes = menuBoxes();
   for (let i = 0; i < items.length; i++) {
