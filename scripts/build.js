@@ -20,10 +20,19 @@ function listDir(dir, prefix) {
   }, []);
 }
 
+// il gancio ?debug serve solo in locale: non va pubblicato
+function content(f) {
+  const buf = fs.readFileSync(path.join(root, f));
+  if (f !== 'js/game.js') return buf;
+  const out = buf.toString('utf8').replace(/^[ \t]*\/\/ debug:inizio[\s\S]*?\/\/ debug:fine\r?\n/m, '');
+  if (out.indexOf('__mdf') >= 0) throw new Error('il gancio di debug è ancora in js/game.js');
+  return Buffer.from(out);
+}
+
 if (process.argv.indexOf('--check') >= 0) {
   const bad = files.filter(function (f) {
     const out = path.join(dist, f);
-    return !fs.existsSync(out) || !fs.readFileSync(out).equals(fs.readFileSync(path.join(root, f)));
+    return !fs.existsSync(out) || !fs.readFileSync(out).equals(content(f));
   }).concat(listDir(dist, '').filter(function (f) { return files.indexOf(f) < 0; }));
   if (bad.length) {
     console.error('dist/ non è allineata (lancia: node scripts/build.js):\n  ' + bad.join('\n  '));
@@ -35,7 +44,7 @@ if (process.argv.indexOf('--check') >= 0) {
   files.forEach(function (f) {
     const out = path.join(dist, f);
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    fs.copyFileSync(path.join(root, f), out);
+    fs.writeFileSync(out, content(f));
   });
   console.log('dist/ rigenerata: ' + files.length + ' file.');
 }

@@ -1602,6 +1602,15 @@ function drawDoorWarns(g, t) {
     g.restore();
   }
 }
+// consigli della prima corsa, scritti sul pavimento dell'ingresso
+function drawIntroHints(g) {
+  const lines = [
+    keyLabel('roll') + ': ' + T('capriola, passa tra i colpi'),
+    keyLabel('interact') + ': ' + T('ribalta un tavolo e riparati'),
+    T('La chiave del boss è nella stanza elite'),
+  ];
+  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], 320, 196 + i * 16, '#fff0cd', { align: 'center', size: 11, weight: 600, shadow: '#140804' });
+}
 function drawScene(g, t) {
   const room = G.room; if (!room) return;
   updateCamera();
@@ -1612,6 +1621,7 @@ function drawScene(g, t) {
   if (room.shop) itemFx(g, 'fx_bottega_tappeto', 0, room.shop.x, SHOP.rowY + 4);
   drawDoors(g, t);
   if (room.crack) drawCrack(g, room.crack, t);
+  if (room.kind === 'start' && G.floor === 1 && !SAVE.finished) drawIntroHints(g);
   drawGroundFx(g, t);
   drawFires(g, t);
   drawPickups(g, t);

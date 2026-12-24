@@ -590,13 +590,18 @@ function drawRunSummary(g, c) {
     if (u.n > 1) ART.uiText(g, 'x' + u.n, x + 14, y + 4, '#ffffff', { align: 'right', size: 10, outline: INK });
   }
 }
+// due scelte affiancate: il clic in basso a sinistra riprova, altrove si va al rifugio
+function endKeys(g, c) {
+  capRow(g, [['R', 'riprova subito']], 230, 322, c.ink);
+  capRow(g, [['INVIO', 'torna al rifugio']], 410, 322, c.ink);
+}
 function drawGameOver(g, t) {
   const c = END_LOSS;
   drawRunPaper(g, c);
   ART.uiText(g, 'Sei caduto', 320, 24, c.title, { align: 'center', px: 36, shadow: c.paper.hi });
   ART.uiText(g, 'La polvere copre le tue tracce', 320, 62, c.soft, { align: 'center', size: 10 });
   drawRunSummary(g, c);
-  if (G.overlayT > 0.6) capRow(g, [['INVIO', 'torna al rifugio']], 320, 322, c.ink);
+  if (G.overlayT > 0.6) endKeys(g, c);
 }
 function drawVictory(g, t) {
   const c = END_WIN;
@@ -607,7 +612,7 @@ function drawVictory(g, t) {
   const bossName = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || 'Il boss');
   ART.uiText(g, uiTruncate(T('Il confine è libero') + ' · ' + bossName + ' ' + T('è caduto'), 420, 10), 320, 62, c.soft, { align: 'center', size: 10 });
   drawRunSummary(g, c);
-  if (G.overlayT > 0.8) capRow(g, [['INVIO', 'torna al rifugio']], 320, 322, c.ink);
+  if (G.overlayT > 0.8) endKeys(g, c);
 }
 
 // ============================================================
@@ -618,7 +623,6 @@ const HUB_POSTS = [
   { id: 'road', label: 'La strada', desc: 'Parti per la spedizione', x: 320, y: 46, w: 92, h: 50, npc: null, ax: 320, ay: 68, reach: 36, pmx: 320, pmy: 78 },
   { id: 'bullets', label: 'Viejo', desc: 'Il bancone: storie e consigli', x: 76, y: 140, w: 96, h: 60, npc: 'Viejo', ax: 76, ay: 164, reach: 36, pmx: 76, pmy: 54 },
   { id: 'arsenal', label: 'Arsenale', desc: 'Armi da sbloccare per il pool', x: 500, y: 224, w: 62, h: 64, npc: 'Roco', ax: 498, ay: 228, reach: 34, pmx: 500, pmy: 166 },
-  { id: 'tailor', label: 'Sarto', desc: 'Skin per il Forestiero', x: 560, y: 294, w: 76, h: 80, npc: 'Donna Rosa', ax: 558, ay: 292, reach: 34, pmx: 560, pmy: 236 },
   { id: 'piano', label: 'El pianista', desc: 'Due parole e un motivetto', x: 540, y: 90, w: 66, h: 50, npc: 'El Pianista', ax: 510, ay: 114, reach: 34, pmx: 510, pmy: 46 },
   { id: 'contracts', label: 'Contratti', desc: 'Firma un contratto: tre obiettivi, una ricompensa', x: 404, y: 80, w: 52, h: 36, npc: null, ax: 404, ay: 108, reach: 34, pmx: 404, pmy: 32 },
   { id: 'trophies', label: 'Trofei', desc: 'La bacheca dei boss sconfitti', x: 164, y: 73, w: 56, h: 28, npc: null, ax: 164, ay: 96, reach: 32, pmx: 164, pmy: 40 },
@@ -637,7 +641,6 @@ const HUB_COLLIDERS = [
   { type: 'rect', x: 528, y: 218, w: 24, h: 24 },
   { type: 'circle', x: 586, y: 216, r: 10 },
   { type: 'circle', x: 592, y: 246, r: 10 },
-  { type: 'circle', x: 560, y: 292, r: 7 },
 ];
 function hubPal(over) {
   const p = {};
@@ -909,7 +912,6 @@ function drawHub(g, t) {
   const npc = (x, y, id, pal, aim, n, mirror) => people.push({ x: x, y: y, art: id, pal: pal, aim: aim, npc: n, mirror: mirror });
   npc(76, 104, 'npc_viejo', HUB_NPC_PALS.viejo, 0.15 + Math.sin(t * 0.8) * 0.05, 0);
   npc(500, 222, 'npc_arsenale', HUB_NPC_PALS.roco, -1.25, 1);
-  npc(560, 292, 'npc_sarto', HUB_NPC_PALS.rosa, Math.PI - 0.2, 2, true);
   npc(510, 102, 'npc_pianista', HUB_NPC_PALS.piano, 0.4, 3);
   const prop = (id, x, base, y) => { if (SCENERY.has(id)) people.push({ x: x, y: y, prop: id, base: base }); };
   prop('prop_bancone', 76, 150, 136);
@@ -969,7 +971,6 @@ function drawHub(g, t) {
   }
   flatPanel(g, 428, 6, 204, 24, '#b58645');
   ART.uiText(g, T('Armi') + ' ' + weaponPool().length + '/' + DATA.SECONDARY_IDS.length, 438, 14, '#e0cfa8', { size: 10, weight: 600 });
-  ART.uiText(g, T('Skin') + ' ' + SAVE.skins.length + '/' + DATA.SKINS.length, 510, 14, '#e0cfa8', { size: 10, weight: 600 });
   ART.uiText(g, T('Boss') + ' ' + SAVE.bossKills.length + '/' + DATA.FLOOR_COUNT, 622, 14, '#e0cfa8', { size: 10, weight: 600, align: 'right' });
   // barra in basso
   if (hub.mode === 'main') {
@@ -1232,58 +1233,56 @@ function drawMenuCode(g, t) {
   });
 }
 function menuItems() {
-  return ['Entra nel rifugio', 'Sfida del giorno', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Italiano' : 'English'];
+  return [SAVE.finished ? 'Entra nel rifugio' : 'Gioca', 'Comandi e regole', 'Audio', I18N.getLang() === 'it' ? 'Italiano' : 'English'];
 }
 // l'azione principale e' piu' grande; audio e lingua sono piccoli e affiancati
 function menuBoxes() {
   return [
     { x: 44, y: 166, w: 250, h: 40 },
     { x: 44, y: 212, w: 250, h: 30 },
-    { x: 44, y: 248, w: 250, h: 30 },
-    { x: 44, y: 290, w: 150, h: 28 },
-    { x: 200, y: 290, w: 94, h: 28 },
+    { x: 44, y: 254, w: 150, h: 28 },
+    { x: 200, y: 254, w: 94, h: 28 },
   ];
 }
 // tasti del volume, dentro il riquadro Audio
 const volKeys = (vol) => [{ x: vol.x + 92, id: 'voldown', symbol: '−' }, { x: vol.x + 120, id: 'volup', symbol: '+' }];
 function menuRects() {
-  const b = menuBoxes(), vol = b[3];
+  const b = menuBoxes(), vol = b[2];
   return [
     Object.assign({ id: 'start' }, b[0]),
-    Object.assign({ id: 'daily' }, b[1]),
-    Object.assign({ id: 'help' }, b[2]),
+    Object.assign({ id: 'help' }, b[1]),
   ].concat(volKeys(vol).map((k) => ({ x: k.x, y: vol.y + 2, w: 26, h: 24, id: k.id })), [
     Object.assign({ id: 'vol' }, vol),
-    Object.assign({ id: 'lang' }, b[4]),
+    Object.assign({ id: 'lang' }, b[3]),
   ]);
 }
-const MENU_IDS = { start: 0, daily: 1, help: 2, vol: 3, lang: 4 };
+const MENU_IDS = { start: 0, help: 1, vol: 2, lang: 3 };
 function menuHover() {
   const rects = menuRects();
   menu.hover = null;
   for (let i = 0; i < rects.length; i++) {
     const r = rects[i];
     if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
-      if (r.id === 'voldown' || r.id === 'volup') { menu.sel = 3; menu.hover = r.id; }
+      if (r.id === 'voldown' || r.id === 'volup') { menu.sel = 2; menu.hover = r.id; }
       else if (MENU_IDS[r.id] !== undefined) menu.sel = MENU_IDS[r.id];
       return;
     }
   }
 }
 function menuKey(code, key) {
-  if (code === 'ArrowUp' || code === 'KeyW') { menu.sel = (menu.sel + 4) % 5; Sfx.play('switchW'); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { menu.sel = (menu.sel + 1) % 5; Sfx.play('switchW'); }
-  else if (code === 'ArrowLeft' || code === 'KeyA') { if (menu.sel === 3) adjustVolume(-0.1); else if (menu.sel === 4) toggleLanguage(); }
-  else if (code === 'ArrowRight' || code === 'KeyD') { if (menu.sel === 3) adjustVolume(0.1); else if (menu.sel === 4) toggleLanguage(); }
+  if (code === 'ArrowUp' || code === 'KeyW') { menu.sel = (menu.sel + 3) % 4; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { menu.sel = (menu.sel + 1) % 4; Sfx.play('switchW'); }
+  else if (code === 'ArrowLeft' || code === 'KeyA') { if (menu.sel === 2) adjustVolume(-0.1); else if (menu.sel === 3) toggleLanguage(); }
+  else if (code === 'ArrowRight' || code === 'KeyD') { if (menu.sel === 2) adjustVolume(0.1); else if (menu.sel === 3) toggleLanguage(); }
   else if (code === 'KeyL') toggleLanguage();
   else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') menuActivate(menu.sel);
 }
 function menuActivate(i) {
   if (screenFade) return;
-  if (i === 0) { Sfx.play('doorOpen'); fadeTo(toHub); }
-  else if (i === 1) { Sfx.play('doorOpen'); startRun({ daily: true }); }
-  else if (i === 2) { G.state = 'help'; Sfx.play('switchW'); }
-  else if (i === 3) toggleMute();
+  // salvataggio nuovo: un clic e si gioca; il rifugio si apre alla prima corsa finita
+  if (i === 0) { Sfx.play('doorOpen'); fadeTo(SAVE.finished ? toHub : startRun); }
+  else if (i === 1) { G.state = 'help'; Sfx.play('switchW'); }
+  else if (i === 2) toggleMute();
   else toggleLanguage();
 }
 function menuClick() {
@@ -1314,12 +1313,9 @@ function drawMenu(g, t) {
     }
     // un solo segno per la voce scelta: la stella da sceriffo del logo
     if (sel) ART.star(g, b.x - 10, b.y + b.h / 2, main ? 7 : 6, UI_STYLE.brassBright);
-    const tx = b.x + (i < 3 ? 18 : 12);
-    ART.displayText(g, items[i], tx, b.y + (main ? 10 : i < 3 ? 7 : 6), { size: main ? 21 : 13, weight: main ? 700 : 500, col: col });
-    if (i === 1) {
-      const doneToday = SAVE.daily && SAVE.daily.dateKey === dailyKey() && SAVE.daily.won;
-      ART.uiText(g, doneToday ? T('FATTA') : menuDate(), b.x + b.w - 16, b.y + 9, doneToday ? '#9be08a' : UI_STYLE.muted, { size: 10, align: 'right' });
-    } else if (i === 3) {
+    const tx = b.x + (i < 2 ? 18 : 12);
+    ART.displayText(g, items[i], tx, b.y + (main ? 10 : i < 2 ? 7 : 6), { size: main ? 21 : 13, weight: main ? 700 : 500, col: col });
+    if (i === 2) {
       ART.uiText(g, G.muted ? 'MUTO' : Math.round(G.volVal * 100) + '%', b.x + 84, b.y + 9, G.muted ? UI_STYLE.muted : UI_STYLE.brassBright, { size: 10, align: 'right' });
       for (const k of volKeys(b)) {
         if (!woodButton(g, k.x, b.y + 3, 26, 22, menu.hover === k.id)) ART.rect(g, k.x, b.y + 3, 26, 22, '#1a120e');
@@ -1334,14 +1330,6 @@ function drawMenu(g, t) {
     if (a > 0) { g.fillStyle = 'rgba(26,13,10,' + a.toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
     else menu.waited = false;
   }
-}
-// data di oggi come si legge: "24 dic"
-function menuDate() {
-  const parts = dailyKey().split('-');
-  const months = I18N.getLang() === 'it'
-    ? ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
-    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return Number(parts[2]) + ' ' + months[Number(parts[1]) - 1];
 }
 function drawHelp(g, t) {
   if (!menu.bg) menu.bg = ART.buildMenuBackground();
@@ -1584,6 +1572,7 @@ const PAUSE_ROWS = [
   { y: 113, id: 'help', label: 'Comandi e regole' },
   { y: 142, id: 'keys', label: 'Tasti' },
   { y: 171, id: 'shake', label: 'Scuotimento' },
+  { y: 250, id: 'abandon', label: 'Abbandona la corsa', sel: 5 },
 ];
 function pauseRects() {
   const out = [];
@@ -1599,7 +1588,7 @@ function pauseHover() {
   for (let i = 0; i < rects.length; i++) {
     const r = rects[i];
     if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
-      const idx = { resume: 0, help: 1, keys: 2, shake: 3 };
+      const idx = { resume: 0, help: 1, keys: 2, shake: 3, abandon: 5 };
       pauseMenu.sel = idx[r.id] !== undefined ? idx[r.id] : 4;
       pauseMenu.hover = r.id;
       return;
@@ -1623,7 +1612,15 @@ function cycleShake() {
 function shakeLabel() {
   return SAVE.shake === 0 ? T('Spento') : SAVE.shake === 0.5 ? T('Metà') : T('Pieno');
 }
+// due pressioni: la prima chiede conferma
+function abandonRun() {
+  if (!pauseMenu.confirm) { pauseMenu.confirm = true; Sfx.play('switchW'); return; }
+  pauseMenu.confirm = false;
+  if (SAVE.finished) toHub(); else toMenu();
+}
 function pauseActivate(i) {
+  if (i === 5) { abandonRun(); return; }
+  pauseMenu.confirm = false;
   if (i === 0) resumeGame();
   else if (i === 1) { G.state = 'pausedHelp'; Sfx.play('switchW'); }
   else if (i === 2) { keyBind.sel = 0; keyBind.waiting = false; keyBind.hover = null; G.state = 'pausedKeys'; Sfx.play('switchW'); }
@@ -1632,8 +1629,8 @@ function pauseActivate(i) {
 }
 function pauseKey(code) {
   if (code === 'Escape' || code === 'KeyP') { resumeGame(); return; }
-  if (code === 'ArrowUp' || code === 'KeyW') { pauseMenu.sel = (pauseMenu.sel + 4) % 5; Sfx.play('switchW'); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { pauseMenu.sel = (pauseMenu.sel + 1) % 5; Sfx.play('switchW'); }
+  if (code === 'ArrowUp' || code === 'KeyW') { pauseMenu.sel = (pauseMenu.sel + 5) % 6; pauseMenu.confirm = false; Sfx.play('switchW'); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { pauseMenu.sel = (pauseMenu.sel + 1) % 6; pauseMenu.confirm = false; Sfx.play('switchW'); }
   else if ((code === 'ArrowLeft' || code === 'KeyA') && pauseMenu.sel === 4) adjustVolume(-0.1);
   else if ((code === 'ArrowRight' || code === 'KeyD') && pauseMenu.sel === 4) adjustVolume(0.1);
   else if ((code === 'ArrowLeft' || code === 'KeyA') && pauseMenu.sel === 3) adjustShake(-1);
@@ -1663,14 +1660,14 @@ function drawPause(g) {
   const cx = 172;
   uiHeading(g, T('Pausa'), cx, 29, 22, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
   for (let i = 0; i < PAUSE_ROWS.length; i++) {
-    const row = PAUSE_ROWS[i], selected = pauseMenu.sel === i || pauseMenu.hover === row.id;
+    const row = PAUSE_ROWS[i], selected = pauseMenu.sel === (row.sel || i) || pauseMenu.hover === row.id;
     // voce scelta: barra d'ottone piena
     ART.rect(g, 71, row.y - 1, 202, 27, selected ? INK : 'rgba(0,0,0,0)');
     ART.rect(g, 72, row.y, 200, 25, selected ? OTT : '#38220f');
     ART.rect(g, 72, row.y, 200, 1, selected ? OTTH : '#553619');
     if (selected) ART.rect(g, 72, row.y + 23, 200, 2, OTTD);
     const col = selected ? '#2a140c' : '#ecd5a6';
-    ART.uiText(g, T(row.label), 84, row.y + 8, col, { size: 10 });
+    ART.uiText(g, T(row.id === 'abandon' && pauseMenu.confirm ? 'Sicuro? Premi ancora' : row.label), 84, row.y + 8, col, { size: 10 });
     if (row.id === 'shake') ART.uiText(g, shakeLabel(), 262, row.y + 8, col, { size: 10, align: 'right' });
     else if (row.id === 'keys') ART.uiText(g, '›', 262, row.y + 8, col, { size: 10, align: 'right' });
   }

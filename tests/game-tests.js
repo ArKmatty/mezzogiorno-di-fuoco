@@ -279,6 +279,39 @@ test('sfida del giorno: stessa data, stessa mappa', function () {
   assert.strictEqual(g.run('G.daily'), null, 'la sfida del giorno resta attiva dopo il ritorno al menu');
 });
 
+test('prima corsa: un clic per giocare, oggetto all\'ingresso, poi il rifugio si apre', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  assert.strictEqual(g.run('SAVE.finished'), false);
+  g.run('toMenu(); startRun();');
+  assert.strictEqual(g.run('G.chests.filter(function (c) { return c.kind === "item"; }).length'), 1);
+  g.run('goCombat(); G.player.dead = true; G.deathT = 2; update(0.05);');
+  assert.strictEqual(g.run('G.state'), 'gameover');
+  assert.strictEqual(g.run('SAVE.finished'), true);
+  g.run('toMenu(); startRun();');
+  assert.strictEqual(g.run('G.chests.length'), 0, 'oggetto di benvenuto anche dopo la prima corsa');
+});
+
+test('salvataggi vecchi: rifugio aperto, skin classica, volume riletto', function () {
+  const g = loadGame({ mdf_save_v3: JSON.stringify({ runs: 3, skin: 'nero', skins: ['classico', 'nero'] }) });
+  assert.strictEqual(g.run('SAVE.finished'), true);
+  assert.strictEqual(g.run('SAVE.skin'), 'classico');
+  assert.strictEqual(g.run('SAVE.skins.length'), 2, 'le skin comprate restano');
+  const fresh = loadGame({ mdf_save_v3: JSON.stringify({ lang: 'it' }) });
+  assert.strictEqual(fresh.run('SAVE.finished'), false);
+});
+
+test('abbandona la corsa: serve premere due volte', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('pauseMenu.confirm = false;');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), g.ctx, { filename: 'ui.js' });
+  g.run('goCombat(); G.state = "playing"; pauseGame(); pauseActivate(5);');
+  assert.strictEqual(g.run('G.state'), 'paused');
+  g.run('pauseActivate(5);');
+  assert.strictEqual(g.run('G.state'), 'menu');
+});
+
 test('tasti rimappati: il comando usa il nuovo tasto', function () {
   const g = loadGame();
   g.run(HELPERS);

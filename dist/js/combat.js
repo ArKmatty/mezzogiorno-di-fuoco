@@ -471,6 +471,7 @@ function update(dt) {
   if (G.player.dead) {
     G.deathT += dt;
     if (G.deathT > 1.15) {
+      SAVE.finished = true; saveGame();
       G.state = 'gameover'; G.overlayT = 0; G.mapOpen = false; mouse.down = false; wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0;
       Sfx.setMusicMood('explore');
       Sfx.play('gameover');

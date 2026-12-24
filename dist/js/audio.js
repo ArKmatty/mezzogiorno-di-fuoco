@@ -12,6 +12,7 @@ const Sfx = (function () {
   let mTone = null, mDelay = null, mWet = null;
   let noiseBuf = null;
   let ready = false, muted = false, volume = 0.7;
+  let away = false; // finestra senza focus: tutto tace
   let audioUnavailable = false; // Track if WebAudio is unavailable
 
   // Fallback no-op functions for when WebAudio is unavailable
@@ -47,7 +48,15 @@ const Sfx = (function () {
   function AC() { return window.AudioContext || window.webkitAudioContext; }
 
   // ---------------- init (al primo gesto utente) ----------------
+  function setAway(v) {
+    away = v;
+    if (track && v && !track.paused) track.pause();
+    if (!ctx) return;
+    const p = v ? ctx.suspend() : ctx.resume();
+    if (p && p.catch) p.catch(function () {});
+  }
   function init() {
+    away = false;
     if (ctx) {
       if (ctx.state === 'suspended') {
         try { ctx.resume(); } catch (e) {
@@ -532,6 +541,7 @@ const Sfx = (function () {
     trackLevel = trackLevel < target ? Math.min(target, trackLevel + step) : Math.max(target, trackLevel - step);
     trackOn = target > 0;
     track.volume = clamp01(trackLevel * TRACK_GAIN * (muted ? 0 : volume));
+    if (away) return;
     if (trackLevel > 0 && track.paused) { const p = track.play(); if (p) p.catch(function () {}); }
     else if (trackLevel === 0 && !track.paused) track.pause();
   }
@@ -959,7 +969,7 @@ const Sfx = (function () {
   }
 
   function play(name) {
-    if (!ready || !ctx || muted) return;
+    if (!ready || !ctx || muted || away) return;
     if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {
       ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
     } }
@@ -984,7 +994,7 @@ const Sfx = (function () {
     }
   }
   function playShot(name) {
-    if (!ready || !ctx || muted) return;
+    if (!ready || !ctx || muted || away) return;
     if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {
       ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
     } }
@@ -1021,7 +1031,7 @@ const Sfx = (function () {
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
   return {
-    init, play, playShot, setWind, setMusicMood, updateTrack, toggleMute, setVolume, changeVolume,
+    init, setAway, play, playShot, setWind, setMusicMood, updateTrack, toggleMute, setVolume, changeVolume,
     isMuted: () => muted, getVolume: () => volume, isReady: () => ready,
     audioInfo: () => {
       return { ready: ready, state: ctx ? ctx.state : 'none', music: !!musicTimer };

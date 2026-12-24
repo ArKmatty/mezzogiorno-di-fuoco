@@ -723,7 +723,9 @@ function enterNode(floor, node, opts) {
     let count = enemyCountFor(floor, kind, pnode, preBoss);
     if (kind === 'combat' && !FloorGen.isBig(pnode)) count = Math.max(2, count - 1);
     const hasChest = kind === 'combat' && !!pnode.chest;
-    const hasItem = pnode.type === 'treasure' || (pnode.type === 'elite' && Math.random() < CFG.loot.elitePedestal);
+    // prima corsa: un oggetto già nella stanza d'ingresso, con i consigli scritti a terra
+    const intro = isStart && floor === 1 && !SAVE.finished;
+    const hasItem = intro || pnode.type === 'treasure' || (pnode.type === 'elite' && Math.random() < CFG.loot.elitePedestal);
     const bossId = kind === 'boss' ? (pnode.bossId || floorBossId(floor)) : null;
     const hazard = kind === 'boss' ? ((DATA.BOSSES[bossId] || {}).hazard || null) : (kind === 'combat' ? (pnode.hazard !== undefined ? pnode.hazard : pickHazard(floor, 'combat', pnode)) : null);
     const pd = pnode.doors || {};
@@ -826,6 +828,7 @@ function enterNode(floor, node, opts) {
     }
   }
   // piedistallo e forziere: se erano gia apparsi ma non presi, ricompaiono
+  if (room.kind === 'start' && firstVisit && floor === 1 && !SAVE.finished && room.itemSpec) room.itemSpec.spawned = true;
   respawnRewards(room);
   Sfx.setWind(room.hazard === 'sabbia' ? 0.17 : (room.theme === 'street' ? 0.10 : 0.035));
   Sfx.setMusicMood(room.kind === 'boss' ? 'boss' : (wasCleared || room.kind === 'start' || room.kind === 'event' || room.kind === 'shop' ? 'explore' : 'combat'));

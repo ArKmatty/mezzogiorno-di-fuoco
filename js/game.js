@@ -254,7 +254,7 @@ function frame(now) {
 function boot() {
   fitCanvas();
   toMenu();
-  // strumenti di prova: esistono solo aprendo il gioco con ?debug nell'indirizzo
+  // debug:inizio (strumenti di prova con ?debug nell'indirizzo; build.js li toglie da dist/)
   if (/[?&]debug\b/.test(window.location.search)) window.__mdf = {
     get G() { return G; },
     CFG: CFG, DATA: DATA, ART: ART, Sfx: Sfx, menu: menu, mouse: mouse, keys: keys, view: view,
@@ -274,6 +274,7 @@ function boot() {
     setVolume: function (v) { const st = Sfx.setVolume(v); G.volVal = st.volume; G.muted = st.muted; return st; },
     frame: frame, render: render, update: update,
   };
+  // debug:fine
   lastT = performance.now();
   requestAnimationFrame(frame);
 }

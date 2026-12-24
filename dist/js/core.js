@@ -155,7 +155,7 @@ function saveCounters() { return { kills: 0, eliteKills: 0, chests: 0, dodges: 0
 const KEY_DEFAULTS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', roll: 'Space', interact: 'KeyE', reload: 'KeyR' };
 const KEY_ALT = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], roll: ['ShiftLeft', 'ShiftRight'], interact: [], reload: [] };
 function freshKeys() { return Object.assign({}, KEY_DEFAULTS); }
-const SAVE_DEFAULT = { credits: 0, unlocked: [], skins: ['classico'], skin: 'classico', bossKills: [], runs: 0, wins: 0, secretBoss: false, contract: null, contractsDone: 0, counters: saveCounters(), shake: 1, keys: null, daily: null };
+const SAVE_DEFAULT = { credits: 0, unlocked: [], skins: ['classico'], skin: 'classico', bossKills: [], runs: 0, wins: 0, secretBoss: false, finished: false, contract: null, contractsDone: 0, counters: saveCounters(), shake: 1, keys: null, daily: null };
 function freshSave() {
   return Object.assign({}, SAVE_DEFAULT, { unlocked: [], skins: ['classico'], bossKills: [], counters: saveCounters(), keys: freshKeys(), daily: null, lang: (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it') });
 }
@@ -164,7 +164,10 @@ function loadSave() {
   try {
     raw = window.localStorage.getItem(SAVE_KEY);
     if (raw) {
-      const s = Object.assign(freshSave(), JSON.parse(raw) || {});
+      const parsed = JSON.parse(raw) || {};
+      const s = Object.assign(freshSave(), parsed);
+      // salvataggi di prima: chi ha già giocato trova il rifugio aperto
+      if (typeof parsed.finished !== 'boolean') s.finished = s.runs > 0;
       if (!Array.isArray(s.unlocked)) s.unlocked = [];
       if (!Array.isArray(s.skins) || s.skins.indexOf('classico') < 0) s.skins = ['classico'];
       if (!Array.isArray(s.bossKills)) s.bossKills = [];
@@ -191,6 +194,7 @@ function loadSave() {
       if (!s.keys || typeof s.keys !== 'object') s.keys = freshKeys();
       else { const dk = freshKeys(); for (const k in dk) if (typeof s.keys[k] !== 'string' || !s.keys[k]) s.keys[k] = dk[k]; }
       if (!s.daily || typeof s.daily !== 'object') s.daily = null;
+      s.skin = 'classico'; // skin nascoste finché non hanno le animazioni nuove
       return s;
     }
   } catch (e) {
@@ -202,6 +206,8 @@ function loadSave() {
 }
 let SAVE = loadSave();
 if (typeof I18N !== 'undefined') I18N.setLang(SAVE.lang);
+if (typeof SAVE.volume === 'number') Sfx.setVolume(SAVE.volume);
+if (SAVE.muted === true && !Sfx.isMuted()) Sfx.toggleMute();
 function saveGame() {
   try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {
     ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.STORAGE, severity: ErrorHandler.SEVERITY.HIGH, extra: { key: SAVE_KEY, operation: 'saveGame' } });
@@ -288,10 +294,12 @@ function setMouse(e) {
 function adjustVolume(delta) {
   const st = Sfx.changeVolume(delta);
   G.volMsg = 1.5; G.volVal = st.volume; G.muted = st.muted;
+  SAVE.volume = st.volume; SAVE.muted = st.muted; saveGame();
 }
 function toggleMute() {
   const m = Sfx.toggleMute();
   G.muteMsg = 1.4; G.muted = m;
+  SAVE.muted = m; saveGame();
 }
 function toggleLanguage() {
   SAVE.lang = I18N.toggle();
@@ -311,7 +319,7 @@ function resumeGame() {
 function pauseGame() {
   if (G.state !== 'playing' && G.state !== 'transitionIn') return;
   pauseMenu.from = G.state;
-  pauseMenu.sel = 0; pauseMenu.hover = null; pauseMenu.t = 0;
+  pauseMenu.sel = 0; pauseMenu.hover = null; pauseMenu.t = 0; pauseMenu.confirm = false;
   G.mapOpen = false;
   G.state = 'paused';
   clearGameplayInput();
@@ -353,7 +361,10 @@ window.addEventListener('keydown', function (e) {
   if (st === 'loot') { lootKey(code, key); return; }
   if (st === 'hub') { hubKey(code, key); return; }
   if (st === 'gameover' || st === 'victory') {
-    if ((code === 'KeyR' || code === 'Enter' || code === 'NumpadEnter' || code === 'Space') && G.overlayT > 0.6) toHub();
+    if (G.overlayT > 0.6) {
+      if (code === 'KeyR') startRun();
+      else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') toHub();
+    }
     return;
   }
   if (st === 'playing' || st === 'transitionIn') {
@@ -385,6 +396,7 @@ canvas.addEventListener('mousedown', function (e) {
   if (e.button === 2 && G.state === 'playing' && !G.mapOpen) { setMouse(e); wantActive = true; }
   if (e.button !== 0) return;
   e.preventDefault();
+  window.focus(); // nei portali il gioco sta in un iframe: senza, la tastiera resta alla pagina
   Sfx.init();
   setMouse(e);
   const st = G.state;
@@ -396,7 +408,7 @@ canvas.addEventListener('mousedown', function (e) {
   if (G.mapOpen) { closeFloorMap(); return; }
   if (st === 'loot') { lootClick(); return; }
   if (st === 'hub') { hubClick(); return; }
-  if (st === 'gameover' || st === 'victory') { if (G.overlayT > 0.6) toHub(); return; }
+  if (st === 'gameover' || st === 'victory') { if (G.overlayT > 0.6) { if (mouse.x < 320 && mouse.y >= 314) startRun(); else toHub(); } return; }
   mouse.down = true;
 });
 window.addEventListener('mouseup', function (e) { if (e.button === 0) mouse.down = false; });
@@ -407,7 +419,10 @@ canvas.addEventListener('wheel', function (e) {
     if (e.deltaY !== 0) wantWeapon = 3;
   }
 }, { passive: false });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function () { Sfx.setAway(document.hidden); });
+window.addEventListener('focus', function () { Sfx.setAway(false); });
 window.addEventListener('blur', function () {
+  Sfx.setAway(true);
   clearGameplayInput();
   G.mapOpen = false;
   pauseGame();
@@ -613,6 +628,7 @@ function finishTransitionOut() {
       if (G.floor >= DATA.FLOOR_COUNT) {
         G.state = 'victory'; G.overlayT = 0; G.victoryT = 0; G.fade = 0;
         SAVE.wins += 1;
+        SAVE.finished = true;
         if (G.daily) SAVE.daily = { dateKey: G.daily.dateKey, won: true };
         saveGame();
         mouse.down = false; Sfx.setMusicMood('explore'); Sfx.play('victory');

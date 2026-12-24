@@ -12,6 +12,14 @@
   const EN = {
     // ---------- menu ----------
     'Entra nel rifugio': 'Enter the refuge',
+    'Gioca': 'Play',
+    'capriola, passa tra i colpi': 'roll through bullets',
+    'ribalta un tavolo e riparati': 'flip a table and take cover',
+    'La chiave del boss è nella stanza elite': 'The boss key is in the elite room',
+    'riprova subito': 'retry now',
+    'Abbandona la corsa': 'Abandon the run',
+    'Sicuro? Premi ancora': 'Sure? Press again',
+    'STORDITO': 'STUNNED',
     'Comandi e regole': 'Controls and rules',
     'Audio': 'Audio',
     'Un western di frontiera, una corsa alla volta': 'A frontier western, one run at a time',
@@ -72,7 +80,6 @@
     'Munizioni': 'Ammo',
     'Non disponibile': 'Not available',
     'Continua': 'Continue',
-    'FATTA': 'DONE',
     'Spento': 'Off',
     'Metà': 'Half',
     'Pieno': 'Full',
