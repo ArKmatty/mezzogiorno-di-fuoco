@@ -24,7 +24,6 @@ function bossRingCount(e) { const cfg = bossCfg(e); return (cfg.ringCount && cfg
 function dropBossKegs(ph) {
   const room = G.room; if (!room) return;
   const kegs = ['powder', 'barrel'];
-  if (ph === 3) kegs.push('powder');
   for (let i = 0; i < kegs.length; i++) {
     const pr = addDynCircle(room, kegs[i], 10, Math.random, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
     if (pr) spawnDust(pr.x, pr.y, 8, 'big');

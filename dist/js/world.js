@@ -566,7 +566,7 @@ function buildRoom(cfg) {
     else furnish(room, grid0.cells, rnd);
     if (cfg.secret && !plain) room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY);
     if (room.hazard === 'polvere') {
-      const nk = cfg.mod === 'tesoro' ? 4 : 3;
+      const nk = cfg.mod === 'tesoro' ? 2 : 1;
       for (let i = 0; i < nk; i++) addDynCircle(room, 'powder', 10, rnd, { pushable: true, kickable: true, hp: 1, maxHp: 1, fuse: -1 });
     }
     room.visStatic = buildVisStatic(room);
