@@ -1219,10 +1219,11 @@ function drawEntity(g, e, t) {
     g.restore();
   }
   g.restore();
-  if (e.elite) putPixels(g, pixelSprite(ELITE_STAR, ELITE_PAL), x, e.y - (ELITE_LIFT[e.type] || 34) + Math.sin(t * 3 + x * 0.05) * 1.5);
-  // barra vita per nemici feriti
-  if (e.maxHp > 1 && e.hp < e.maxHp && e.type !== 'boss') {
-    const bw = e.elite ? 18 : 16, bx = x - bw / 2, by = Math.round(e.y - (e.type === 'caricatore' ? 18 : 16));
+  // barra vita (solo feriti) appena sopra il cappello; la stella degli elite le sta sopra
+  const lift = ELITE_LIFT[e.type] || 34, hurt = e.maxHp > 1 && e.hp < e.maxHp && e.type !== 'boss';
+  if (e.elite) putPixels(g, pixelSprite(ELITE_STAR, ELITE_PAL), x, e.y - lift - (hurt ? 4 : 0) + Math.sin(t * 3 + x * 0.05) * 1.5);
+  if (hurt) {
+    const bw = e.elite ? 18 : 16, bx = x - bw / 2, by = Math.round(e.y - lift + 1);
     ART.rect(g, bx - 1, by - 1, bw + 2, 4, '#1d110b');
     ART.rect(g, bx, by, Math.round(bw * clamp(e.hp / e.maxHp, 0, 1)), 2, e.elite ? '#ffd24a' : (e.type === 'caricatore' ? '#ff8a4a' : '#e0433f'));
   }
