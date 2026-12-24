@@ -82,7 +82,7 @@
   const tintOf = (P) => P.tint || (isFlash(P.cloth) ? '#ffffff' : null);
 
   // disegna una vista con i piedi su FEET e la base centrata sull'origine
-  function blit(g, id, index, tc, mirror, lift, feet, parts) {
+  function blit(g, id, index, tc, mirror, lift, feet, parts, anchor) {
     const k = g.getTransform().a || 1, px = SPEC[id].px;
     const src = typeof index === 'number' ? views[id][index] : index, im = tc ? tint(src, tc) : src;
     const w = (im.width * px) / k, h = (im.height * px) / k;
@@ -91,7 +91,8 @@
     if (mirror) g.scale(-1, 1);
     const top = (feet === undefined ? FEET : feet) - h;
     if (parts && parts.anim && !parts.corpse) ART.drawBody(g, im, w, h, top, px / k, parts);
-    else g.drawImage(im, -w / 2, top - lift, w, h);
+    // con anchor il bordo destro (muso) resta fermo anche se la coda cambia la larghezza
+    else g.drawImage(im, anchor ? (anchor * px) / k / 2 - w : -w / 2, top - lift, w, h);
     g.restore();
   }
   const bobOf = (g, s, px) => (s.moving && Math.sin(s.walk * 2) > 0 ? px / (g.getTransform().a || 1) : 0);
@@ -177,6 +178,16 @@
     const id = P.kind;
     if (!SPEC[id] || !views[id]) return dog(g, s, P);
     const pose = s.state === 'windup' ? 1 : s.state === 'pounce' ? 2 : 0;
+    const a = views[id].anims || {}, left = Math.cos(s.aim) < 0, tc = tintOf(P);
+    // animazioni disegnate (per ora solo il cane): morte, colpo, ringhio, balzo, respiro
+    let fr = null, anchor = 0;
+    if (a.death && s.corpse) fr = a.death[Math.min(a.death.length - 1, Math.floor(s.corpseT / 0.08))];
+    else if (a.death && s.hit) fr = a.death[0];
+    else if (a.attack && s.state === 'windup') fr = a.attack[Math.floor((s.t || 0) * 9) % 2];
+    else if (a.attack && s.state === 'pounce') fr = a.attack[2];
+    else if (a.attack && s.state === 'recover') fr = a.attack[3];
+    else if (a.idle && !s.moving) { fr = a.idle[Math.floor((s.t || 0) * 6) % a.idle.length]; anchor = a.idle[0].width; }
+    if (fr) { blit(g, id, fr, tc, left, 0, undefined, null, anchor); return; }
     const walk = pose ? null : animFrame(id, s);
     blit(g, id, walk || Math.min(pose, views[id].length - 1), tintOf(P), Math.cos(s.aim) < 0, pose || walk ? 0 : bobOf(g, s, SPEC[id].px));
   };

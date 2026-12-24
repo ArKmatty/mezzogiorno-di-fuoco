@@ -19,7 +19,7 @@ const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte pro
 // muri e anta della porta (scripts/walls.py): anche questi a file intero
 const FLOOR = ['floor_saloon', 'floor_strada', 'wall_saloon', 'wall_strada', 'door_leaf', 'fx_boom'];
 // animazioni facoltative: <id>_<nome>.png, dove <id> e' un nemico o un boss
-const ANIM = /^(.+?)_(walk|attack|carica|charge_windup|charge_lunge|charge_skid)$/;
+const ANIM = /^(.+?)_(idle|walk|attack|death|carica|charge_windup|charge_lunge|charge_skid)$/;
 
 function readAlpha(file) {
   const buf = fs.readFileSync(file);

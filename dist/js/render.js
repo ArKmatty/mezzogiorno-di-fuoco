@@ -129,7 +129,7 @@ function entityProc(g, e, t) {
   attack = Math.max(attack, clamp((e.recoil || 0) / 4.5, 0, 1));
   procTransform(g, {
     t: t, phase: entityPhase(e), moving: !!e.moving, walk: e.walk || 0,
-    windup: windup, attack: attack, noBreath: e.ai !== 'cane' && e.type !== 'cavaliere', hit: e.flash || 0, kx: e.kx || 0, ky: e.ky || 0
+    windup: windup, attack: attack, noBreath: (e.ai !== 'cane' || e.type === 'cane') && e.type !== 'cavaliere', hit: e.flash || 0, kx: e.kx || 0, ky: e.ky || 0
   });
 }
 function drawCoverProp(g, pr, t) {
@@ -806,7 +806,9 @@ function drawEntity(g, e, t) {
   if (x < view.x - 64 || x > view.x + W + 64 || y < view.y - 64 || y > view.y + H + 64) return;
   if (e.dead) {
     const dt0 = e.deadT || 0;
-    const k = clamp(1 - (dt0 - 0.42) / 0.43, 0, 1);
+    // il cane ha la morte disegnata: niente rotazione, e resta visibile un po' di piu'
+    const drawn = e.type === 'cane';
+    const k = clamp(1 - (dt0 - (drawn ? 0.55 : 0.42)) / (drawn ? 0.3 : 0.43), 0, 1);
     const f = clamp(dt0 / 0.2, 0, 1);
     g.save(); g.globalAlpha = k;
     g.translate(x, y);
@@ -816,10 +818,10 @@ function drawEntity(g, e, t) {
       g.translate(Math.cos(e.killAng || 0) * 18 * q, Math.sin(e.killAng || 0) * 10 * q);
     }
     // rimbalzo elastico alla caduta: due piccoli salti che si spengono in fretta
-    if (dt0 < 0.5) g.translate(0, -Math.abs(Math.sin(dt0 * Math.PI * 2 / 0.24)) * 5.5 * (1 - dt0 / 0.5));
-    if (e.type !== 'boss') { g.rotate((e.fallDir || 1) * f * 1.35); g.translate(0, f * 3); }
+    if (!drawn && dt0 < 0.5) g.translate(0, -Math.abs(Math.sin(dt0 * Math.PI * 2 / 0.24)) * 5.5 * (1 - dt0 / 0.5));
+    if (e.type !== 'boss' && !drawn) { g.rotate((e.fallDir || 1) * f * 1.35); g.translate(0, f * 3); }
     const aim = e.aim;
-    if (e.ai === 'cane') drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: aim, moving: false, walk: 0, t: e.t, mad: false }, e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL); });
+    if (e.ai === 'cane') drawScaled(g, 1.3, function (o) { ART.drawDog(o, { corpse: true, corpseT: dt0, aim: aim, moving: false, walk: 0, t: e.t, mad: false }, e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL); });
     else if (e.type === 'caricatore') drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, corpse: true, corpseT: dt0, aim: aim, moving: false, walk: 0, windup: false }, ART.BRUTE_PAL); });
     else if (e.type === 'boss') {
       const bc = bossCfg(e);
@@ -864,15 +866,15 @@ function drawEntity(g, e, t) {
   const warmA = windupGlow(e) * 0.42 * (0.72 + 0.28 * Math.sin(t * 24 + (e.variant || 0)));
   if (e.ai === 'cane') {
     const dp = e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL;
-    drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce', state: e.state }, dp); });
+    drawScaled(g, 1.3, function (o) { ART.drawDog(o, { hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: e.state === 'windup' || e.state === 'pounce', state: e.state }, dp); });
     if (warmA > 0.03) {
       g.save(); g.globalAlpha = warmA;
-      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: true, state: e.state }, warmPal(dp)); });
+      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: true, state: e.state }, warmPal(dp)); });
       g.restore();
     }
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
-      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: false }, flashPal(dp)); });
+      drawScaled(g, 1.3, function (o) { ART.drawDog(o, { hit: e.flash > 0.45, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, mad: false }, flashPal(dp)); });
       g.restore();
     }
   } else if (e.type === 'caricatore') {
