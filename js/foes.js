@@ -128,7 +128,7 @@
   const gunslinger = ART.drawGunslinger;
   ART.drawGunslinger = function (g, s, P) {
     const id = P.kind;
-    if (s.hero || !SPEC[id] || !views[id] || views[id].length < 3) return gunslinger(g, s, P);
+    if (s.hero || (!s.corpse && ART.framesReady(id)) || !SPEC[id] || !views[id] || views[id].length < 3) return gunslinger(g, s, P);
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim), dir = ax < 0 ? -1 : 1;
     const view = ay > 0.5 ? 0 : ay < -0.5 ? 2 : 1; // fronte, lato destro, retro
     const tc = tintOf(P), px = SPEC[id].px;

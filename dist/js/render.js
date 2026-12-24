@@ -528,7 +528,7 @@ function drawTelegraphs(g, t) {
       const md = CFG.enemy.melee;
       if (e.dash) {
         drawTelegraphLine(g, e.x, e.y, e.aim, md.slashReach + md.dashSpeed * md.dashTime * 0.85, '#ff4a3a', t, 3);
-        g.save(); g.globalAlpha = 0.12 + 0.14 * Math.sin(t * 26); ART.ell(g, e.x, e.y, 19, 15, '#ff7a4a'); g.restore();
+        g.save(); g.globalAlpha = 0.13 + 0.12 * Math.sin(t * 26); ART.ell(g, e.x, e.y, 19, 15, '#ff7a4a'); g.restore();
       } else drawTelegraphLine(g, e.x, e.y, e.aim, md.slashReach, '#ff9a6a', t, 2);
     } else if (e.type === 'caricatore' && (e.state === 'windup' || e.state === 'charge')) {
       drawTelegraphLine(g, e.x, e.y, e.lockAng, e.state === 'windup' ? 130 : 80, '#ff7a4a', t, 3);
@@ -844,15 +844,15 @@ function drawEntity(g, e, t) {
   if (x < view.x - 64 || x > view.x + W + 64 || y < view.y - 64 || y > view.y + H + 64) return;
   if (e.dead) {
     const dt0 = e.deadT || 0;
-    // il bandito cade a fotogrammi: in ginocchio, poi a faccia avanti (piedi a 69, 82 in un riquadro 164x92)
-    const fall = e.type === 'pistolero' && SCENERY.get('bandito_a_morte');
+    // cadute a fotogrammi (piedi a 69, 82 in un riquadro 164x92); bandolero e tiratore finiscono di schiena
+    const fall = ART.FRAMED[e.type] && SCENERY.get(ART.FRAMED[e.type] + '_a_morte');
     if (fall) {
       const u = 2 / 3, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
       g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
       g.translate(x + Math.cos(e.killAng || 0) * 18 * q, y + Math.sin(e.killAng || 0) * 10 * q);
       g.scale(sd, 1);
       const lie = clamp((dt0 - 0.2) / 0.2, 0, 1);
-      ART.ell(g, 1 + 14 * lie, 7, 11 + 9 * lie, 5, 'rgba(0,0,0,0.35)');
+      ART.ell(g, 1 + (e.type === 'bandolero' || e.type === 'tiratore' ? -12 : 14) * lie, 7, 11 + 9 * lie, 5, 'rgba(0,0,0,0.35)');
       g.drawImage(fall, i * 164, 0, 164, 92, -69 * u, 8 * FOE_S - 82 * u, 164 * u, 92 * u);
       g.restore();
       return;
@@ -1083,7 +1083,7 @@ function drawEntity(g, e, t) {
       g.beginPath(); g.moveTo(0, -3); g.lineTo(Math.cos(e.aim) * 96, -3 + Math.sin(e.aim) * 96); g.stroke(); g.setLineDash([]);
       g.restore();
     }
-    if (e.type === 'melee' && e.state === 'strike') {
+    if (e.type === 'melee' && e.state === 'strike' && !ART.framesReady('melee')) {
       const k = clamp(e.stateT / CFG.enemy.melee.strikeTime, 0, 1);
       g.save(); g.globalAlpha = 0.5 + 0.4 * k; g.strokeStyle = '#fff0c8'; g.lineWidth = 2;
       g.beginPath(); g.arc(0, -3, CFG.enemy.melee.slashReach - 4, e.lockAng - 0.55, e.lockAng + 0.55); g.stroke();

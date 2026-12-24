@@ -847,6 +847,182 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "bandolero_a_colpito_davanti": {
+  "file": "assets/sprites/bandolero_a_colpito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    160,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_colpito_dietro": {
+  "file": "assets/sprites/bandolero_a_colpito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    160,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_colpito_lato": {
+  "file": "assets/sprites/bandolero_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    160,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_fermo_davanti": {
+  "file": "assets/sprites/bandolero_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_fermo_dietro": {
+  "file": "assets/sprites/bandolero_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_fermo_lato": {
+  "file": "assets/sprites/bandolero_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_mira_davanti": {
+  "file": "assets/sprites/bandolero_a_mira_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_mira_dietro": {
+  "file": "assets/sprites/bandolero_a_mira_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_mira_lato": {
+  "file": "assets/sprites/bandolero_a_mira_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_morte": {
+  "file": "assets/sprites/bandolero_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    1640,
+    92
+   ]
+  ]
+ },
+ "bandolero_a_passo_davanti": {
+  "file": "assets/sprites/bandolero_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_passo_dietro": {
+  "file": "assets/sprites/bandolero_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_passo_lato": {
+  "file": "assets/sprites/bandolero_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_sparo_davanti": {
+  "file": "assets/sprites/bandolero_a_sparo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_sparo_dietro": {
+  "file": "assets/sprites/bandolero_a_sparo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    82
+   ]
+  ]
+ },
+ "bandolero_a_sparo_lato": {
+  "file": "assets/sprites/bandolero_a_sparo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    82
+   ]
+  ]
+ },
  "bandolero_walk": {
   "file": "assets/sprites/bandolero_walk.png",
   "rects": [
@@ -2734,6 +2910,215 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "melee_a_carica_davanti": {
+  "file": "assets/sprites/melee_a_carica_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_carica_dietro": {
+  "file": "assets/sprites/melee_a_carica_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_carica_lato": {
+  "file": "assets/sprites/melee_a_carica_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_colpito_davanti": {
+  "file": "assets/sprites/melee_a_colpito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    100
+   ]
+  ]
+ },
+ "melee_a_colpito_dietro": {
+  "file": "assets/sprites/melee_a_colpito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    100
+   ]
+  ]
+ },
+ "melee_a_colpito_lato": {
+  "file": "assets/sprites/melee_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    100
+   ]
+  ]
+ },
+ "melee_a_fendente_davanti": {
+  "file": "assets/sprites/melee_a_fendente_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_fendente_dietro": {
+  "file": "assets/sprites/melee_a_fendente_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_fendente_lato": {
+  "file": "assets/sprites/melee_a_fendente_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_fermo_davanti": {
+  "file": "assets/sprites/melee_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    100
+   ]
+  ]
+ },
+ "melee_a_fermo_dietro": {
+  "file": "assets/sprites/melee_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    100
+   ]
+  ]
+ },
+ "melee_a_fermo_lato": {
+  "file": "assets/sprites/melee_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    100
+   ]
+  ]
+ },
+ "melee_a_fiato_davanti": {
+  "file": "assets/sprites/melee_a_fiato_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_fiato_dietro": {
+  "file": "assets/sprites/melee_a_fiato_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_fiato_lato": {
+  "file": "assets/sprites/melee_a_fiato_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    100
+   ]
+  ]
+ },
+ "melee_a_morte": {
+  "file": "assets/sprites/melee_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    1640,
+    92
+   ]
+  ]
+ },
+ "melee_a_passo_davanti": {
+  "file": "assets/sprites/melee_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    100
+   ]
+  ]
+ },
+ "melee_a_passo_dietro": {
+  "file": "assets/sprites/melee_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    100
+   ]
+  ]
+ },
+ "melee_a_passo_lato": {
+  "file": "assets/sprites/melee_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    100
+   ]
+  ]
+ },
  "melee_walk": {
   "file": "assets/sprites/melee_walk.png",
   "rects": [
@@ -3486,6 +3871,182 @@ var SPRITE_MANIFEST = {
     2,
     33,
     64
+   ]
+  ]
+ },
+ "tiratore_a_colpito_davanti": {
+  "file": "assets/sprites/tiratore_a_colpito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    160,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_colpito_dietro": {
+  "file": "assets/sprites/tiratore_a_colpito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    160,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_colpito_lato": {
+  "file": "assets/sprites/tiratore_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    160,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_fermo_davanti": {
+  "file": "assets/sprites/tiratore_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_fermo_dietro": {
+  "file": "assets/sprites/tiratore_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_fermo_lato": {
+  "file": "assets/sprites/tiratore_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_mira_davanti": {
+  "file": "assets/sprites/tiratore_a_mira_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_mira_dietro": {
+  "file": "assets/sprites/tiratore_a_mira_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_mira_lato": {
+  "file": "assets/sprites/tiratore_a_mira_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_morte": {
+  "file": "assets/sprites/tiratore_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    1640,
+    92
+   ]
+  ]
+ },
+ "tiratore_a_passo_davanti": {
+  "file": "assets/sprites/tiratore_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_passo_dietro": {
+  "file": "assets/sprites/tiratore_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_passo_lato": {
+  "file": "assets/sprites/tiratore_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_sparo_davanti": {
+  "file": "assets/sprites/tiratore_a_sparo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_sparo_dietro": {
+  "file": "assets/sprites/tiratore_a_sparo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    82
+   ]
+  ]
+ },
+ "tiratore_a_sparo_lato": {
+  "file": "assets/sprites/tiratore_a_sparo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    82
    ]
   ]
  },
