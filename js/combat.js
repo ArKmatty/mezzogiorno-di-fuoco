@@ -92,6 +92,7 @@ function killEnemy(e, ang) {
     saveGame();
   }
   e.fallDir = Math.cos(ang || 0) >= 0 ? 1 : -1;
+  e.killAng = ang || 0;
   // ultimo colpo: fermo immagine + rallentatore breve (piu marcato se era l'ultimo nemico)
   let others = 0;
   for (let i = 0; i < G.enemies.length; i++) { const o = G.enemies[i]; if (o !== e && !o.dead) others++; }

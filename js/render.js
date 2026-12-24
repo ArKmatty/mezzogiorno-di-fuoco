@@ -73,7 +73,7 @@ function procTransform(g, o) {
   const kbx = o.kx || 0, kby = o.ky || 0, kb = Math.hypot(kbx, kby);
   // respiro da fermo: oscillazione verticale + scala appena percettibile, sfasata per entità
   let br = 0;
-  if (!moving && wu <= 0 && hit <= 0.02) br = Math.sin((o.t || 0) * 2.1 + ph);
+  if (!moving && wu <= 0 && hit <= 0.02 && !o.noBreath) br = Math.sin((o.t || 0) * 2.1 + ph);
   let sx = 1, sy = 1, dy = 0, rot = 0;
   const FOOT = 10; // altezza dei piedi sotto l'origine: perno di schiacciamenti e inclinazioni
   g.translate(0, FOOT);
@@ -129,7 +129,7 @@ function entityProc(g, e, t) {
   attack = Math.max(attack, clamp((e.recoil || 0) / 4.5, 0, 1));
   procTransform(g, {
     t: t, phase: entityPhase(e), moving: !!e.moving, walk: e.walk || 0,
-    windup: windup, attack: attack, hit: e.flash || 0, kx: e.kx || 0, ky: e.ky || 0
+    windup: windup, attack: attack, noBreath: e.ai !== 'cane' && e.type !== 'cavaliere', hit: e.flash || 0, kx: e.kx || 0, ky: e.ky || 0
   });
 }
 function drawCoverProp(g, pr, t) {
@@ -810,21 +810,30 @@ function drawEntity(g, e, t) {
     const f = clamp(dt0 / 0.2, 0, 1);
     g.save(); g.globalAlpha = k;
     g.translate(x, y);
+    // il nemico viene sbalzato nella direzione del colpo
+    if (e.type !== 'boss') {
+      const q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2);
+      g.translate(Math.cos(e.killAng || 0) * 18 * q, Math.sin(e.killAng || 0) * 10 * q);
+    }
     // rimbalzo elastico alla caduta: due piccoli salti che si spengono in fretta
     if (dt0 < 0.5) g.translate(0, -Math.abs(Math.sin(dt0 * Math.PI * 2 / 0.24)) * 5.5 * (1 - dt0 / 0.5));
     if (e.type !== 'boss') { g.rotate((e.fallDir || 1) * f * 1.35); g.translate(0, f * 3); }
     const aim = e.aim;
     if (e.ai === 'cane') drawScaled(g, 1.3, function (o) { ART.drawDog(o, { aim: aim, moving: false, walk: 0, t: e.t, mad: false }, e.type === 'lupo' ? ART.WOLF_PAL : ART.DOG_PAL); });
-    else if (e.type === 'caricatore') drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: aim, moving: false, walk: 0, windup: false }, ART.BRUTE_PAL); });
+    else if (e.type === 'caricatore') drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, corpse: true, corpseT: dt0, aim: aim, moving: false, walk: 0, windup: false }, ART.BRUTE_PAL); });
     else if (e.type === 'boss') {
       const bc = bossCfg(e);
-      if (bc.sprite === 'brute') drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: aim, moving: false, walk: 0, windup: false }, ART.TORO_PAL); });
-      else { const bs = ART.BOSS_SETS[bc.id] || ART.BOSS_SET; drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); }); }
+      if (bc.sprite === 'brute') drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { anim: true, corpse: true, corpseT: dt0, aim: aim, moving: false, walk: 0, windup: false }, ART.TORO_PAL); });
+      else { const bs = ART.BOSS_SETS[bc.id] || ART.BOSS_SET; drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { anim: true, corpse: true, corpseT: dt0, aim: aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); }); }
+    }
+    else if (e.type === 'cavaliere') {
+      const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
+      drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: aim, moving: false, walk: 0, t: e.t }, set.pal, CAVALLO_PAL); });
     }
     else {
       const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
       const st = ART.BANDIT_DEFS[e.type].style;
-      drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: null, bowler: st.bowler, flaps: st.flaps, t: e.t }, set.pal); });
+      drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: null, bowler: st.bowler, flaps: st.flaps, t: e.t, anim: true, corpse: true, corpseT: dt0 }, set.pal); });
     }
     g.restore();
     return;
@@ -848,6 +857,8 @@ function drawEntity(g, e, t) {
     g.restore();
   }
   g.translate(x, y);
+  // i nemici entrano in scena cadendo dall'alto
+  if (e.type !== 'boss' && sp < 1) g.translate(0, -(1 - sp) * (1 - sp) * 26);
   entityProc(g, e, t);
   // tinta calda pulsante durante il caricamento: si legge prima dello scatto o dello sparo
   const warmA = windupGlow(e) * 0.42 * (0.72 + 0.28 * Math.sin(t * 24 + (e.variant || 0)));
@@ -866,15 +877,15 @@ function drawEntity(g, e, t) {
     }
   } else if (e.type === 'caricatore') {
     const cwk = e.state === 'windup' ? clamp(1 - e.stateT / (CFG.enemy.caricatore.windup || 0.56), 0, 1) : 1;
-    drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge', windupK: cwk }, ART.BRUTE_PAL); });
+    drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge', windupK: cwk }, ART.BRUTE_PAL); });
     if (warmA > 0.03) {
       g.save(); g.globalAlpha = warmA;
-      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: cwk }, warmPal(ART.BRUTE_PAL)); });
+      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: cwk }, warmPal(ART.BRUTE_PAL)); });
       g.restore();
     }
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
-      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.BRUTE_PAL)); });
+      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.BRUTE_PAL)); });
       g.restore();
     }
     if (e.state === 'stunned') {
@@ -889,28 +900,28 @@ function drawEntity(g, e, t) {
     const bcv = bossCfg(e);
     if (bcv.sprite === 'brute') {
       const twk = e.bp === 'charge' ? clamp(1 - (e.bpT || 0) / 0.62, 0, 1) : 1;
-      drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge', windupK: twk, chargeFrame: toroFrame(e), lockAng: e.lockAng }, ART.TORO_PAL); });
+      drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge', windupK: twk, chargeFrame: toroFrame(e), lockAng: e.lockAng }, ART.TORO_PAL); });
       if (warmA > 0.03) {
         g.save(); g.globalAlpha = warmA;
-        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: twk, chargeFrame: toroFrame(e), lockAng: e.lockAng }, warmPal(ART.TORO_PAL)); });
+        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: twk, chargeFrame: toroFrame(e), lockAng: e.lockAng }, warmPal(ART.TORO_PAL)); });
         g.restore();
       }
       if (e.flash > 0.05) {
         g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
-        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.TORO_PAL)); });
+        drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.TORO_PAL)); });
         g.restore();
       }
     } else {
       const bs = ART.BOSS_SETS[bcv.id] || ART.BOSS_SET;
-      drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); });
+      drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { anim: true, aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: bs.arm, bowler: false, flaps: true, t: e.t }, bs.pal); });
       if (warmA > 0.03) {
         g.save(); g.globalAlpha = warmA;
-        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, warmPal(bs.pal)); });
+        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { anim: true, aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, warmPal(bs.pal)); });
         g.restore();
       }
       if (e.flash > 0.05) {
         g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
-        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
+        drawScaled(g, 1.55, function (o) { ART.drawGunslinger(o, { anim: true, aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: false, flaps: false, t: e.t }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
         g.restore();
       }
       if (bcv.id === 'cuervo' && e.bp === 'blink') {
@@ -928,13 +939,13 @@ function drawEntity(g, e, t) {
   } else {
     const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
     const st = ART.BANDIT_DEFS[e.type].style;
-    const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: (e.type === 'scudiero' && !shieldUp(e)) ? null : set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant };
+    const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: (e.type === 'scudiero' && !shieldUp(e)) ? null : set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant, anim: true };
     if (e.type === 'cavaliere') {
       const hpal = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
-      drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
+      drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
       if (warmA > 0.03) {
         g.save(); g.globalAlpha = warmA;
-        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: true, charge: false }, warmPal(set.pal), warmPal(hpal)); });
+        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: true, charge: false }, warmPal(set.pal), warmPal(hpal)); });
         g.restore();
       }
       if (e.state === 'recover') {
@@ -952,9 +963,9 @@ function drawEntity(g, e, t) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
       if (e.type === 'cavaliere') {
         const hp = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
-        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: false, charge: false }, flashPal(set.pal), flashPal(hp)); });
+        drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: false, charge: false }, flashPal(set.pal), flashPal(hp)); });
       }
-      else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: e.t }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
+      else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: s.t, anim: s.anim }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
       g.restore();
     }
     if (e.type === 'scudiero') {

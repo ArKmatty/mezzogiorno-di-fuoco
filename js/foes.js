@@ -82,14 +82,16 @@
   const tintOf = (P) => P.tint || (isFlash(P.cloth) ? '#ffffff' : null);
 
   // disegna una vista con i piedi su FEET e la base centrata sull'origine
-  function blit(g, id, index, tc, mirror, lift, feet) {
+  function blit(g, id, index, tc, mirror, lift, feet, parts) {
     const k = g.getTransform().a || 1, px = SPEC[id].px;
     const src = typeof index === 'number' ? views[id][index] : index, im = tc ? tint(src, tc) : src;
     const w = (im.width * px) / k, h = (im.height * px) / k;
     g.save();
     g.imageSmoothingEnabled = false;
     if (mirror) g.scale(-1, 1);
-    g.drawImage(im, -w / 2, (feet === undefined ? FEET : feet) - h - lift, w, h);
+    const top = (feet === undefined ? FEET : feet) - h;
+    if (parts && parts.anim && !parts.corpse) ART.drawBody(g, im, w, h, top, px / k, parts);
+    else g.drawImage(im, -w / 2, top - lift, w, h);
     g.restore();
   }
   const bobOf = (g, s, px) => (s.moving && Math.sin(s.walk * 2) > 0 ? px / (g.getTransform().a || 1) : 0);
@@ -110,6 +112,7 @@
       // punto dell'impugnatura, in frazioni dell'immagine
       const gx = name === 'arma_machete' ? 0.14 : long ? 0.34 : 0.16, gy = name === 'arma_machete' ? 0.5 : long ? 0.55 : 0.68;
       g.drawImage(tc ? tint(img, tc) : img, -(s.recoil || 0) - w * gx, -h * gy, w, h);
+      if (!tc && kind !== 'blade') ART.muzzleFlash(g, s, -(s.recoil || 0) + w * (1 - gx), -h * gy + h * 0.25);
     } else {
       // i disegni a codice hanno pixel piu' grossi: ridotti per stare in proporzione
       g.scale(0.65, 0.65);
@@ -132,11 +135,22 @@
       const half = (views[id][view].width * px) / k / 2;
       // il machete si impugna nella mano avanti
       const side = WEAPON[id] === 'blade' && ART.SPRITE_IMG.arma_machete ? 8 : 3;
-      hold(g, s, P, id, tc, view === 1 ? dir * side : dir * half * 0.7, FEET - ((WEAPON[id] === 'blade' ? 21 : 17) * px) / k);
+      hold(g, s, P, id, tc, view === 1 ? dir * side : dir * half * 0.7, FEET - ((WEAPON[id] === 'blade' ? 21 : 17) * px) / k + ART.breathOf(s, px / k));
     };
+    // morto: l'arma vola via girando
+    if (s.corpse) {
+      blit(g, id, view, tc, view === 1 && ax < 0, 0);
+      const q = Math.min(1, s.corpseT / 0.45);
+      g.save();
+      g.translate(-dir * (6 + 20 * q), 4 - Math.sin(q * Math.PI) * 22);
+      g.rotate(q * 9);
+      hold(g, { aim: 0, recoil: 0 }, P, id, tc, 0, 0);
+      g.restore();
+      return;
+    }
     if (view === 2) hand();
     const frame = view === 1 ? animFrame(id, s) : null;
-    blit(g, id, frame || view, tc, view === 1 && ax < 0, frame ? 0 : bobOf(g, s, px));
+    blit(g, id, frame || view, tc, view === 1 && ax < 0, frame ? 0 : bobOf(g, s, px), undefined, frame ? null : s);
     if (view !== 2) hand();
   };
 
@@ -153,7 +167,7 @@
     const left = step ? Math.cos(s.lockAng === undefined ? s.aim : s.lockAng) < 0 : ax < 0;
     g.save();
     if (s.windup && !pose) g.translate((ax < 0 ? -1 : 1) * 2, 0);
-    blit(g, id, pose || walk || view, tintOf(P), pose ? left : view === 1 && ax < 0, pose || walk ? 0 : bobOf(g, s, SPEC[id].px));
+    blit(g, id, pose || walk || view, tintOf(P), pose ? left : view === 1 && ax < 0, pose || walk ? 0 : bobOf(g, s, SPEC[id].px), undefined, pose || walk ? null : s);
     g.restore();
   };
 

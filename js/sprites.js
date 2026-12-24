@@ -62,6 +62,27 @@
     return sec && (sec.id === 'carabina' || sec.id === 'winchester') ? 'carabina' : 'revolver';
   }
 
+  // animazioni via codice dei nemici: respiro e passi a scatti di un pixel (u)
+  ART.breathOf = (s, u) => (s.anim && !s.moving && !s.corpse && Math.sin((s.t || 0) * 4.2) > 0 ? u : 0);
+  ART.muzzleFlash = (g, s, x, y) => {
+    if (!s.anim || (s.recoil || 0) < 2) return;
+    ART.rect(g, x, y - 1, 4, 3, '#ffe36a');
+    ART.rect(g, x, y, 2, 1, '#fff6d0');
+    ART.rect(g, x + 4, y, 3, 1, '#ffd24a'); ART.rect(g, x + 2, y - 2, 2, 1, '#ff9a3a'); ART.rect(g, x + 2, y + 2, 2, 1, '#ff9a3a');
+  };
+  // corpo diviso in busto e due gambe
+  ART.drawBody = (g, im, w, h, top, u, s) => {
+    const hip = Math.round(im.height * 0.72), half = Math.round(im.width / 2), sc = w / im.width;
+    const step = s.moving ? Math.floor((Math.abs(s.walk || 0) / (Math.PI * 2)) * 4) % 4 : -1;
+    const bodyDy = step === 1 || step === 3 ? -u : ART.breathOf(s, u);
+    // le gambe partono un po' sopra l'anca: cosi' non restano fessure sotto il busto
+    const from = hip - 3;
+    const leg = (sx, sw, lift) => g.drawImage(im, sx, from, sw, im.height - from, -w / 2 + sx * sc, top + from * sc - lift, sw * sc, h - from * sc);
+    if (step < 0) leg(0, im.width, 0);
+    else { leg(0, half, step === 0 ? u * 2 : 0); leg(half, im.width - half, step === 2 ? u * 2 : 0); }
+    g.drawImage(im, 0, 0, im.width, hip, -w / 2, top + bodyDy, w, hip * sc);
+  };
+
   const drawCode = ART.drawGunslinger;
   ART.drawGunslinger = function (g, s, P) {
     const isHero = !!s.hero || P.kind === 'hero';
@@ -116,18 +137,22 @@
     };
     // braccio disegnato, ruotato intorno alla spalla insieme all'arma
     const armName = isHero ? 'braccio' : 'braccio_bandito';
+    const breath = ART.breathOf(s, PX / k);
+    const drawFlash = (x) => { if (!color) ART.muzzleFlash(g, s, x, -1); };
     const drawSpriteArm = () => {
       const arm = src(armName), im = src(gun);
       const aw = (arm.width * PX) / k, ah = (arm.height * PX) / k, w = im.width / k, h = im.height / k;
       const sx = face === 'lato' ? -dir * 0.2 : dir * 3.2;
       g.save();
-      g.translate(sx, -10);
+      g.translate(sx, -10 + breath);
       g.rotate(s.aim);
       if (ax < 0) g.scale(1, -1);
       g.translate(-(s.recoil || 0), 0);
       const hand = aw * 0.82;
       g.drawImage(arm, -aw * 0.12, -ah * 0.5, aw, ah);
-      g.drawImage(im, hand - (im.width > 55 ? w * 0.34 : w * 0.16), -h * (im.width > 55 ? 0.55 : 0.68), w, h);
+      const gx = hand - (im.width > 55 ? w * 0.34 : w * 0.16);
+      g.drawImage(im, gx, -h * (im.width > 55 ? 0.55 : 0.68), w, h);
+      drawFlash(gx + w);
       g.restore();
     };
     const body = () => {
@@ -145,9 +170,21 @@
       // davanti e dietro si specchiano perche' la spalla libera stia dal lato della mira
       const flip = face === 'lato' ? ax < 0 : (face === 'davanti' ? ax > 0 : ax < 0);
       if (flip) g.scale(-1, 1);
-      g.drawImage(im, -w / 2, FEET - h - bob, w, h);
+      if (s.anim && !steps && !s.corpse) ART.drawBody(g, im, w, h, FEET - h, PX / k, s);
+      else g.drawImage(im, -w / 2, FEET - h - bob, w, h);
       g.restore();
     };
+    // morto: il braccio non resta teso, la pistola vola via girando
+    if (s.corpse) {
+      body();
+      const im = src(gun), w = im.width / k, h = im.height / k, q = Math.min(1, s.corpseT / 0.45);
+      g.save();
+      g.translate(-dir * (6 + 20 * q), 4 - Math.sin(q * Math.PI) * 22);
+      g.rotate(q * 9);
+      g.drawImage(im, -w / 2, -h / 2, w, h);
+      g.restore();
+      return;
+    }
     const weapon = ready(armName) ? drawSpriteArm : drawGun;
     if (face === 'dietro') { weapon(); body(); } else { body(); weapon(); }
   };
