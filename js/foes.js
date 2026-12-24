@@ -188,7 +188,7 @@
     else if (a.attack && s.state === 'windup') fr = a.attack[Math.floor((s.t || 0) * 9) % 2];
     else if (a.attack && s.state === 'pounce') fr = a.attack[2];
     else if (a.attack && s.state === 'recover') fr = a.attack[3];
-    else if (a.idle && !s.moving) { fr = a.idle[Math.floor((s.t || 0) * 6) % a.idle.length]; anchor = a.idle[0].width; }
+    else if (a.idle && !s.moving) { fr = a.idle[Math.floor((s.t || 0) * 10) % a.idle.length]; anchor = a.idle[0].width; }
     if (fr) { blit(g, id, fr, tc, left, 0, undefined, null, anchor); return; }
     const walk = pose ? null : animFrame(id, s);
     blit(g, id, walk || Math.min(pose, views[id].length - 1), tintOf(P), Math.cos(s.aim) < 0, pose || walk ? 0 : bobOf(g, s, SPEC[id].px));
