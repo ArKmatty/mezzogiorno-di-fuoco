@@ -724,6 +724,7 @@ function drawHubPerson(g, x, y, pal, aim, t, arm, moving, walk, moveAng, hero) {
 function drawHub(g, t) {
   if (!hub.bg) hub.bg = ART.buildMenuBackground(false);
   g.drawImage(hub.bg, 0, 0, W, H);
+  ART.drawDoor(g, { openT: 1 }, t); // l'uscita verso la strada, aperta e illuminata
   if (SCENERY.has('prop_tappeto')) SCENERY.stand(g, 'prop_tappeto', 320, 336);
   // luce calda su bancone, arsenale e pianoforte
   for (const [lx, ly, lr] of [[78, 130, 100], [528, 224, 92], [540, 90, 96]]) {

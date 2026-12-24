@@ -2077,6 +2077,21 @@ const ART = (function () {
     const small = s.w <= 80 && s.h <= 80, low = s.h <= 40 && s.w > 80;
     if ((!small && !low) || s.h > s.w * 1.8 || typeof SCENERY === 'undefined') return false;
     const st = theme === 'street';
+    // saloon: le file diventano barricate intere, in proporzione (mai tirate)
+    // le file lunghe nella meta bassa sono panca e casse, per non ripetere lo stesso bancone
+    if (low && !st && s.w > 120 && s.y > (A.y0 + A.y1) / 2) {
+      const bench = Math.round(s.w * 2 / 3);
+      return paintCoverSprite(g, { x: s.x, y: s.y, w: bench, h: s.h }, theme) && paintCoverSprite(g, { x: s.x + bench, y: s.y, w: s.w - bench, h: s.h }, theme);
+    }
+    if (low && !st) {
+      const bar = SCENERY.get(s.w > 120 ? 'cop_banco_lungo' : ['cop_banco_corto', 'cop_panca', 'cop_catasta'][Math.floor((s.y - A.y0) / 42) % 3]);
+      if (bar) {
+        const bh = s.w * bar.height / bar.width;
+        g.save(); g.globalAlpha = 0.28; rect(g, s.x + 3, s.y + 5, s.w, s.h, '#140b07'); g.restore();
+        g.drawImage(bar, s.x, s.y + s.h - bh, s.w, bh);
+        return true;
+      }
+    }
     const id = small ? (st ? 'cop_pietra' : 'cop_casse') : (st && Math.round(s.x + s.y) % 2 ? 'cop_sacchi' : 'cop_assi');
     const img = SCENERY.get(id);
     if (!img) return false;
@@ -2110,6 +2125,53 @@ const ART = (function () {
       rect(g, x, s.y + 1, w, 3, trim);
       rect(g, x, s.y + 2, w, 1, trimHi);
     }
+  }
+
+  // segni a terra: pochi, sparsi, sotto a tutto
+  const DECALS = {
+    saloon: ['dec_macchia', 'dec_carte', 'dec_assi', 'dec_bossoli', 'dec_segatura', 'dec_orme'],
+    street: ['dec_orme', 'dec_solchi', 'dec_crepe', 'dec_sassi', 'dec_ciuffo', 'dec_bossoli'],
+  };
+  function paintDecals(g, room) {
+    if (typeof SCENERY === 'undefined') return;
+    const rand = rng(((room.seed ^ 0x2f6b) >>> 0) || 1);
+    const ids = DECALS[room.theme] || DECALS.street;
+    const want = 3 * (room.sx || 1) * (room.sy || 1) + Math.floor(rand() * 3);
+    const placed = [];
+    for (let t = 0; t < 90 && placed.length < want; t++) {
+      const id = ids[Math.floor(rand() * ids.length)];
+      const x = A.x0 + 40 + rand() * (A.x1 - A.x0 - 80), y = A.y0 + 30 + rand() * (A.y1 - A.y0 - 56);
+      const mirror = rand() < 0.5;
+      if (placed.some(function (p) { return Math.hypot(p.x - x, p.y - y) < 90; })) continue;
+      if (room.solids.some(function (s) { return x > s.x - 26 && x < s.x + s.w + 26 && y > s.y - 16 && y < s.y + s.h + 16; })) continue;
+      placed.push({ x: x, y: y });
+      const img = SCENERY.get(id);
+      if (!img) continue;
+      const w = img.width / 3, h = img.height / 3;
+      g.save();
+      g.globalAlpha = 0.9;
+      g.translate(Math.round(x), Math.round(y));
+      if (mirror) g.scale(-1, 1);
+      g.drawImage(img, -w / 2, -h / 2, w, h);
+      if (id === 'dec_orme') g.drawImage(img, -w / 2, -h / 2, w, h); // le orme sono tenui: due passate
+      g.restore();
+    }
+  }
+
+  // tappeto del saloon: passatoia, tondo al centro o niente, cosi le stanze non sembrano tutte uguali
+  function rugOf(room) {
+    if (room.arena) return 'runner';
+    const r = rng(((room.seed ^ 0x77) >>> 0) || 1);
+    r();
+    const v = r();
+    if (v < 0.3 && (room.sx || 1) === 1 && (room.sy || 1) === 1) return 'runner';
+    return v < 0.65 ? 'round' : 'none';
+  }
+  function paintRoundRug(g) {
+    const img = typeof SCENERY !== 'undefined' && SCENERY.get('dec_tappeto');
+    if (!img) return;
+    const w = img.width / 3, h = img.height / 3;
+    g.drawImage(img, Math.round((A.x0 + A.x1 - w) / 2), Math.round((A.y0 + A.y1 - h) / 2), w, h);
   }
 
   function paintArenaMark(g, room, rand) {
@@ -2160,7 +2222,10 @@ const ART = (function () {
     g.scale(RS, RS);
     const rand = rng(room.seed);
     if (room.theme === 'saloon') {
-      paintSaloonFloor(g, rand, rw, rh);
+      const rug = rugOf(room);
+      paintSaloonFloor(g, rand, rw, rh, rug !== 'runner');
+      if (rug === 'round') paintRoundRug(g);
+      paintDecals(g, room);
       if (room.arena) paintArenaMark(g, room, rand);
       paintSolids(g, room.solids, 'saloon', rand);
       paintDrapes(g, room.drapes, 'saloon', rand);
@@ -2170,6 +2235,7 @@ const ART = (function () {
       paintWalls(g, 'saloon', rand, rw, rh);
     } else {
       paintStreetFloor(g, rand, rw, rh);
+      paintDecals(g, room);
       if (room.arena) paintArenaMark(g, room, rand);
       paintSolids(g, room.solids, 'street', rand);
       paintDrapes(g, room.drapes, 'street', rand);
@@ -2461,6 +2527,28 @@ const ART = (function () {
   }
 
   /* porta sui lati: x e' il filo del muro, out = -1 a sinistra, +1 a destra */
+  // porta nel muro sottile (in basso e ai lati): nel disegno il "fuori" sta in basso, ang la gira sul suo muro
+  function drawThinDoor(g, x, y, ang, openT) {
+    const spr = typeof SCENERY !== 'undefined' && SCENERY.get(openT < 0.5 ? 'porta_sottile_chiusa' : 'porta_sottile_aperta');
+    if (!spr) return false;
+    const h = 80 * spr.height / spr.width;
+    g.save();
+    g.translate(x, y);
+    g.rotate(ang);
+    if (openT >= 0.5) {
+      rect(g, -27, -2, 54, h, '#3a1f10');
+      rect(g, -27, h * 0.3, 54, h * 0.35, '#b8732e');
+      rect(g, -27, h * 0.62, 54, h * 0.3, '#f4b452');
+    }
+    g.drawImage(spr, -40, -3, 80, h);
+    // luce che entra nella stanza
+    for (let i = 0; i < 12 && openT > 0.01; i++) {
+      rect(g, -27 - i, -5 - i * 2, (27 + i) * 2, 2, 'rgba(255,196,96,' + (0.26 * openT * (1 - i / 12)).toFixed(3) + ')');
+    }
+    g.restore();
+    return true;
+  }
+
   function drawSideDoor(g, x, y, out, openT, t) {
     g.save();
     g.translate(x, y); g.rotate(out < 0 ? -Math.PI / 2 : Math.PI / 2); g.scale(1, 0.5); g.translate(-320, -44);
@@ -2829,7 +2917,7 @@ const ART = (function () {
     rng, rect, ell, diamond, line, text, uiText, textWidth, uiTextWidth, drawMap,
     title, displayText, star, ribbon, frame, vignette, heroSil,
     icons, flashes, tumble,
-    drawGunslinger, drawLooseHat, drawDog, drawBrute, drawRider, drawSideDoor: drawSideDoor, drawDoor,
+    drawGunslinger, drawLooseHat, drawDog, drawBrute, drawRider, drawSideDoor: drawSideDoor, drawDoor, drawThinDoor,
     buildBackground, buildMenuBackground, propCenter, paintProp, PROP_PAINTERS,
     HERO_SET, BANDIT_SETS, BANDIT_DEFS, BOSS_SET, BOSS_SETS, HERO_PAL, BOSS_PAL, REVERENDO_PAL, CUERVO_PAL, TORO_PAL, BRUTE_PAL, DOG_PAL, WOLF_PAL, WHITE_PAL, GHOST_PAL,
     makeHeroSet: function (pal) { return { pal: pal, arm: buildArmSet('revolver', armPalette(pal, 'hero')) }; },

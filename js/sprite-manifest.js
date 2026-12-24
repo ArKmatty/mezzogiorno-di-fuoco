@@ -336,6 +336,28 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "cop_banco_corto": {
+  "file": "assets/sprites/cop_banco_corto.png",
+  "rects": [
+   [
+    0,
+    0,
+    282,
+    160
+   ]
+  ]
+ },
+ "cop_banco_lungo": {
+  "file": "assets/sprites/cop_banco_lungo.png",
+  "rects": [
+   [
+    0,
+    0,
+    420,
+    159
+   ]
+  ]
+ },
  "cop_casse": {
   "file": "assets/sprites/cop_casse.png",
   "rects": [
@@ -344,6 +366,28 @@ var SPRITE_MANIFEST = {
     0,
     108,
     106
+   ]
+  ]
+ },
+ "cop_catasta": {
+  "file": "assets/sprites/cop_catasta.png",
+  "rects": [
+   [
+    0,
+    0,
+    282,
+    171
+   ]
+  ]
+ },
+ "cop_panca": {
+  "file": "assets/sprites/cop_panca.png",
+  "rects": [
+   [
+    0,
+    0,
+    282,
+    139
    ]
   ]
  },
@@ -422,6 +466,127 @@ var SPRITE_MANIFEST = {
   ],
   "base": "cuervo",
   "anim": "walk"
+ },
+ "dec_assi": {
+  "file": "assets/sprites/dec_assi.png",
+  "rects": [
+   [
+    0,
+    0,
+    126,
+    62
+   ]
+  ]
+ },
+ "dec_bossoli": {
+  "file": "assets/sprites/dec_bossoli.png",
+  "rects": [
+   [
+    0,
+    0,
+    60,
+    34
+   ]
+  ]
+ },
+ "dec_carte": {
+  "file": "assets/sprites/dec_carte.png",
+  "rects": [
+   [
+    0,
+    0,
+    132,
+    72
+   ]
+  ]
+ },
+ "dec_ciuffo": {
+  "file": "assets/sprites/dec_ciuffo.png",
+  "rects": [
+   [
+    1,
+    0,
+    83,
+    50
+   ]
+  ]
+ },
+ "dec_crepe": {
+  "file": "assets/sprites/dec_crepe.png",
+  "rects": [
+   [
+    0,
+    0,
+    168,
+    78
+   ]
+  ]
+ },
+ "dec_macchia": {
+  "file": "assets/sprites/dec_macchia.png",
+  "rects": [
+   [
+    14,
+    0,
+    94,
+    50
+   ]
+  ]
+ },
+ "dec_orme": {
+  "file": "assets/sprites/dec_orme.png",
+  "rects": [
+   [
+    8,
+    6,
+    133,
+    109
+   ]
+  ]
+ },
+ "dec_sassi": {
+  "file": "assets/sprites/dec_sassi.png",
+  "rects": [
+   [
+    1,
+    1,
+    106,
+    53
+   ]
+  ]
+ },
+ "dec_segatura": {
+  "file": "assets/sprites/dec_segatura.png",
+  "rects": [
+   [
+    17,
+    1,
+    121,
+    61
+   ]
+  ]
+ },
+ "dec_solchi": {
+  "file": "assets/sprites/dec_solchi.png",
+  "rects": [
+   [
+    17,
+    6,
+    181,
+    110
+   ]
+  ]
+ },
+ "dec_tappeto": {
+  "file": "assets/sprites/dec_tappeto.png",
+  "rects": [
+   [
+    0,
+    0,
+    288,
+    154
+   ]
+  ]
  },
  "dinamitardo": {
   "file": "assets/sprites/dinamitardo.png",
@@ -1458,6 +1623,28 @@ var SPRITE_MANIFEST = {
     0,
     180,
     93
+   ]
+  ]
+ },
+ "porta_sottile_aperta": {
+  "file": "assets/sprites/porta_sottile_aperta.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    71
+   ]
+  ]
+ },
+ "porta_sottile_chiusa": {
+  "file": "assets/sprites/porta_sottile_chiusa.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    71
    ]
   ]
  },

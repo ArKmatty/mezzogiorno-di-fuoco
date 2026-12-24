@@ -182,8 +182,13 @@ function cellSolids(cells) {
       const t = cells[r][c];
       const x0 = Math.round(A.x0 + c * CELL_W), x1 = Math.round(A.x0 + (c + 1) * CELL_W), y0 = A.y0 + r * CELL_H;
       if (t === '#') {
+        // una fila senza nulla sopra o sotto e' una copertura sola (una barricata)
+        const stacked = function (cc) { return (r > 0 && cells[r - 1][cc] === '#') || (r + 1 < cells.length && cells[r + 1][cc] === '#'); };
+        let end = c;
+        if (!stacked(c)) while (cells[r][end + 1] === '#' && !stacked(end + 1)) end++;
         const below = r + 1 < cells.length && cells[r + 1][c] === '#';
-        out.push({ x: x0, y: y0 + 4, w: x1 - x0, h: below ? CELL_H : CELL_H - 8, kind: 'wall' });
+        out.push({ x: x0, y: y0 + 4, w: Math.round(A.x0 + (end + 1) * CELL_W) - x0, h: below ? CELL_H : CELL_H - 8, kind: 'wall' });
+        c = end;
       } else if (t === 'o') {
         out.push({ x: Math.round((x0 + x1) / 2) - 15, y: y0 + 8, w: 30, h: 26, kind: 'pillar' });
       } else if (t === '~') {
