@@ -79,6 +79,7 @@ const Sfx = (function () {
       master = ctx.createGain();
       master.gain.value = muted ? 0 : volume;
       comp.connect(master); master.connect(ctx.destination);
+      loadSamples();
 
       // bus effetti e bus dedicato agli spari: i colpi devono restare davanti alla musica
       sfxBus = ctx.createGain(); sfxBus.gain.value = 0.68; sfxBus.connect(comp);
@@ -1445,12 +1446,48 @@ const Sfx = (function () {
   function isShotName(name) { return Object.prototype.hasOwnProperty.call(SHOT_SPECS, name); }
 
   // Tutto ciò che è uno sparo passa dal bank pre-renderizzato e abbassa la musica per un istante.
+  // ---------------- suoni registrati ----------------
+  // nome del gioco -> [campione, volume, intonazione]; senza campione resta il suono a codice
+  const SAMPLE_MAP = {
+    shoot: ['revolver', 1, 1], shootHeavy: ['shotgun', 1, 1], shootRifle: ['rifle', 1, 1.04], shootLong: ['revolver', 1, 0.88],
+    shootLever: ['rifle', 0.95, 1.1], shootTwin: ['revolver', 0.9, 1.1], shootCannon: ['shotgun', 1.05, 0.8],
+    enemyShoot: ['revolver', 0.45, 0.84], tiratoreShot: ['rifle', 0.55, 0.92], sniperShot: ['rifle', 0.75, 0.86],
+    dry: ['dry', 1, 1], cock: ['cock', 1, 1], reloadStart: ['reload', 1, 1], hit: ['hit', 1, 1], kill: ['death', 1, 1],
+    playerDie: ['death', 1.3, 0.8], breakWood: ['wood', 1, 1], woodHit: ['wood', 0.5, 1.3], glass: ['glass', 1, 1],
+    coin: ['coin', 1, 1], bark: ['bark', 1, 1], neigh: ['neigh', 1, 1], step: ['step', 1, 1],
+  };
+  const sampleBank = {}, sampleLast = {};
+  function loadSamples() {
+    if (typeof SAMPLES === 'undefined' || !ctx.decodeAudioData) return;
+    Object.keys(SAMPLES).forEach((id) => {
+      sampleBank[id] = [];
+      SAMPLES[id].forEach((b64) => {
+        const bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        ctx.decodeAudioData(bytes.buffer, (buf) => sampleBank[id].push(buf), () => {});
+      });
+    });
+  }
+  function playSample(name) {
+    const m = SAMPLE_MAP[name], bank = m && sampleBank[m[0]];
+    if (!bank || !bank.length) return false;
+    // lo stesso campione non si accavalla: tanti colpi insieme diventavano assordanti
+    const t = ctx.currentTime;
+    if (t - (sampleLast[m[0]] || -1) < 0.05) return true;
+    sampleLast[m[0]] = t;
+    const shot = isShotName(name);
+    if (shot) duckMusicForShot();
+    playShotLayer(bank[(Math.random() * bank.length) | 0], t, m[1], m[2] * (0.96 + Math.random() * 0.08), 0, shot ? shotBus : sfxBus);
+    return true;
+  }
+
   function play(name) {
     if (!ready || !ctx || muted) return;
     if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {
       ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
     } }
     try {
+      if (playSample(name)) return;
       if (isShotName(name)) { duckMusicForShot(); playShotVoice(name); return; }
       const fn = SOUNDS[name];
       if (fn) fn();
@@ -1476,6 +1513,7 @@ const Sfx = (function () {
       ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
     } }
     try {
+      if (playSample(name)) return;
       duckMusicForShot();
       if (isShotName(name)) { playShotVoice(name); return; }
       const fn = SOUNDS[name];

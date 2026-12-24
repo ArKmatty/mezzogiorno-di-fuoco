@@ -232,6 +232,7 @@ function addCredits(n, x, y, silent) {
   if (!n || !G) return;
   G.runCredits = (G.runCredits || 0) + n;
   SAVE.credits += n;
+  if (n > 0) Sfx.play('coin');
   saveGame();
   G.creditFlash = 0.5;
   if (!silent && x !== undefined) addText(x, y, '+' + n + ' ' + T('CREDITI'), '#ffd24a');

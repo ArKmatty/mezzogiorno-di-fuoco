@@ -1498,7 +1498,9 @@ function updatePlayer(dt) {
     p.vy += (iy * sp - p.vy) * Math.min(1, dt * 16);
     if (ix !== 0 || iy !== 0) {
       p.moving = true; p.moveAng = Math.atan2(iy, ix);
+      const before = Math.floor(p.walk / Math.PI);
       p.walk += dt * (9.5 + 2 * Math.min(1, Math.hypot(p.vx, p.vy) / sp));
+      if (Math.floor(p.walk / Math.PI) !== before) Sfx.play('step');
     } else p.moving = false;
   }
   // sbuffi di polvere periodici sotto i piedi mentre cammina
