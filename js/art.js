@@ -1682,10 +1682,53 @@ const ART = (function () {
       px += cw + 8;
     }
   }
+  // tre fette: i pali restano interi, la stoffa in mezzo si allunga
+  function stretch(g, img, x, y, len, thick, cap, vert) {
+    const k = thick / (vert ? img.width : img.height), c = cap, src = vert ? img.height : img.width;
+    const parts = [[0, c, 0, c * k], [c, src - 2 * c, c * k, len - 2 * c * k], [src - c, c, len - c * k, c * k]];
+    for (const [sa, sw, da, dw] of parts) {
+      if (vert) g.drawImage(img, 0, sa, img.width, sw, x, y + da, thick, dw + 0.3);
+      else g.drawImage(img, sa, 0, sw, img.height, x + da, y, dw + 0.3, thick);
+    }
+  }
+  function paintDrapeSprite(g, d, theme, rand) {
+    if (typeof SCENERY === 'undefined') return false;
+    const x = Math.round(d.x), y = Math.round(d.y), w = Math.round(d.w), h = Math.round(d.h);
+    if (d.kind === 'laundry') {
+      const names = ['camicia', 'calzoni', 'mutandoni', 'lenzuolo', 'tovaglia'], post = SCENERY.get('panni_palo');
+      const imgs = names.map((n) => SCENERY.get('panni_' + n));
+      if (!post || imgs.some((i) => !i)) return false;
+      const K = 0.27; // unita' di gioco per pixel del file
+      rect(g, x - 4, y - 8, w + 8, 1, '#2a1a10');
+      for (const px of [x - 8, x + w + 1]) g.drawImage(post, px, y + h + 6 - 32, 8.4, 32);
+      let px = x + 3, i = Math.floor(rand() * imgs.length);
+      while (px < x + w - 9) {
+        const img = imgs[i++ % imgs.length], cw = img.width * K, ch = img.height * K;
+        if (px + cw > x + w) break;
+        g.drawImage(img, px, y - 10, cw, ch);
+        px += cw + 3;
+      }
+      return true;
+    }
+    const vert = h > w, st = theme === 'street';
+    const img = SCENERY.get((st ? 'telo' : 'tenda') + (vert ? '_stretta' : ''));
+    const narrow = SCENERY.get(st ? 'telo_stretto' : 'tenda_stretta');
+    g.save(); g.globalAlpha = 0.25; rect(g, x + 2, y + 4, w, h, '#140b07'); g.restore();
+    if (vert) {
+      if (!narrow) return false;
+      stretch(g, narrow, x + Math.round(w / 2) - 10, y - 16, h + 22, 20, 30, true);
+    } else {
+      if (!img) return false;
+      stretch(g, img, x - 8, y + h + 5 - 36, w + 16, 36, 22, false);
+    }
+    return true;
+  }
+
   function paintDrapes(g, drapes, theme, rand) {
     if (!drapes || !drapes.length) return;
     const st = theme === 'street';
     for (const d of drapes) {
+      if (paintDrapeSprite(g, d, theme, rand)) continue;
       const x = Math.round(d.x), y = Math.round(d.y), w = Math.round(d.w), h = Math.round(d.h);
       if (d.kind === 'laundry') { paintLaundry(g, x, y, w, h, rand); continue; }
       const vert = h > w, len = vert ? h : w, thick = vert ? w : h;
@@ -2012,10 +2055,32 @@ const ART = (function () {
     rect(g, x + 3, y + 4, 2, 2, '#d49a2a'); rect(g, x + w - 5, y + 4, 2, 2, '#d49a2a');
   }
 
+  // muro interno dagli sprite: la cima si ripete sopra, la facciata sta in basso
+  function paintWallSprite(g, s, theme) {
+    if (typeof SCENERY === 'undefined') return false;
+    const t = theme === 'street' ? 'strada' : 'saloon';
+    const top = SCENERY.get('muro_cima_' + t), face = SCENERY.get('muro_fronte_' + t);
+    if (!top || !face) return false;
+    const x = Math.round(s.x), y = Math.round(s.y), w = Math.round(s.w), h = Math.round(s.h);
+    const fh = Math.min(h, 24), tile = (img, dx, dy, dw, dh, th, srcH = img.height) => {
+      const tw = img.width * th / srcH;
+      g.save(); g.beginPath(); g.rect(dx, dy, dw, dh); g.clip();
+      for (let yy = dy; yy < dy + dh; yy += th) for (let xx = dx; xx < dx + dw; xx += tw) g.drawImage(img, 0, 0, img.width, srcH, xx, yy, tw + 0.3, th + 0.3);
+      g.restore();
+    };
+    g.save(); g.globalAlpha = 0.3; rect(g, x + 3, y + 5, w, h, '#140b07'); g.restore();
+    rect(g, x - 1, y - 1, w + 2, h + 2, '#1d110b');
+    // della cima solo le assi (senza il bordo), altrimenti ripetendola vengono righe
+    if (h > fh) { tile(top, x, y, w, h - fh, 14, 42); rect(g, x, y + h - fh - 2, w, 2, 'rgba(255,220,170,0.22)'); }
+    tile(face, x, y + h - fh, w, fh, fh);
+    rect(g, x, y, 1, h - fh, 'rgba(255,220,170,0.14)');
+    return true;
+  }
+
   function paintSolids(g, solids, theme, rand) {
     if (!solids || !solids.length) return;
     const sorted = solids.slice().sort(function (a, b) { return a.y - b.y; });
-    for (const s of sorted) paintSolidBlock(g, s, theme, rand);
+    for (const s of sorted) if (!paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
   }
 
   function paintArenaMark(g, room, rand) {
@@ -2357,6 +2422,8 @@ const ART = (function () {
 
   /* porta sui lati, vista dall'alto: x e' il filo del muro, out = -1 a sinistra, +1 a destra */
   function drawSideDoor(g, x, y, out, openT) {
+    const spr = typeof SCENERY !== 'undefined' && SCENERY.get(openT < 0.5 ? 'porta_lato_chiusa' : 'porta_lato_aperta');
+    if (spr) { SCENERY.stand(g, openT < 0.5 ? 'porta_lato_chiusa' : 'porta_lato_aperta', x + out, y + 37, 0, out > 0); return; }
     const o = openT, at = (dx, w) => (out < 0 ? x - dx - w : x + dx); // dx misurato verso l'esterno
     const box = (dx, yy, w, h, col) => rect(g, at(dx, w), yy, w, h, col);
     box(-2, y - 27, 18, 54, '#140c08'); // vano nel muro

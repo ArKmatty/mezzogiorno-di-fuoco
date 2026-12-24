@@ -1187,6 +1187,50 @@ var SPRITE_MANIFEST = {
   "base": "melee",
   "anim": "walk"
  },
+ "muro_cima_saloon": {
+  "file": "assets/sprites/muro_cima_saloon.png",
+  "rects": [
+   [
+    0,
+    0,
+    251,
+    57
+   ]
+  ]
+ },
+ "muro_cima_strada": {
+  "file": "assets/sprites/muro_cima_strada.png",
+  "rects": [
+   [
+    0,
+    0,
+    251,
+    57
+   ]
+  ]
+ },
+ "muro_fronte_saloon": {
+  "file": "assets/sprites/muro_fronte_saloon.png",
+  "rects": [
+   [
+    0,
+    0,
+    133,
+    72
+   ]
+  ]
+ },
+ "muro_fronte_strada": {
+  "file": "assets/sprites/muro_fronte_strada.png",
+  "rects": [
+   [
+    0,
+    0,
+    133,
+    72
+   ]
+  ]
+ },
  "npc_arsenale": {
   "file": "assets/sprites/npc_arsenale.png",
   "rects": [
@@ -1228,6 +1272,72 @@ var SPRITE_MANIFEST = {
     2,
     88,
     128
+   ]
+  ]
+ },
+ "panni_calzoni": {
+  "file": "assets/sprites/panni_calzoni.png",
+  "rects": [
+   [
+    0,
+    0,
+    34,
+    61
+   ]
+  ]
+ },
+ "panni_camicia": {
+  "file": "assets/sprites/panni_camicia.png",
+  "rects": [
+   [
+    0,
+    0,
+    42,
+    49
+   ]
+  ]
+ },
+ "panni_lenzuolo": {
+  "file": "assets/sprites/panni_lenzuolo.png",
+  "rects": [
+   [
+    0,
+    0,
+    46,
+    63
+   ]
+  ]
+ },
+ "panni_mutandoni": {
+  "file": "assets/sprites/panni_mutandoni.png",
+  "rects": [
+   [
+    0,
+    0,
+    40,
+    72
+   ]
+  ]
+ },
+ "panni_palo": {
+  "file": "assets/sprites/panni_palo.png",
+  "rects": [
+   [
+    0,
+    0,
+    25,
+    96
+   ]
+  ]
+ },
+ "panni_tovaglia": {
+  "file": "assets/sprites/panni_tovaglia.png",
+  "rects": [
+   [
+    0,
+    0,
+    45,
+    56
    ]
   ]
  },
@@ -1284,6 +1394,28 @@ var SPRITE_MANIFEST = {
   ],
   "base": "piromane",
   "anim": "walk"
+ },
+ "porta_lato_aperta": {
+  "file": "assets/sprites/porta_lato_aperta.png",
+  "rects": [
+   [
+    0,
+    0,
+    117,
+    222
+   ]
+  ]
+ },
+ "porta_lato_chiusa": {
+  "file": "assets/sprites/porta_lato_chiusa.png",
+  "rects": [
+   [
+    0,
+    0,
+    117,
+    222
+   ]
+  ]
  },
  "proj_boss_bomb": {
   "file": "assets/sprites/proj_boss_bomb.png",
@@ -1623,6 +1755,50 @@ var SPRITE_MANIFEST = {
   ],
   "base": "scudiero",
   "anim": "walk"
+ },
+ "telo": {
+  "file": "assets/sprites/telo.png",
+  "rects": [
+   [
+    0,
+    0,
+    135,
+    108
+   ]
+  ]
+ },
+ "telo_stretto": {
+  "file": "assets/sprites/telo_stretto.png",
+  "rects": [
+   [
+    0,
+    0,
+    47,
+    108
+   ]
+  ]
+ },
+ "tenda": {
+  "file": "assets/sprites/tenda.png",
+  "rects": [
+   [
+    0,
+    0,
+    132,
+    108
+   ]
+  ]
+ },
+ "tenda_stretta": {
+  "file": "assets/sprites/tenda_stretta.png",
+  "rects": [
+   [
+    0,
+    0,
+    50,
+    108
+   ]
+  ]
  },
  "tiratore": {
   "file": "assets/sprites/tiratore.png",
