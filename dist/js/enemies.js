@@ -337,13 +337,13 @@ function haltEnemy(e, dt) {
 function revealEnemy(e) {
   e.revealCD = 2.6; e.seenNow = true;
   addText(e.x, e.y - (e.type === 'caricatore' ? 28 : 24), '!', e.elite ? '#ffe36a' : '#ffd24a', e.elite ? 1.7 : 1.4);
-  if (e.type === 'cane') Sfx.play('bark');
-  else if (e.type === 'lupo') Sfx.play('howl');
-  else if (e.type === 'cavaliere') Sfx.play('neigh');
-  else if (e.type === 'piromane') Sfx.play('aim');
-  else if (e.type === 'scudiero') Sfx.play('clank');
-  else if (e.ai === 'cecchino') Sfx.play('windup');
-  else Sfx.play('aim');
+  if (e.type === 'cane') Sfx.play('bark', e.x);
+  else if (e.type === 'lupo') Sfx.play('howl', e.x);
+  else if (e.type === 'cavaliere') Sfx.play('neigh', e.x);
+  else if (e.type === 'piromane') Sfx.play('aim', e.x);
+  else if (e.type === 'scudiero') Sfx.play('clank', e.x);
+  else if (e.ai === 'cecchino') Sfx.play('windup', e.x);
+  else Sfx.play('aim', e.x);
 }
 
 // ------------------------------------------------------------
@@ -489,7 +489,7 @@ function pickFlankSign(e, p) {
 function firePistolShot(e, def) {
   const mx = e.x + Math.cos(e.aim) * def.muzzleDist, my = e.y - 4 + Math.sin(e.aim) * def.muzzleDist;
   fireEB(mx, my, e.aim, def.bulletSpeed, def.bulletR, def.bulletDmg, 'bullet');
-  Sfx.play('enemyShoot');
+  Sfx.play('enemyShoot', e.x);
   e.recoil = 3; e.muzzleT = 0.06;
   spawnSmoke(mx, my, 1);
   spawnSpark(mx, my, Math.cos(e.aim) * 80, Math.sin(e.aim) * 80, '#ffd24a', 0.12, 2);
@@ -497,7 +497,7 @@ function firePistolShot(e, def) {
 function fireSniperShot(e, def) {
   const mx = e.x + Math.cos(e.aim) * def.muzzleDist, my = e.y - 4 + Math.sin(e.aim) * def.muzzleDist;
   fireEB(mx, my, e.aim, def.bulletSpeed, def.bulletR, def.bulletDmg, 'heavy');
-  Sfx.play(e.type === 'tiratore' ? 'tiratoreShot' : 'sniperShot');
+  Sfx.play(e.type === 'tiratore' ? 'tiratoreShot' : 'sniperShot', e.x);
   e.recoil = 4.5; e.muzzleT = 0.06;
   spawnSmoke(mx, my, 1.5);
   spawnSpark(mx, my, Math.cos(e.aim) * 110, Math.sin(e.aim) * 110, '#ffd24a', 0.14, 2);
@@ -541,7 +541,7 @@ function updatePistolero(e, dt, p, d, ta, los) {
       // puo sparare anche mentre si sposta, se ha la visuale libera
       if (d < 330 && los && e.losT >= 0.2 && e.shootCD <= 0) {
         e.state = 'aim'; e.stateT = def.aimTime * 0.85; e.burstLeft = d < 110 ? 1 : pistoleroBurstN(e); e.peekDest = null;
-        Sfx.play('aim');
+        Sfx.play('aim', e.x);
       }
       return;
     }
@@ -551,14 +551,14 @@ function updatePistolero(e, dt, p, d, ta, los) {
       e.destT = 0;
       if (los && e.shootCD <= 0 && e.losT >= 0.18) {
         e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e);
-        Sfx.play('aim');
+        Sfx.play('aim', e.x);
       }
       return;
     }
     if (e.mode === 'post') {
       if (e.shootCD <= 0 && los && e.losT >= 0.18) {
         e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e);
-        Sfx.play('aim');
+        Sfx.play('aim', e.x);
       } else if (!los) e.destT = Math.min(e.destT, 0.25);
     } else if (!los) {
       // in copertura senza visuale: non resta fermo ad aspettare, cerca subito un affaccio o un altro posto
@@ -573,7 +573,7 @@ function updatePistolero(e, dt, p, d, ta, los) {
       if (e.shootCD <= 0) {
         const pk = findPeekSpot(e, p);
         if (pk) { e.peekDest = { x: pk.x, y: pk.y }; e.peekT = 0; e.state = 'peek'; }
-        else if (e.losT >= 0.18) { e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e); Sfx.play('aim'); }
+        else if (e.losT >= 0.18) { e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e); Sfx.play('aim', e.x); }
         else { if (e.dest) e.badSpot = { x: e.dest.x, y: e.dest.y, t: 5 }; e.destT = 0; }
       }
     }
@@ -587,7 +587,7 @@ function updatePistolero(e, dt, p, d, ta, los) {
     if (pd < 8 || (los && e.losT >= 0.1 && pd < 14)) {
       e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = pistoleroBurstN(e);
       e.vx *= 0.2; e.vy *= 0.2;
-      Sfx.play('aim');
+      Sfx.play('aim', e.x);
     } else if (e.peekT > 1.1) { e.state = 'chase'; if (e.dest) e.badSpot = { x: e.dest.x, y: e.dest.y, t: 4 }; e.peekDest = null; e.destT = 0; if (e.shootCD > 0.2) e.shootCD = 0.2; }
     return;
   }
@@ -621,11 +621,11 @@ function updateMelee(e, dt, p, d, ta, los) {
     if (e.atkCD <= 0 && los && e.losT >= 0.12) {
       if (d <= def.attackRange + p.r * 0.5) {
         e.state = 'windup'; e.stateT = def.windup; e.hitDone = false; e.dash = false;
-        haltEnemy(e, dt); Sfx.play('windup'); return;
+        haltEnemy(e, dt); Sfx.play('windup', e.x); return;
       }
       if (d <= def.dashRange) {
         e.state = 'windup'; e.stateT = def.dashWindup; e.hitDone = false; e.dash = true;
-        haltEnemy(e, dt); Sfx.play('windup'); addText(e.x, e.y - 24, '!', '#ffd24a', 1.1); return;
+        haltEnemy(e, dt); Sfx.play('windup', e.x); addText(e.x, e.y - 24, '!', '#ffd24a', 1.1); return;
       }
     }
   } else if (e.state === 'windup') {
@@ -638,9 +638,9 @@ function updateMelee(e, dt, p, d, ta, los) {
         e.stateT = def.dashTime;
         e.vx = Math.cos(e.lockAng) * def.dashSpeed; e.vy = Math.sin(e.lockAng) * def.dashSpeed;
         e.wantVx = e.vx; e.wantVy = e.vy; e.moving = true; e.moveAng = e.lockAng; e.walk += 4;
-        spawnDust(e.x, e.y + 3, 5, 'dash'); Sfx.play('dash'); Sfx.play('slash');
+        spawnDust(e.x, e.y + 3, 5, 'dash'); Sfx.play('dash', e.x); Sfx.play('slash', e.x);
       } else {
-        e.stateT = def.strikeTime; Sfx.play('slash');
+        e.stateT = def.strikeTime; Sfx.play('slash', e.x);
       }
     }
   } else if (e.state === 'strike') {
@@ -696,7 +696,7 @@ function updateCecchino(e, dt, p, d, ta, los) {
       moveEnemyToward(e, p.x, p.y, e.speed, dt);
       if (los && e.losT >= 0.15 && e.shootCD <= 0 && d < 300) {
         e.state = 'aim'; e.stateT = def.aimTime * 0.82; e.burstLeft = G.floor >= 3 ? 3 : 2; e.laserEnd = 520;
-        haltEnemy(e, dt); Sfx.play('windup');
+        haltEnemy(e, dt); Sfx.play('windup', e.x);
       }
       return;
     }
@@ -708,7 +708,7 @@ function updateCecchino(e, dt, p, d, ta, los) {
     haltEnemy(e, dt);
     if (e.shootCD <= 0 && los && e.losT >= 0.15) {
       e.state = 'aim'; e.stateT = def.aimTime; e.burstLeft = G.floor >= 3 ? 3 : 2; e.laserEnd = 520;
-      Sfx.play('windup');
+      Sfx.play('windup', e.x);
     } else if (!los) e.destT = Math.min(e.destT, 0.2);
   } else if (e.state === 'aim' || e.state === 'burst') {
     haltEnemy(e, dt);
@@ -750,7 +750,7 @@ function updateDinamitardo(e, dt, p, d, ta, los) {
     if (e.dest) moveEnemyToward(e, e.dest.x, e.dest.y, d < 132 ? def.retreatSpeed : e.speed, dt);
     if (e.shootCD <= 0 && los && e.losT >= 0.3 && d >= 118 && d <= 330) {
       e.state = 'throw'; e.stateT = def.windup; e.aimT = 0; e.hitDone = false;
-      haltEnemy(e, dt); Sfx.play('windup'); addText(e.x, e.y - 24, '!', '#ffd24a', 1.5);
+      haltEnemy(e, dt); Sfx.play('windup', e.x); addText(e.x, e.y - 24, '!', '#ffd24a', 1.5);
     }
     return;
   }
@@ -763,7 +763,7 @@ function updateDinamitardo(e, dt, p, d, ta, los) {
       const lead = 0.24;
       const tx = p.x + p.vx * lead + (Math.random() - 0.5) * 26, ty = p.y + p.vy * lead + (Math.random() - 0.5) * 26;
       spawnBomb(e.x + Math.cos(e.aim) * 12, e.y - 6 + Math.sin(e.aim) * 12, tx, ty, def.bombT, 44, def.bombR, 'dinamite');
-      Sfx.play('bombThrow');
+      Sfx.play('bombThrow', e.x);
       e.recoil = 2; e.aimT = 0;
       e.shootCD = def.throwCDMin + Math.random() * (def.throwCDMax - def.throwCDMin);
       e.state = 'recover'; e.stateT = 0.26;
@@ -781,13 +781,13 @@ function updateCane(e, dt, p, d, ta, los) {
   const def = CFG.enemy[e.type] || CFG.enemy.cane;
   if (e.state === 'chase') {
     e.atkCD -= dt;
-    if (e.atkCD <= 0) { e.atkCD = 1.2 + Math.random() * 0.9; if (los && d < 250) Sfx.play(e.type === 'lupo' ? 'howl' : 'bark'); }
+    if (e.atkCD <= 0) { e.atkCD = 1.2 + Math.random() * 0.9; if (los && d < 250) Sfx.play(e.type === 'lupo' ? 'howl' : 'bark', e.x); }
     e.circleT += dt; e.flankT -= dt;
     const busy = (p.fireCD > 0.1) || p.wep.primary.reloading || !!(p.wep.secondary && p.active === 'secondary' && p.wep.secondary.reloading);
     const facingAway = Math.abs(angDiff(p.aim, Math.atan2(e.y - p.y, e.x - p.x))) > 1.05;
     if (d < def.lungeRange && los && e.losT >= 0.2 && (busy || facingAway || e.circleT > 1.0 || d < 38)) {
       e.state = 'windup'; e.stateT = def.windup; e.lockAng = ta; e.hitDone = false; e.circleT = 0; e.dest = null; e.flankT = 0;
-      haltEnemy(e, dt); Sfx.play(e.type === 'lupo' ? 'howl' : 'bark'); return;
+      haltEnemy(e, dt); Sfx.play(e.type === 'lupo' ? 'howl' : 'bark', e.x); return;
     }
     if (!e.dest || e.flankT <= 0) {
       e.flankSign = pickFlankSign(e, p);
@@ -864,7 +864,7 @@ function updateCaricatore(e, dt, p, d, ta, los) {
       if (clear) {
         e.state = 'windup'; e.stateT = def.windup; e.lockAng = ang; e.hitDone = false;
         haltEnemy(e, dt);
-        Sfx.play('charge'); addText(e.x, e.y - 26, '!', '#ff7a4a', 1.5);
+        Sfx.play('charge', e.x); addText(e.x, e.y - 26, '!', '#ff7a4a', 1.5);
       }
     }
   } else if (e.state === 'windup') {
@@ -892,7 +892,7 @@ function updateCaricatore(e, dt, p, d, ta, los) {
     }
     if (hitCollider(e.x + e.vx * dt * 1.5, e.y + e.vy * dt * 1.5, e.r * 0.85)) {
       e.state = 'stunned'; e.stateT = 1.05; e.vx = 0; e.vy = 0; e.wantVx = 0; e.wantVy = 0;
-      Sfx.play('slam'); addShake(4.2, 0.24); G.hitstop = Math.max(G.hitstop, 0.03);
+      Sfx.play('slam', e.x); addShake(4.2, 0.24); G.hitstop = Math.max(G.hitstop, 0.03);
       const ix = e.x + Math.cos(e.lockAng) * e.r, iy = e.y + Math.sin(e.lockAng) * e.r;
       for (let i = 0; i < 10; i++) { const aa = Math.random() * TAU, sp = 40 + Math.random() * 120; spawnSpark(ix, iy, Math.cos(aa) * sp, Math.sin(aa) * sp - 30, i % 2 ? '#e0c08a' : '#a08a6a', 0.5, 2); }
       spawnDust(ix, iy, 6, 'big');
@@ -954,7 +954,7 @@ function updateCavaliere(e, dt, p, d, ta, los) {
       if (clear) {
         e.state = 'windup'; e.stateT = def.windup; e.lockAng = ang; e.hitDone = false;
         haltEnemy(e, dt);
-        Sfx.play('neigh'); addText(e.x, e.y - 30, '!', '#ff7a4a', 1.6);
+        Sfx.play('neigh', e.x); addText(e.x, e.y - 30, '!', '#ff7a4a', 1.6);
       }
     }
   } else if (e.state === 'windup') {
@@ -963,7 +963,7 @@ function updateCavaliere(e, dt, p, d, ta, los) {
     e.aim = e.lockAng; e.moving = false;
     e.stateT -= dt;
     if (Math.random() < dt * 16) spawnDust(e.x - Math.cos(e.lockAng) * 10, e.y + 8, 1, 'dash');
-    if (e.stateT <= 0) { e.state = 'charge'; e.crashed = false; e.stateT = def.chargeTime; e.hitDone = false; spawnDust(e.x, e.y + 4, 7, 'big'); Sfx.play('charge'); }
+    if (e.stateT <= 0) { e.state = 'charge'; e.crashed = false; e.stateT = def.chargeTime; e.hitDone = false; spawnDust(e.x, e.y + 4, 7, 'big'); Sfx.play('charge', e.x); }
   } else if (e.state === 'charge') {
     e.vx = Math.cos(e.lockAng) * def.chargeSpeed; e.vy = Math.sin(e.lockAng) * def.chargeSpeed;
     e.wantVx = e.vx; e.wantVy = e.vy;
@@ -983,7 +983,7 @@ function updateCavaliere(e, dt, p, d, ta, los) {
     }
     if (hitCollider(e.x + e.vx * dt * 1.5, e.y + e.vy * dt * 1.5, e.r * 0.8)) {
       e.state = 'recover'; e.crashed = true; e.stateT = def.recover + 0.35; e.vx = 0; e.vy = 0; e.wantVx = 0; e.wantVy = 0;
-      Sfx.play('slam'); addShake(4, 0.24); G.hitstop = Math.max(G.hitstop, 0.03);
+      Sfx.play('slam', e.x); addShake(4, 0.24); G.hitstop = Math.max(G.hitstop, 0.03);
       const ix = e.x + Math.cos(e.lockAng) * e.r, iy = e.y + Math.sin(e.lockAng) * e.r;
       for (let i = 0; i < 10; i++) { const aa = Math.random() * TAU, sp = 40 + Math.random() * 120; spawnSpark(ix, iy, Math.cos(aa) * sp, Math.sin(aa) * sp - 30, i % 2 ? '#e0c08a' : '#a08a6a', 0.5, 2); }
       spawnDust(ix, iy, 6, 'big');
@@ -1028,13 +1028,13 @@ function updateScudiero(e, dt, p, d, ta, los) {
     moveEnemyToward(e, p.x, p.y, e.speed, dt);
     if (e.atkCD <= 0 && d <= def.bashRange + p.r && los) {
       e.state = 'windup'; e.stateT = def.windup; e.hitDone = false;
-      haltEnemy(e, dt); Sfx.play('windup'); addText(e.x, e.y - 26, '!', '#ffd24a', 1.2);
+      haltEnemy(e, dt); Sfx.play('windup', e.x); addText(e.x, e.y - 26, '!', '#ffd24a', 1.2);
     }
   } else if (e.state === 'windup') {
     haltEnemy(e, dt);
     e.aim = turnToward(e.aim, ta, 1.3 * dt);
     e.stateT -= dt;
-    if (e.stateT <= 0) { e.state = 'strike'; e.stateT = def.strikeTime; e.lockAng = e.aim; e.hitDone = false; Sfx.play('slash'); }
+    if (e.stateT <= 0) { e.state = 'strike'; e.stateT = def.strikeTime; e.lockAng = e.aim; e.hitDone = false; Sfx.play('slash', e.x); }
   } else if (e.state === 'strike') {
     haltEnemy(e, dt);
     e.stateT -= dt;
@@ -1072,7 +1072,7 @@ function updatePiromane(e, dt, p, d, ta, los) {
     if (e.dest) moveEnemyToward(e, e.dest.x, e.dest.y, d < 126 ? def.retreatSpeed : e.speed, dt);
     if (e.shootCD <= 0 && los && e.losT >= 0.3 && d >= 100 && d <= 310) {
       e.state = 'throw'; e.stateT = def.windup; e.aimT = 0; e.hitDone = false;
-      haltEnemy(e, dt); Sfx.play('windup'); addText(e.x, e.y - 24, '!', '#ff9a4a', 1.4);
+      haltEnemy(e, dt); Sfx.play('windup', e.x); addText(e.x, e.y - 24, '!', '#ff9a4a', 1.4);
     }
     return;
   }
@@ -1085,7 +1085,7 @@ function updatePiromane(e, dt, p, d, ta, los) {
       const lead = 0.22;
       const tx = p.x + p.vx * lead + (Math.random() - 0.5) * 24, ty = p.y + p.vy * lead + (Math.random() - 0.5) * 24;
       spawnBomb(e.x + Math.cos(e.aim) * 12, e.y - 6 + Math.sin(e.aim) * 12, tx, ty, def.bombT, 46, def.fireR, 'molotov', def.fireLife);
-      Sfx.play('molotov');
+      Sfx.play('molotov', e.x);
       e.recoil = 2; e.aimT = 0;
       e.shootCD = def.throwCDMin + Math.random() * (def.throwCDMax - def.throwCDMin);
       e.state = 'recover'; e.stateT = 0.28;

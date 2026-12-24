@@ -6,9 +6,11 @@
    - effetti: ricarica tamburo, bossoli, cane, impatti con rimbalzi, schivata...
    - ambiente: vento a più strati (rombo, raffiche, fischio)
    - musica: western da film in stile pixel (twang, galoppo, fischio)
+   - mixaggio: ogni suono ha un gruppo (GROUPS: bus, precedenza, limiti) e un livello (MIX)
    ============================================================ */
 const Sfx = (function () {
-  let ctx = null, comp = null, master = null, sfxBus = null, shotBus = null, musicBus = null, percBus = null;
+  let ctx = null, comp = null, master = null, musicBus = null, percBus = null;
+  let bus = {}, enemyShotIn = null, echoIn = null, musicDuck = null, mMid = null;
   let mTone = null, mDelay = null, mWet = null;
   let noiseBuf = null;
   let ready = false, muted = false, volume = 0.7;
@@ -23,11 +25,13 @@ const Sfx = (function () {
 
   // ---------------- umori musicali (adattivi) ----------------
   const MOODS = {
-    explore: { bpm: 98, music: 0.34, perc: 0.32, tone: 2600, delay: 0.18, wet: 0.22 },
-    combat: { bpm: 126, music: 0.37, perc: 0.38, tone: 3200, delay: 0.15, wet: 0.18 },
-    boss: { bpm: 140, music: 0.40, perc: 0.43, tone: 3500, delay: 0.13, wet: 0.15 },
+    menu: { bpm: 84, music: 0.34, perc: 0.20, tone: 2400, delay: 0.24, wet: 0.30 },
+    explore: { bpm: 98, music: 0.25, perc: 0.22, tone: 2600, delay: 0.18, wet: 0.22 },
+    combat: { bpm: 126, music: 0.23, perc: 0.20, tone: 3200, delay: 0.15, wet: 0.18 },
+    boss: { bpm: 140, music: 0.23, perc: 0.20, tone: 3500, delay: 0.13, wet: 0.15 },
     hub: { bpm: 82, music: 0.30, perc: 0.22, tone: 1900, delay: 0.24, wet: 0.28 },
   };
+  function isDrive(m) { return m === 'combat' || m === 'boss'; }
   function moodCfg() { return MOODS[mood] || MOODS.explore; }
   function stepDur() { return 60 / moodCfg().bpm / 2; }
   function applyMoodMix(instant) {
@@ -35,7 +39,7 @@ const Sfx = (function () {
     const m = moodCfg(), t = ctx.currentTime;
     const set = function (param, v) { if (instant) param.value = v; else param.setTargetAtTime(v, t, 0.25); };
     set(musicBus.gain, m.music); set(percBus.gain, m.perc);
-    set(mTone.frequency, m.tone); set(mDelay.delayTime, m.delay); set(mWet.gain, m.wet);
+    set(mMid.gain, isDrive(mood) ? -4 : 0); set(mTone.frequency, m.tone); set(mDelay.delayTime, m.delay); set(mWet.gain, m.wet);
   }
   function setMusicMood(name) {
     const m = MOODS[name] ? name : 'explore';
@@ -50,7 +54,6 @@ const Sfx = (function () {
   // ---------------- init (al primo gesto utente) ----------------
   function setAway(v) {
     away = v;
-    if (track && v && !track.paused) track.pause();
     if (!ctx) return;
     const p = v ? ctx.suspend() : ctx.resume();
     if (p && p.catch) p.catch(function () {});
@@ -80,31 +83,47 @@ const Sfx = (function () {
     }
 
     try {
-      // compressore gentile: tiene insieme il mix senza pompare
+      // master: compressore leggero che incolla il mix, poi limiter per i picchi
       comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -12; comp.knee.value = 16;
-      comp.ratio.value = 4.5; comp.attack.value = 0.004; comp.release.value = 0.16;
+      comp.threshold.value = -10; comp.knee.value = 12;
+      comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.16;
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -2; limiter.knee.value = 0;
+      limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.08;
       master = ctx.createGain();
       master.gain.value = muted ? 0 : volume;
-      comp.connect(master); master.connect(ctx.destination);
+      // i compressori del browser rialzano da soli il volume: qui si torna sotto lo zero
+      const trim = ctx.createGain(); trim.gain.value = 0.82;
+      comp.connect(limiter); limiter.connect(trim); trim.connect(master); master.connect(ctx.destination);
       loadSamples();
 
-      // bus effetti e bus dedicato agli spari: i colpi devono restare davanti alla musica
-      sfxBus = ctx.createGain(); sfxBus.gain.value = 0.68; sfxBus.connect(comp);
-      shotBus = ctx.createGain(); shotBus.gain.value = 0.8; shotBus.connect(comp);
+      bus = {};
+      ['music', 'player', 'enemy', 'world', 'alert', 'ui'].forEach((id) => { bus[id] = ctx.createGain(); bus[id].connect(comp); });
+      // gli spari nemici perdono bassi e brillantezza: sottili e lontani, il tuo resta pieno
+      enemyShotIn = ctx.createBiquadFilter(); enemyShotIn.type = 'highpass'; enemyShotIn.frequency.value = 300;
+      const far = ctx.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = 2500;
+      enemyShotIn.connect(far); far.connect(bus.enemy);
+      // eco da canyon, solo per i tuoi colpi singoli e le esplosioni
+      echoIn = ctx.createDelay(0.5); echoIn.delayTime.value = 0.19;
+      const eTone = ctx.createBiquadFilter(); eTone.type = 'lowpass'; eTone.frequency.value = 1300;
+      const eFb = ctx.createGain(); eFb.gain.value = 0.25;
+      const eWet = ctx.createGain(); eWet.gain.value = 0.14;
+      echoIn.connect(eTone); eTone.connect(eFb); eFb.connect(echoIn); eTone.connect(eWet); eWet.connect(comp);
 
-      // bus musica: twang con slapback + percussioni separate
+      // musica: twang con slapback + percussioni, tutto sotto musicDuck
+      musicDuck = ctx.createGain(); musicDuck.connect(bus.music);
       musicBus = ctx.createGain(); musicBus.gain.value = 0.34;
+      mMid = ctx.createBiquadFilter(); mMid.type = 'peaking'; mMid.frequency.value = 1000; mMid.Q.value = 0.7;
       mTone = ctx.createBiquadFilter(); mTone.type = 'lowpass'; mTone.frequency.value = 2600; mTone.Q.value = 0.5;
       mDelay = ctx.createDelay(0.6); mDelay.delayTime.value = 0.18;
       const mFb = ctx.createGain(); mFb.gain.value = 0.16;
       mWet = ctx.createGain(); mWet.gain.value = 0.22;
-      musicBus.connect(mTone);
-      mTone.connect(comp);
+      musicBus.connect(mMid); mMid.connect(mTone);
+      mTone.connect(musicDuck);
       mTone.connect(mDelay);
       mDelay.connect(mFb); mFb.connect(mDelay);
-      mDelay.connect(mWet); mWet.connect(comp);
-      percBus = ctx.createGain(); percBus.gain.value = 0.32; percBus.connect(comp);
+      mDelay.connect(mWet); mWet.connect(musicDuck);
+      percBus = ctx.createGain(); percBus.gain.value = 0.32; percBus.connect(musicDuck);
       applyMoodMix(true);
 
       // rumore bianco (1s)
@@ -114,12 +133,11 @@ const Sfx = (function () {
 
       startWind();
       startMusic();
-      loadTrack();
       ready = true;
     } catch (e) {
       ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.HIGH, extra: { operation: 'audio graph setup' } });
       // Clean up on failure
-      ctx = null; comp = null; master = null; sfxBus = null; shotBus = null; musicBus = null; percBus = null;
+      ctx = null; comp = null; master = null; musicBus = null; percBus = null;
       mTone = null; mDelay = null; mWet = null; noiseBuf = null;
       audioUnavailable = true;
     }
@@ -127,28 +145,62 @@ const Sfx = (function () {
 
   function now() { return ctx ? ctx.currentTime : 0; }
 
-  // ---------------- riproduzione di un buffer ----------------
-  function playShotLayer(buf, when, gain, rate, pan, bus) {
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.playbackRate.value = Math.max(0.25, Math.min(4, rate));
-    const g = ctx.createGain();
-    g.gain.value = gain;
-    src.connect(g);
-    routeOut(g, bus, pan);
-    src.start(Math.max(when, ctx.currentTime));
+  // ---------------- voci: gruppi, limiti e precedenze ----------------
+  // bus: dove esce; prio: chi resta quando le voci finiscono (vince la più alta);
+  // n in win secondi: quanti ne partono al massimo; voices: quanti ne suonano insieme
+  const GROUPS = {
+    hurt: { bus: 'alert', prio: 7 },
+    shot: { bus: 'player', prio: 6 },
+    alert: { bus: 'alert', prio: 5, n: 2, win: 0.15 },
+    enemyShot: { bus: 'enemy', prio: 4, n: 3, win: 0.12 },
+    hit: { bus: 'player', prio: 4, voices: 3 },
+    self: { bus: 'player', prio: 4 },
+    ui: { bus: 'ui', prio: 4 },
+    enemy: { bus: 'enemy', prio: 3, n: 3, win: 0.12 },
+    world: { bus: 'world', prio: 3, n: 3, win: 0.12 },
+    coin: { bus: 'ui', prio: 1, n: 1, win: 0.07 },
+    impact: { bus: 'world', prio: 0, n: 2, win: 0.08 },
+    minor: { bus: 'player', prio: 0 },
+  };
+  const MAX_VOICES = 16, MIN_GAP = 0.04;
+  let voices = [], listenX = 320;
+  const lastPlay = {}, groupStarts = {};
+  let out = null, outEnd = 0; // uscita e fine della voce che si sta costruendo
+  function voiceUntil(t) { if (t > outEnd) outEnd = t; }
+  function stopVoice(v, t) {
+    voices.splice(voices.indexOf(v), 1);
+    v.node.gain.cancelScheduledValues(t);
+    v.node.gain.setTargetAtTime(0, t, 0.008);
   }
+  // true se il suono può partire; se serve, toglie il posto a una voce meno importante
+  function admit(name, gid, t) {
+    const g = GROUPS[gid];
+    voices = voices.filter((v) => { if (v.end > t) return true; v.node.disconnect(); return false; });
+    if (t - (name in lastPlay ? lastPlay[name] : -1) < MIN_GAP) return false;
+    const starts = groupStarts[gid] = (groupStarts[gid] || []).filter((s) => t - s < (g.win || 0));
+    if (g.n && starts.length >= g.n) return false;
+    const mine = voices.filter((v) => v.gid === gid);
+    if (g.voices && mine.length >= g.voices) stopVoice(mine[0], t);
+    if (voices.length >= MAX_VOICES) {
+      const low = voices.reduce((a, b) => (GROUPS[b.gid].prio < GROUPS[a.gid].prio ? b : a));
+      if (GROUPS[low.gid].prio > g.prio) return false;
+      stopVoice(low, t);
+    }
+    starts.push(t); lastPlay[name] = t;
+    return true;
+  }
+  // centro dello schermo nel mondo: da qui si calcola la posizione stereo
+  function setListener(x) { listenX = x; }
 
   // ---------------- generatori ----------------
-  // Uscita verso il bus, con pan equal-power se il browser lo supporta.
+  // Uscita verso la voce corrente, con pan equal-power se il browser lo supporta.
   function clampPan(p) { return p < -1 ? -1 : p > 1 ? 1 : p; }
-  function routeOut(node, bus, pan) {
-    const b = bus || sfxBus;
+  function routeOut(node, pan) {
     if (pan && typeof ctx.createStereoPanner === 'function') {
       const p = ctx.createStereoPanner();
       p.pan.value = clampPan(pan);
-      node.connect(p); p.connect(b);
-    } else node.connect(b);
+      node.connect(p); p.connect(out);
+    } else node.connect(out);
   }
 
   function noise(o) {
@@ -165,9 +217,9 @@ const Sfx = (function () {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.vol || 0.3), t0 + (o.attack || 0.004));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + (o.dur || 0.1));
-    src.connect(f); f.connect(g); routeOut(g, o.bus, o.pan);
+    src.connect(f); f.connect(g); routeOut(g, o.pan);
     src.start(t0, Math.random() * 0.4);
-    src.stop(t0 + (o.dur || 0.1) + 0.05);
+    src.stop(t0 + (o.dur || 0.1) + 0.05); voiceUntil(t0 + (o.dur || 0.1) + 0.05);
   }
 
   function tone(o) {
@@ -181,8 +233,8 @@ const Sfx = (function () {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.vol || 0.2), t0 + (o.attack || 0.005));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); routeOut(g, o.bus, o.pan);
-    osc.start(t0); osc.stop(t0 + dur + 0.04);
+    osc.connect(g); routeOut(g, o.pan);
+    osc.start(t0); osc.stop(t0 + dur + 0.04); voiceUntil(t0 + dur + 0.04);
   }
 
   // ---------------- ambiente: vento ----------------
@@ -197,7 +249,7 @@ const Sfx = (function () {
       d[i] = last * 6;
     }
     windGain = ctx.createGain(); windGain.gain.value = windLevel;
-    windGain.connect(comp);
+    windGain.connect(bus.world);
 
     // rombo basso
     const low = ctx.createBufferSource(); low.buffer = buf; low.loop = true;
@@ -276,7 +328,7 @@ const Sfx = (function () {
     return buf;
   }
 
-  function playPluck(freq, t0, vol, dur, damp, cutoff, bus) {
+  function playPluck(freq, t0, vol, dur, damp, cutoff, dest) {
     if (t0 < ctx.currentTime - 0.02) return;
     const src = ctx.createBufferSource();
     src.buffer = pluckBuffer(freq, dur || 0.5, damp || 0.993);
@@ -285,15 +337,15 @@ const Sfx = (function () {
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.6;
       src.connect(f); f.connect(g);
     } else src.connect(g);
-    g.connect(bus || musicBus);
+    g.connect(dest || musicBus);
     src.start(Math.max(t0, ctx.currentTime));
   }
 
   // chitarra twang (baritono): corda che ringhia, filtrata e con slapback
-  function playTwang(m, t0, vol, dur, bus) {
+  function playTwang(m, t0, vol, dur) {
     const f = midi(m);
-    playPluck(f, t0, vol, dur || 0.6, 0.9935, 1250, bus);
-    playPluck(f * 0.5, t0, vol * 0.45, (dur || 0.6) * 0.9, 0.995, 700, bus);
+    playPluck(f, t0, vol, dur || 0.6, 0.9935, 1250);
+    playPluck(f * 0.5, t0, vol * 0.45, (dur || 0.6) * 0.9, 0.995, 700);
   }
   // accordo stoppato (pennata muta)
   function playMute(m, t0, vol) {
@@ -301,14 +353,11 @@ const Sfx = (function () {
   }
 
   // nota morbida e sostenuta (basso, pad) programmata a un orario preciso
-  function playSoft(freq, t0, vol, dur, attack, type, scoop) {
+  function playSoft(freq, t0, vol, dur, attack, type) {
     if (t0 < ctx.currentTime - 0.02) return;
     const t = Math.max(t0, ctx.currentTime);
     const o = ctx.createOscillator(); o.type = type || 'sine';
-    if (scoop) {
-      o.frequency.setValueAtTime(freq * 0.982, t);
-      o.frequency.exponentialRampToValueAtTime(freq, t + 0.07);
-    } else o.frequency.setValueAtTime(freq, t);
+    o.frequency.setValueAtTime(freq, t);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + (attack || 0.05));
@@ -340,12 +389,6 @@ const Sfx = (function () {
     lfo.start(t); lfo.stop(t + dur + 0.05);
   }
 
-  // tromba mariachi: due denti di sega appena scordati, con vibrato che cresce
-  function playTrumpet(freq, t0, dur, vol) {
-    playSoft(freq * 0.997, t0, vol * 0.6, dur, 0.035, 'sawtooth', true);
-    playSoft(freq * 1.004, t0, vol * 0.4, dur, 0.05, 'sawtooth', true);
-    playSoft(freq * 2, t0, vol * 0.12, dur, 0.06, 'square');
-  }
   // scacciapensieri: dente di sega in un filtro stretto che si apre e si chiude
   function playJawHarp(freq, t0, vol) {
     if (t0 < ctx.currentTime - 0.02) return;
@@ -450,7 +493,7 @@ const Sfx = (function () {
     const sd = stepDur(), m = mood;
     if (m === 'hub') { scheduleHubStep(bar, b, loop, t0, sd); return; }
     const ch = CH[(m === 'boss' ? BOSS_PROG : PROG)[bar]];
-    const drive = m === 'combat' || m === 'boss';
+    const drive = isDrive(m);
     // arpeggio twang sui tempi forti
     if (b === 0 || b === 4) playTwang(ch.arp[b === 0 ? 0 : 4] + 12, t0, drive ? 0.21 : 0.20, 0.55);
     else if (b === 2 || b === 6) playTwang(ch.arp[b === 2 ? 2 : 6] + 12, t0, drive ? 0.16 : 0.14, 0.38);
@@ -459,7 +502,7 @@ const Sfx = (function () {
     if (b === 0) { playSoft(midi(ch.bass), t0, 0.11, sd * 1.9, 0.015, 'triangle'); playSoft(midi(ch.bass), t0, 0.06, sd * 1.9, 0.015, 'sine'); }
     else if (b === 4) { playSoft(midi(ch.bass), t0, 0.09, sd * 1.6, 0.015, 'triangle'); }
     if (drive && (b === 2 || b === 6)) playSoft(midi(ch.bass + 12), t0, 0.055, sd * 0.8, 0.01, 'triangle');
-    if (m === 'boss' && b === 0) playSoft(midi(ch.bass - 12), t0, 0.10, sd * 7.6, 0.12, 'sawtooth');
+    if (m === 'boss' && b === 0) playSoft(midi(ch.bass - 12), t0, 0.05, sd * 7.6, 0.12, 'sawtooth');
     // ritmo a galoppo: accordi stoppati
     if (b === 2 || b === 6) { for (let i = 0; i < 3; i++) playMute(ch.chord[i], t0, i === 0 ? 0.11 : 0.085); }
     else if (b === 3 || b === 5 || b === 7) { for (let i = 0; i < 3; i++) playMute(ch.chord[i], t0, i === 0 ? (drive ? 0.08 : 0.07) : 0.055); }
@@ -482,15 +525,14 @@ const Sfx = (function () {
     }
     if (m === 'boss' && b === 0) playPerc('ding', t0, 0.08);
     else if (b === 0 && bar === 0) playPerc('ding', t0, loop ? 0.10 : 0.07);
-    // melodia: twang sempre, fischio nella seconda meta e nelle riprese dispari
+    // melodia: twang, col fischio solo fuori dal combattimento; nel menu il fischio apre da solo
     if (b === 0 && MELODY[bar]) {
       const evs = MELODY[bar];
       for (let i = 0; i < evs.length; i++) {
         const ev = evs[i], mt = t0 + ev[0] * sd, md = ev[2] * sd;
-        playTwang(ev[1], mt, 0.26, Math.min(0.9, md + 0.12));
+        if (m !== 'menu' || loop === 1) playTwang(ev[1], mt, 0.26, Math.min(0.9, md + 0.12));
         if (m === 'boss') playTwang(ev[1] - 12, mt, 0.15, Math.min(0.8, md + 0.1));
-        if (m === 'boss') playTrumpet(midi(ev[1]), mt, md + 0.1, 0.07);
-        else playWhistle(midi(ev[1]), mt, md + 0.14, 0.095);
+        if (!drive) playWhistle(midi(ev[1]), mt, md + 0.14, 0.095);
         if (loop === 1 && ev[2] >= 2) playTwang(ev[1] - 12, mt + sd * 0.5, 0.10, md);
         if (m === 'combat' && loop === 1 && i === 0) playTwang(ev[1] + 12, mt + sd, 0.09, md * 0.8);
       }
@@ -522,30 +564,6 @@ const Sfx = (function () {
     }
   }
 
-  // ---------------- brano registrato per menu e rifugio ----------------
-  // Se il file manca (o non si carica) resta la musica sintetizzata.
-  const TRACK_SRC = 'assets/audio/menu-theme.mp3';
-  const TRACK_LEVEL = { menu: 1, help: 1, hub: 0.45 };
-  const TRACK_GAIN = 0.6, TRACK_FADE = 0.8; // volume a pieno livello, secondi di dissolvenza
-  let track = null, trackLevel = 0, trackOn = false;
-
-  function loadTrack() {
-    if (track || typeof Audio === 'undefined') return;
-    track = new Audio(TRACK_SRC);
-    track.loop = true; track.preload = 'auto'; track.volume = 0;
-  }
-  // chiamata a ogni fotogramma con la schermata corrente
-  function updateTrack(dt, scene) {
-    if (!track || track.error || track.readyState < 2) { trackOn = false; return; }
-    const target = TRACK_LEVEL[scene] || 0, step = dt / TRACK_FADE;
-    trackLevel = trackLevel < target ? Math.min(target, trackLevel + step) : Math.max(target, trackLevel - step);
-    trackOn = target > 0;
-    track.volume = clamp01(trackLevel * TRACK_GAIN * (muted ? 0 : volume));
-    if (away) return;
-    if (trackLevel > 0 && track.paused) { const p = track.play(); if (p) p.catch(function () {}); }
-    else if (trackLevel === 0 && !track.paused) track.pause();
-  }
-
   function startMusic() {
     stepIdx = 0;
     nextStep = ctx.currentTime + 0.5;
@@ -553,11 +571,26 @@ const Sfx = (function () {
       if (!ctx || ctx.state !== 'running') return;
       if (nextStep < ctx.currentTime - 1.2) nextStep = ctx.currentTime + 0.15;
       while (nextStep < ctx.currentTime + 0.7) {
-        if (!trackOn) scheduleStep(stepIdx, nextStep);
+        scheduleStep(stepIdx, nextStep);
         nextStep += stepDur();
         stepIdx++;
       }
     }, 90);
+  }
+
+  // plettrata di premi e interfaccia: stessa corda e stesse note (Mi minore) della colonna sonora
+  function strum(notes, gap, dur, delay) {
+    notes.forEach((n, i) => {
+      const t = now() + 0.004 + (delay || 0) + i * gap, d = i === notes.length - 1 ? dur : Math.min(dur, 0.3);
+      playPluck(midi(n), t, 0.3, d, 0.996, 3000, out);
+      playPluck(midi(n - 12), t, 0.16, d, 0.996, 1100, out);
+      voiceUntil(t + d);
+    });
+  }
+  // corda stoppata: tocco secco per selezioni e rifiuti
+  function mutedString(n, delay) {
+    playPluck(midi(n), now() + 0.004 + (delay || 0), 0.4, 0.11, 0.985, 1800, out);
+    voiceUntil(now() + (delay || 0) + 0.12);
   }
 
   // ---------------- effetti ----------------
@@ -574,9 +607,7 @@ const Sfx = (function () {
       if (Math.random() < 0.5) noise({ type: 'highpass', f0: 4200, f1: 2400, dur: 0.08, vol: 0.045, attack: 0.01, delay: 0.03, pan: -pan });
     },
     dodgeOk() {
-      tone({ type: 'square', f0: 1318.5, dur: 0.16, vol: 0.10, attack: 0.002 });
-      tone({ type: 'triangle', f0: 1975.5, dur: 0.24, vol: 0.12, delay: 0.04 });
-      tone({ type: 'sine', f0: 2637, dur: 0.14, vol: 0.045, delay: 0.03 });
+      strum([79, 83], 0.05, 0.3);
       noise({ type: 'highpass', f0: 5200, dur: 0.1, vol: 0.07 });
     },
     hurt() {
@@ -591,16 +622,16 @@ const Sfx = (function () {
     impact() {
       // proiettile su muro/legno: thwack polveroso, a volte con fischio di rimbalzo
       const r = 0.85 + Math.random() * 0.3, pan = (Math.random() * 2 - 1) * 0.24;
-      noise({ type: 'bandpass', f0: 1700 * r, f1: 520, dur: 0.045, vol: 0.17, q: 1.2, attack: 0.001, pan: pan });
-      noise({ type: 'lowpass', f0: 760 * r, f1: 180, dur: 0.07, vol: 0.12, attack: 0.001, pan: pan });
-      tone({ type: 'square', f0: 430 * r, f1: 170, dur: 0.03, vol: 0.045, slide: 0.022, attack: 0.001, pan: pan });
-      if (Math.random() < 0.3) noise({ type: 'highpass', f0: 3600, dur: 0.022, vol: 0.05, delay: 0.012, pan: -pan });
+      noise({ type: 'bandpass', f0: 1700 * r, f1: 520, dur: 0.045, vol: 0.5, q: 1.2, attack: 0.001, pan: pan });
+      noise({ type: 'lowpass', f0: 760 * r, f1: 180, dur: 0.07, vol: 0.36, attack: 0.001, pan: pan });
+      tone({ type: 'square', f0: 430 * r, f1: 170, dur: 0.03, vol: 0.13, slide: 0.022, attack: 0.001, pan: pan });
+      if (Math.random() < 0.3) noise({ type: 'highpass', f0: 3600, dur: 0.022, vol: 0.1, delay: 0.012, pan: -pan });
       if (Math.random() < 0.24) {
         // rimbalzo: fischio che scende e si spegne lontano
         const f = 2500 + Math.random() * 900;
         const rp = pan * 0.7 + (Math.random() * 2 - 1) * 0.3;
-        tone({ type: 'sine', f0: f, f1: f * 0.42, dur: 0.24, vol: 0.075, slide: 0.2, delay: 0.02, pan: rp });
-        tone({ type: 'triangle', f0: f * 1.5, f1: f * 0.62, dur: 0.16, vol: 0.03, slide: 0.14, delay: 0.02, pan: rp });
+        tone({ type: 'sine', f0: f, f1: f * 0.42, dur: 0.24, vol: 0.022, slide: 0.2, delay: 0.02, pan: rp });
+        tone({ type: 'triangle', f0: f * 1.5, f1: f * 0.62, dur: 0.16, vol: 0.009, slide: 0.14, delay: 0.02, pan: rp });
       }
     },
     slash() {
@@ -612,11 +643,16 @@ const Sfx = (function () {
       tone({ type: 'triangle', f0: 2550 * r, f1: 1950 * r, dur: 0.09, vol: 0.028, slide: 0.07, delay: 0.05, pan: pan });
     },
     windup() {
-      tone({ type: 'triangle', f0: 1900, f1: 2500, dur: 0.1, vol: 0.07 });
-      noise({ type: 'highpass', f0: 4000, dur: 0.05, vol: 0.1 });
+      // colpo in arrivo: metallo che sale
+      tone({ type: 'triangle', f0: 900, f1: 1650, dur: 0.24, vol: 0.2, slide: 0.18, attack: 0.03 });
+      noise({ type: 'bandpass', f0: 1500, f1: 3800, dur: 0.2, vol: 0.2, q: 1.6, attack: 0.09 });
     },
     aim() {
-      tone({ type: 'square', f0: 620, f1: 900, dur: 0.055, vol: 0.045 });
+      // cane armato: due scatti ravvicinati
+      [0, 0.07].forEach(function (d, i) {
+      noise({ type: 'bandpass', f0: 2200 + i * 700, dur: 0.05, vol: 0.4, q: 2, delay: d, attack: 0.001 });
+      tone({ type: 'triangle', f0: 620 + i * 280, dur: 0.09, vol: 0.2, delay: d, attack: 0.001 });
+      });
     },
     locked() {
       tone({ type: 'sine', f0: 96, f1: 50, dur: 0.13, vol: 0.3 });
@@ -645,58 +681,36 @@ const Sfx = (function () {
       noise({ type: 'bandpass', f0: 2500, dur: 0.02, vol: 0.11, q: 2.4, delay: 0.205 });
     },
     ammo() {
-      // munizioni: breve plettrata western + tintinnio di proiettili
-      const t = now();
-      playTwang(55, t + 0.004, 0.10, 0.2, sfxBus);
-      tone({ type: 'triangle', f0: 880, dur: 0.09, vol: 0.2 });
-      tone({ type: 'triangle', f0: 1318.5, dur: 0.22, vol: 0.22, delay: 0.07 });
-      noise({ type: 'highpass', f0: 5200, dur: 0.05, vol: 0.12, delay: 0.03 });
+      strum([64, 71], 0.06, 0.25);
+      noise({ type: 'highpass', f0: 5200, dur: 0.05, vol: 0.06, delay: 0.03 });
     },
     recover() {
-      const t = now();
-      tone({ type: 'triangle', f0: 659.25, dur: 0.1, vol: 0.16 });
-      tone({ type: 'sine', f0: 987.77, dur: 0.24, vol: 0.14, delay: 0.08 });
-      playTwang(52, t + 0.05, 0.075, 0.25, sfxBus);
+      strum([59, 64], 0.08, 0.3);
     },
     pause() {
-      tone({ type: 'triangle', f0: 440, f1: 220, dur: 0.11, vol: 0.09, slide: 0.1 });
-      noise({ type: 'bandpass', f0: 1900, f1: 900, dur: 0.025, vol: 0.07, q: 2.2 });
+      strum([71, 64], 0.06, 0.2);
     },
     unpause() {
-      tone({ type: 'triangle', f0: 293.7, f1: 587.3, dur: 0.14, vol: 0.09, slide: 0.12 });
-      noise({ type: 'bandpass', f0: 1000, f1: 2300, dur: 0.035, vol: 0.06, q: 1.7, delay: 0.025 });
+      strum([64, 71], 0.06, 0.2);
     },
     switchW() {
-      // fondina e catena: due tocchi di cuoio e metallo
+      // fondina: due tocchi di cuoio e corda stoppata
       noise({ type: 'bandpass', f0: 1500, dur: 0.025, vol: 0.32, q: 1.5 });
       noise({ type: 'bandpass', f0: 1000, dur: 0.03, vol: 0.26, q: 1.3, delay: 0.06 });
-      tone({ type: 'triangle', f0: 300, f1: 210, dur: 0.04, vol: 0.08, delay: 0.06 });
+      mutedString(59);
     },
     empty() {
-      // arma a secco / tamburo vuoto: tocco metallico discreto
-      noise({ type: 'bandpass', f0: 2400, dur: 0.018, vol: 0.2, q: 2.2 });
-      tone({ type: 'square', f0: 700, f1: 480, dur: 0.025, vol: 0.045 });
+      // a secco o rifiutato: scatto metallico e corda bassa stoppata
+      noise({ type: 'bandpass', f0: 2400, dur: 0.03, vol: 0.3, q: 2.2 });
+      mutedString(47, 0.01);
     },
     chestOpen() {
-      const t = now();
-      tone({ type: 'sawtooth', f0: 140, f1: 240, dur: 0.28, vol: 0.12, attack: 0.04 });
+      tone({ type: 'sawtooth', f0: 140, f1: 240, dur: 0.28, vol: 0.08, attack: 0.04 });
       noise({ type: 'bandpass', f0: 800, f1: 1500, dur: 0.24, vol: 0.16, q: 2 });
-      tone({ type: 'triangle', f0: 659.25, dur: 0.18, vol: 0.2, delay: 0.22 });
-      tone({ type: 'triangle', f0: 880, dur: 0.2, vol: 0.2, delay: 0.32 });
-      tone({ type: 'triangle', f0: 1318.5, dur: 0.42, vol: 0.22, delay: 0.42 });
-      tone({ type: 'sine', f0: 2637, dur: 0.3, vol: 0.06, delay: 0.44 });
-      playTwang(52, t + 0.22, 0.12, 0.42, sfxBus);
-      playTwang(64, t + 0.42, 0.11, 0.46, sfxBus);
+      strum([64, 67, 71, 76], 0.09, 0.6, 0.2);
     },
     itemGet() {
-      const t = now();
-      playTwang(52, t + 0.004, 0.13, 0.26, sfxBus);
-      tone({ type: 'triangle', f0: 523.25, dur: 0.14, vol: 0.22 });
-      tone({ type: 'triangle', f0: 659.25, dur: 0.14, vol: 0.22, delay: 0.09 });
-      tone({ type: 'triangle', f0: 783.99, dur: 0.14, vol: 0.22, delay: 0.18 });
-      tone({ type: 'triangle', f0: 1046.5, dur: 0.42, vol: 0.24, delay: 0.27 });
-      tone({ type: 'sine', f0: 2093, dur: 0.3, vol: 0.07, delay: 0.3 });
-      playTwang(64, t + 0.27, 0.1, 0.38, sfxBus);
+      strum([64, 67, 71, 76], 0.07, 0.55);
     },
     secretOpen() {
       noise({ type: 'lowpass', f0: 520, f1: 90, dur: 0.5, vol: 0.8 });
@@ -752,59 +766,31 @@ const Sfx = (function () {
       noise({ type: 'lowpass', f0: 300, dur: 0.2, vol: 0.2, delay: 0.05 });
     },
     victory() {
-      tone({ type: 'triangle', f0: 523.25, dur: 0.2, vol: 0.24 });
-      tone({ type: 'triangle', f0: 659.25, dur: 0.2, vol: 0.24, delay: 0.16 });
-      tone({ type: 'triangle', f0: 783.99, dur: 0.2, vol: 0.24, delay: 0.32 });
-      tone({ type: 'triangle', f0: 1046.5, dur: 0.7, vol: 0.26, delay: 0.48 });
-      tone({ type: 'triangle', f0: 783.99, dur: 0.24, vol: 0.2, delay: 0.9 });
-      tone({ type: 'triangle', f0: 1046.5, dur: 0.9, vol: 0.26, delay: 1.12 });
-      tone({ type: 'sine', f0: 130.8, dur: 1.4, vol: 0.3, delay: 0.48 });
+      strum([64, 67, 71, 76], 0.16, 0.7);
+      strum([71, 74, 76, 79, 83], 0.14, 1, 0.8);
+      tone({ type: 'sine', f0: 82.4, dur: 1.4, vol: 0.25, delay: 0.48 });
     },
     doorOpen() {
-      // tavola che salta + cardini + campanello + motivetto
+      // tavola che salta, cardini e plettrata
       noise({ type: 'lowpass', f0: 700, f1: 180, dur: 0.2, vol: 0.5 });
-      tone({ type: 'sawtooth', f0: 92, f1: 168, dur: 0.5, vol: 0.14, attack: 0.03 });
-      noise({ type: 'bandpass', f0: 620, f1: 1500, dur: 0.46, vol: 0.16, q: 3 });
-      tone({ type: 'sine', f0: 659, dur: 1.1, vol: 0.12, delay: 0.18 });
-      tone({ type: 'sine', f0: 1318, dur: 0.8, vol: 0.06, delay: 0.18 });
-      tone({ type: 'sine', f0: 1640, dur: 0.6, vol: 0.035, delay: 0.18 });
-      tone({ type: 'triangle', f0: 523.25, dur: 0.2, vol: 0.2, delay: 0.3 });
-      tone({ type: 'triangle', f0: 659.25, dur: 0.2, vol: 0.2, delay: 0.42 });
-      tone({ type: 'triangle', f0: 783.99, dur: 0.42, vol: 0.22, delay: 0.54 });
-      tone({ type: 'sine', f0: 1046.5, dur: 0.3, vol: 0.08, delay: 0.56 });
+      tone({ type: 'sawtooth', f0: 92, f1: 168, dur: 0.4, vol: 0.09, attack: 0.03 });
+      noise({ type: 'bandpass', f0: 620, f1: 1500, dur: 0.4, vol: 0.16, q: 3 });
+      strum([59, 64, 71], 0.1, 0.6, 0.25);
     },
     newRoom() {
       noise({ type: 'bandpass', f0: 280, f1: 1500, dur: 0.36, vol: 0.32, q: 0.8, attack: 0.04 });
       tone({ type: 'sine', f0: 82, f1: 48, dur: 0.3, vol: 0.3 });
     },
     gameover() {
-      tone({ type: 'triangle', f0: 440, dur: 0.3, vol: 0.2, delay: 0.1 });
-      tone({ type: 'triangle', f0: 349.2, dur: 0.3, vol: 0.2, delay: 0.36 });
-      tone({ type: 'triangle', f0: 293.7, dur: 0.3, vol: 0.2, delay: 0.62 });
-      tone({ type: 'triangle', f0: 220, dur: 0.8, vol: 0.22, delay: 0.88 });
-      tone({ type: 'sine', f0: 65, f1: 30, dur: 0.9, vol: 0.5, delay: 0.85 });
+      strum([71, 67, 64, 59, 52], 0.27, 1, 0.1);
+      tone({ type: 'sine', f0: 65, f1: 30, dur: 0.9, vol: 0.4, delay: 0.95 });
     },
     synergy() {
-      // potenziamento raro / sinergia: plettrata twang + scintillio ascendente
-      const t = now();
-      playTwang(52, t + 0.004, 0.13, 0.32, sfxBus);
-      tone({ type: 'triangle', f0: 659.25, dur: 0.12, vol: 0.2 });
-      tone({ type: 'triangle', f0: 783.99, dur: 0.12, vol: 0.2, delay: 0.07 });
-      tone({ type: 'triangle', f0: 987.77, dur: 0.14, vol: 0.22, delay: 0.14 });
-      tone({ type: 'triangle', f0: 1318.5, dur: 0.5, vol: 0.24, delay: 0.21 });
-      tone({ type: 'sine', f0: 1975.5, dur: 0.38, vol: 0.08, delay: 0.25 });
-      tone({ type: 'sine', f0: 2637, dur: 0.3, vol: 0.05, delay: 0.3 });
-      noise({ type: 'highpass', f0: 5200, dur: 0.22, vol: 0.07, delay: 0.18 });
-      playTwang(59, t + 0.21, 0.105, 0.42, sfxBus);
+      strum([64, 71, 76, 79, 83], 0.065, 0.7);
+      noise({ type: 'highpass', f0: 5200, dur: 0.22, vol: 0.05, delay: 0.18 });
     },
     heal() {
-      // cura: plettrata morbida e note calde
-      const t = now();
-      playTwang(57, t + 0.004, 0.075, 0.24, sfxBus);
-      tone({ type: 'sine', f0: 523.25, dur: 0.16, vol: 0.18 });
-      tone({ type: 'triangle', f0: 659.25, dur: 0.2, vol: 0.18, delay: 0.1 });
-      tone({ type: 'triangle', f0: 783.99, dur: 0.34, vol: 0.2, delay: 0.2 });
-      tone({ type: 'sine', f0: 1046.5, dur: 0.42, vol: 0.12, delay: 0.24 });
+      strum([67, 71, 74], 0.1, 0.5);
     },
     eliteSpawn() {
       // avvistato un ricercato: corno basso e rullata
@@ -814,15 +800,7 @@ const Sfx = (function () {
       noise({ type: 'bandpass', f0: 1800, f1: 700, dur: 0.18, vol: 0.12, q: 1.0, delay: 0.32 });
     },
     eliteDown() {
-      // ricercato abbattuto: fanfara breve, plettrata e moneta
-      const t = now();
-      playTwang(52, t + 0.1, 0.15, 0.36, sfxBus);
-      tone({ type: 'square', f0: 523.25, dur: 0.09, vol: 0.13 });
-      tone({ type: 'square', f0: 659.25, dur: 0.09, vol: 0.13, delay: 0.08 });
-      tone({ type: 'square', f0: 783.99, dur: 0.1, vol: 0.14, delay: 0.16 });
-      tone({ type: 'triangle', f0: 1046.5, dur: 0.44, vol: 0.22, delay: 0.24 });
-      tone({ type: 'sine', f0: 2637, dur: 0.26, vol: 0.08, delay: 0.26 });
-      noise({ type: 'highpass', f0: 5600, dur: 0.16, vol: 0.08, delay: 0.12 });
+      strum([64, 64, 71, 76], 0.085, 0.6);
     },
     shockwave() {
       // onda di spinta (riflessi / schivata perfetta)
@@ -831,10 +809,8 @@ const Sfx = (function () {
       tone({ type: 'sine', f0: 150, f1: 54, dur: 0.22, vol: 0.26 });
     },
     frenzy() {
-      // frenesia: ringhio rapido in salita
-      tone({ type: 'sawtooth', f0: 170, f1: 420, dur: 0.16, vol: 0.11, slide: 0.13, attack: 0.01 });
-      noise({ type: 'bandpass', f0: 900, f1: 2600, dur: 0.16, vol: 0.16, q: 1.2, attack: 0.01 });
-      tone({ type: 'triangle', f0: 587.33, dur: 0.1, vol: 0.1, delay: 0.06 });
+      strum([64, 67, 71, 74], 0.035, 0.3);
+      noise({ type: 'bandpass', f0: 900, f1: 2600, dur: 0.16, vol: 0.14, q: 1.2, attack: 0.01 });
     },
     trap() {
       // trappola / meccanismo a scatto
@@ -850,11 +826,8 @@ const Sfx = (function () {
       noise({ type: 'bandpass', f0: 700, f1: 500, dur: 0.4, vol: 0.06, q: 2.0, attack: 0.08 });
     },
     gamble() {
-      // forziere incerto: click, tensione, poi esito
       noise({ type: 'bandpass', f0: 2200, dur: 0.02, vol: 0.2, q: 2.4 });
-      tone({ type: 'triangle', f0: 293.7, dur: 0.14, vol: 0.13, delay: 0.05 });
-      tone({ type: 'triangle', f0: 349.2, dur: 0.16, vol: 0.14, delay: 0.18 });
-      tone({ type: 'sawtooth', f0: 146.8, dur: 0.24, vol: 0.07, delay: 0.1, attack: 0.03 });
+      strum([62, 65], 0.14, 0.35, 0.05);
     },
     clank() {
       // scudo che para un proiettile: colpo secco e risonanza metallica
@@ -905,29 +878,37 @@ const Sfx = (function () {
       tone({ type: 'sawtooth', f0: 140, f1: 60, dur: 0.3, vol: 0.09, slide: 0.2 });
     },
     combo() {
-      // serie di uccisioni ravvicinate
-      const base = 523.25 * Math.pow(2, Math.min(5, Math.random() * 2 | 0) / 12);
-      tone({ type: 'triangle', f0: base, dur: 0.08, vol: 0.13 });
-      tone({ type: 'triangle', f0: base * 1.5, dur: 0.14, vol: 0.14, delay: 0.05 });
-      noise({ type: 'highpass', f0: 5000, dur: 0.08, vol: 0.05, delay: 0.02 });
+      strum(Math.random() < 0.5 ? [71, 76] : [74, 79], 0.05, 0.25);
     },
   };
 
 
-  // Tutto ciò che è uno sparo passa dal bank pre-renderizzato e abbassa la musica per un istante.
   // ---------------- suoni registrati ----------------
-  // nome del gioco -> [campione, volume, intonazione]; senza campione resta il suono a codice
+  // nome del gioco -> [campione, intonazione, durata massima]; gli altri nomi sono in SOUNDS
   const SAMPLE_MAP = {
-    shoot: ['revolver', 1, 1], shootHeavy: ['shotgun', 1, 1], shootRifle: ['rifle', 0.72, 1.04, 0.2], shootLong: ['revolver', 1, 0.88],
-    shootLever: ['rifle', 0.95, 1.1], shootTwin: ['revolver', 0.9, 1.1], shootCannon: ['shotgun', 1.05, 0.8],
-    enemyShoot: ['revolver', 0.45, 0.84], tiratoreShot: ['rifle', 0.55, 0.92], sniperShot: ['rifle', 0.75, 0.86],
-    dry: ['dry', 1, 1], cock: ['cock', 1, 1], reloadStart: ['reload', 1, 1], hit: ['hit', 1, 1], kill: ['death', 1, 1],
-    playerDie: ['death', 1.3, 0.8], breakWood: ['wood', 1, 1], woodHit: ['wood', 0.5, 1.3], glass: ['glass', 1, 1],
-    coin: ['coin', 1, 1], bark: ['bark', 1, 1], neigh: ['neigh', 1, 1], step: ['step', 1, 1],
+    shoot: ['revolver', 1], shootHeavy: ['shotgun', 1], shootRifle: ['rifle', 1.04, 0.2], shootLong: ['revolver', 0.88],
+    shootLever: ['rifle', 1.1, 0.25], shootTwin: ['revolver', 1.1, 0.2], shootCannon: ['shotgun', 0.8],
+    enemyShoot: ['revolver', 1.22, 0.2], tiratoreShot: ['rifle', 1.2, 0.25], sniperShot: ['rifle', 0.95, 0.4], bossShot: ['shotgun', 1.15, 0.35],
+    dry: ['dry', 1], cock: ['cock', 1], reloadStart: ['reload', 1], hit: ['hit', 1], kill: ['death', 1],
+    playerDie: ['death', 0.8], breakWood: ['wood', 1], woodHit: ['wood', 1.3], glass: ['glass', 1],
+    coin: ['coin', 1], bark: ['bark', 1], neigh: ['neigh', 1], step: ['step', 1],
   };
-  const sampleBank = {}, sampleLast = {};
-  const ENEMY_SHOTS = { enemyShoot: true, tiratoreShot: true, sniperShot: true };
-  function isShotName(name) { return ENEMY_SHOTS[name] === true || /^shoot/.test(name); }
+  // nome -> [gruppo, guadagno in dB]: tarati perche' ogni gruppo esca al suo livello
+  const MIX = {
+    shoot: ['shot', -2.9], shootHeavy: ['shot', -2.7], shootRifle: ['shot', -2], shootLong: ['shot', -2.3], shootLever: ['shot', -2.5], shootTwin: ['shot', -4.9], shootCannon: ['shot', -1.7],
+    hurt: ['hurt', 20.5], playerDie: ['hurt', -1.5],
+    aim: ['alert', 7.4], windup: ['alert', 9.3], charge: ['alert', 3.2], eliteSpawn: ['alert', 1.8], locked: ['alert', 14.4], clock: ['alert', 1.4],
+    enemyShoot: ['enemyShot', -7.7], tiratoreShot: ['enemyShot', -5.9], sniperShot: ['enemyShot', -6.9], bossShot: ['enemyShot', -7],
+    hit: ['hit', -4.1], kill: ['hit', -4.4],
+    dash: ['self', 6.5], dodgeOk: ['self', 2.1], slash: ['self', 20], reloadStart: ['self', -5.6], reloadDone: ['self', 8.3], cock: ['self', -10.4], dry: ['self', -5.3], shockwave: ['self', 8.8], frenzy: ['self', -4.9], zap: ['self', 23.6],
+    bark: ['enemy', -6], howl: ['enemy', 0.4], neigh: ['enemy', -7.2], bossRoar: ['enemy', -2.2], phase: ['enemy', 4.7],
+    explosion: ['world', 11.8], slam: ['world', 5.4], breakWood: ['world', -7.3], glass: ['world', -4.6], clank: ['world', 18.6], flip: ['world', 14.8], knock: ['world', 1.1], trap: ['world', 10.3], ignite: ['world', 9.7], molotov: ['world', 18.1], bombThrow: ['world', 15.9], secretOpen: ['world', -0.4], whistle: ['world', 1.3], train: ['world', 3.5], newRoom: ['world', 2.5],
+    coin: ['coin', -8.4],
+    impact: ['impact', 24.3], woodHit: ['impact', -11],
+    step: ['minor', -12], eject: ['minor', 10.9],
+    switchW: ['ui', -5.5], empty: ['ui', -2.5], ammo: ['ui', -3.9], itemGet: ['ui', -3.5], recover: ['ui', -6.3], pause: ['ui', -5.1], unpause: ['ui', -7.4], chestOpen: ['ui', -2.3], victory: ['ui', -5.7], doorOpen: ['ui', -2.9], gameover: ['ui', -8.5], synergy: ['ui', -2.5], heal: ['ui', -3.9], eliteDown: ['ui', -2.2], gamble: ['ui', -4.3], combo: ['ui', -2.5],
+  };
+  const sampleBank = {};
   function loadSamples() {
     if (typeof SAMPLES === 'undefined' || !ctx.decodeAudioData) return;
     Object.keys(SAMPLES).forEach((id) => {
@@ -939,73 +920,68 @@ const Sfx = (function () {
       });
     });
   }
-  function playSample(name) {
+  let coinRun = 0;
+  function playSample(name, t) {
     const m = SAMPLE_MAP[name], bank = m && sampleBank[m[0]];
-    if (!bank || !bank.length) return false;
-    // lo stesso campione non si accavalla: tanti colpi insieme diventavano assordanti
-    const t = ctx.currentTime, shot = isShotName(name), enemy = ENEMY_SHOTS[name] === true;
-    const key = m[0] + (enemy ? ':enemy' : ''); // il colpo di un nemico non deve zittire il tuo
-    if (t - (sampleLast[key] || -1) < 0.05) return true;
-    sampleLast[key] = t;
-    if (shot && !enemy) duckMusicForShot();
-    let bus = shot ? shotBus : sfxBus;
-    if (enemy) {
-      // i nemici suonano ovattati e lontani
-      const far = ctx.createBiquadFilter();
-      far.type = 'lowpass'; far.frequency.value = 1600; far.connect(bus);
-      bus = far;
+    if (!bank || !bank.length) return;
+    const src = ctx.createBufferSource(), g = ctx.createGain(), own = MIX[name][0] === 'shot';
+    src.buffer = bank[(Math.random() * bank.length) | 0];
+    // monete in fila: ognuna sale di un gradino
+    const rate = m[1] * (name === 'coin' ? 1 + Math.min(8, coinRun) * 0.06 : 0.96 + Math.random() * 0.08);
+    src.playbackRate.value = rate;
+    let len = src.buffer.duration / rate;
+    if (m[2] && m[2] < len) {
+      // coda tagliata: i colpi restano staccati
+      len = m[2];
+      g.gain.setValueAtTime(1, t + len * 0.4);
+      g.gain.linearRampToValueAtTime(0.0001, t + len);
     }
-    if (m[3]) {
-      // armi a raffica: coda tagliata, cosi' i colpi restano staccati
-      const cut = ctx.createGain();
-      cut.gain.setValueAtTime(1, t + m[3] * 0.4);
-      cut.gain.linearRampToValueAtTime(0.0001, t + m[3]);
-      cut.connect(bus); bus = cut;
-    }
-    playShotLayer(bank[(Math.random() * bank.length) | 0], t, m[1], m[2] * (0.96 + Math.random() * 0.08), 0, bus);
+    src.connect(g); g.connect(out);
+    src.start(t); src.stop(t + len); voiceUntil(t + len);
     // corpo basso sotto il tuo colpo
-    if (shot && !enemy) tone({ type: 'sine', f0: 150 * m[2], f1: 52, dur: 0.11, vol: (m[3] ? 0.1 : 0.22) * m[1], slide: 0.08, attack: 0.004, bus: shotBus });
-    return true;
+    if (own) tone({ type: 'sine', f0: 150 * m[1], f1: 52, dur: 0.11, vol: m[2] ? 0.1 : 0.22, slide: 0.08, attack: 0.004 });
   }
 
-  function play(name) {
+  // x: posizione nel mondo di chi suona (nemici, urti); senza, il suono sta al centro
+  function play(name, x) {
     if (!ready || !ctx || muted || away) return;
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {
-      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
-    } }
+    const mix = MIX[name];
+    if (!mix) return;
     try {
-      if (playSample(name)) return;
-      const fn = SOUNDS[name];
-      if (fn) fn();
+      if (ctx.state === 'suspended') ctx.resume();
+      const t = ctx.currentTime, gid = mix[0], since = t - (name in lastPlay ? lastPlay[name] : -9);
+      if (!admit(name, gid, t)) return;
+      if (name === 'coin') coinRun = since < 0.6 ? coinRun + 1 : 0;
+      const v = ctx.createGain();
+      v.gain.value = Math.pow(10, mix[1] / 20);
+      // scatti e fendenti sono gli stessi per tutti: con una posizione sono di un nemico
+      let dest = gid === 'enemyShot' ? enemyShotIn : bus[x !== undefined && GROUPS[gid].bus === 'player' && gid !== 'hit' ? 'enemy' : GROUPS[gid].bus];
+      if (x !== undefined && typeof ctx.createStereoPanner === 'function') {
+        const p = ctx.createStereoPanner(); p.pan.value = clampPan((x - listenX) / 320) * 0.7;
+        p.connect(dest); dest = p;
+      }
+      v.connect(dest);
+      if (name === 'explosion' || (gid === 'shot' && !SAMPLE_MAP[name][2])) v.connect(echoIn);
+      out = v; outEnd = t;
+      if (SAMPLE_MAP[name]) playSample(name, t); else SOUNDS[name]();
+      voices.push({ gid: gid, end: outEnd, node: v });
+      if (gid === 'hurt') duckMusic(0.35, 0.3);
+      else if (gid === 'alert') duckMusic(0.6, 0.15);
+      else if (gid === 'shot') duckMusic(0.58, 0.08);
     } catch (e) {
       ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'play', sound: name } });
     }
   }
 
-  function duckMusicForShot() {
-    if (!ctx || !musicBus) return;
-    try {
-      const t = now(), base = moodCfg().music, gain = musicBus.gain;
-      gain.cancelScheduledValues(t);
-      gain.setTargetAtTime(base * 0.58, t, 0.006);
-      gain.setTargetAtTime(base, t + 0.08, 0.055);
-    } catch (e) {
-      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'duckMusicForShot' } });
-    }
-  }
-  function playShot(name) {
-    if (!ready || !ctx || muted || away) return;
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {
-      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'resume' } });
-    } }
-    try {
-      if (playSample(name)) return;
-      duckMusicForShot();
-      const fn = SOUNDS[name];
-      if (fn) fn();
-    } catch (e) {
-      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'playShot', sound: name } });
-    }
+  // la musica fa posto; un abbassamento lieve non accorcia quello più forte in corso
+  let duckDepth = 1, duckEnd = 0;
+  function duckMusic(depth, hold) {
+    const t = now(), gain = musicDuck.gain;
+    if (t < duckEnd && depth > duckDepth) return;
+    duckDepth = depth; duckEnd = t + hold;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(depth, t, 0.006);
+    gain.setTargetAtTime(1, t + hold, 0.07);
   }
 
   function applyGain() {
@@ -1031,10 +1007,10 @@ const Sfx = (function () {
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
   return {
-    init, setAway, play, playShot, setWind, setMusicMood, updateTrack, toggleMute, setVolume, changeVolume,
+    init, setAway, play, setWind, setMusicMood, setListener, toggleMute, setVolume, changeVolume,
     isMuted: () => muted, getVolume: () => volume, isReady: () => ready,
     audioInfo: () => {
-      return { ready: ready, state: ctx ? ctx.state : 'none', music: !!musicTimer };
+      return { ready: ready, state: ctx ? ctx.state : 'none', music: !!musicTimer, voices: voices.length, groups: voices.map((v) => v.gid) };
     },
   };
 })();

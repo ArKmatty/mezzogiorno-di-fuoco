@@ -245,8 +245,7 @@ function frame(now) {
   if (G.state !== 'paused' && G.state !== 'pausedHelp' && G.state !== 'pausedKeys') time += dt;
   update(dt);
   updateScreenFade(dt);
-  // durante la dissolvenza il brano sta gia scendendo al volume del rifugio
-  Sfx.updateTrack(dt, screenFade ? 'hub' : G.state);
+  Sfx.setListener(view.x + W / 2);
   render(time);
   drawScreenFade(ctx);
   requestAnimationFrame(frame);

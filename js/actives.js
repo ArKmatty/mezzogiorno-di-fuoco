@@ -231,7 +231,7 @@ function noonFire(p) {
   }
   p.flaskN = keep;
   p.recoil = 5; p.muzzleT = 0.07; p.muzzleA = p.aim; p.muzzleS = 1.8;
-  Sfx.playShot('shoot'); addShake(4, 0.22);
+  Sfx.play('shoot'); addShake(4, 0.22);
   spawnRing(p.x, p.y - 5, 6, 220, 0.3, '255,227,106', 0.8);
 }
 

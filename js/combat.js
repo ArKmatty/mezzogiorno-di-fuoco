@@ -51,7 +51,7 @@ function hitEnemy(e, b) {
     if (lazo < 0 && !e.roped) { e.roped = true; e.speed *= 0.75; }
   }
   if (e.state === 'idle') e.state = 'chase';
-  Sfx.play('hit');
+  Sfx.play('hit', e.x);
   // fermo immagine brevissimo + anello bianco + scintille e polvere
   G.hitstop = Math.max(G.hitstop, 0.045);
   if (pierceExtra > 0) {
@@ -108,7 +108,7 @@ function killEnemy(e, ang) {
   if (e.type !== 'boss') G.slowT = Math.max(G.slowT || 0, others === 0 ? 0.22 : 0.11);
   // bossolo che salta via dal corpo
   G.casings.push({ x: e.x, y: e.y - 6, h: 8, vh: 80 + Math.random() * 30, vx: (Math.random() - 0.5) * 80, vy: -10 - Math.random() * 10, ang: Math.random() * TAU, va: (Math.random() - 0.5) * 14, life: 2.2, landed: false, spin: 2 });
-  Sfx.play('kill');
+  Sfx.play('kill', e.x);
   addShake(CFG.shake.enemyDeath, CFG.shake.enemyDeathT);
   if (e.type === 'boss') {
     G.hitstop = Math.max(G.hitstop, 0.14); G.slowT = Math.max(G.slowT || 0, 0.3);

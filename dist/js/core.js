@@ -486,7 +486,7 @@ function toMenu() {
   G = baseState();
   menu.sel = 0; menu.t = 0;
   mouse.down = false; wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0;
-  Sfx.setMusicMood('explore');
+  Sfx.setMusicMood('menu');
 }
 
 function toHub() {

@@ -42,6 +42,10 @@ Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbev
 
 Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, gli oggetti attivabili (tasto destro) in `js/actives.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.
 
+## Audio
+
+Tutto passa da `Sfx.play(nome, x)` (`js/audio.js`): `x` e' la posizione nel mondo di chi suona e serve per i suoni dei nemici e del mondo. Un suono nuovo va in `SOUNDS` o `SAMPLE_MAP` e in `MIX` (gruppo e guadagno); bus, precedenza e limiti stanno in `GROUPS`. I livelli si tarano con `~/.claude/noonfire-arte/audio/misura.js`, non a occhio. Niente musica registrata su Content ID.
+
 ## Bilanciamento
 
 `node scripts/playtest.js --seeds 36 --suite natural` prima e dopo la modifica. Il bot serve a confrontare due versioni, non a dire se il gioco è difficile per una persona.

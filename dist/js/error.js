@@ -219,7 +219,6 @@ const ErrorHandler = (function () {
           setVolume: function () {},
           toggleMute: function () { return false; },
           changeVolume: function () { return { volume: 1, muted: false }; },
-          playShot: function () {},
           playMusic: function () {},
           playAmbience: function () {}
         };

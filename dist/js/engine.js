@@ -946,7 +946,7 @@ function updateBombs(dt) {
 }
 function explodeBomb(b) {
   G.booms.push({ x: b.tx, y: b.ty, r: b.r, life: 0.34, max: 0.34 });
-  Sfx.play('explosion');
+  Sfx.play('explosion', b.tx);
   addShake(4.5, 0.26);
   G.hitstop = Math.max(G.hitstop, 0.03);
   const p = G.player;
@@ -990,7 +990,7 @@ function explodeKeg(pr) {
   const cx = pr.x, cy = pr.y;
   pr.state = 'broken'; pr.fuse = -1; pr.brokenT = 0;
   G.booms.push({ x: cx, y: cy, r: 74, life: 0.34, max: 0.34 });
-  Sfx.play('explosion'); addShake(5.5, 0.3); G.hitstop = Math.max(G.hitstop, 0.035);
+  Sfx.play('explosion', cx); addShake(5.5, 0.3); G.hitstop = Math.max(G.hitstop, 0.035);
   spawnDust(cx, cy, 8, 'big');
   for (let i = 0; i < 18; i++) { const a = Math.random() * TAU, sp = 60 + Math.random() * 190; spawnSpark(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 3 === 0 ? '#ffd24a' : i % 2 ? '#e8761e' : '#ff5a3c', 0.5, i % 3 === 0 ? 3 : 2); }
   if (pr.mine) kegBlast(pr);
@@ -1036,13 +1036,13 @@ function igniteMolotov(b) {
   const r = b.r || 30, life = b.fireLife || 3.2;
   G.fires.push({ x: b.tx, y: b.ty, r: r, life: life, max: life, t: 0, seed: Math.random() * 1000 });
   G.booms.push({ x: b.tx, y: b.ty, r: r * 0.85, life: 0.24, max: 0.24 });
-  Sfx.play('ignite'); addShake(2.2, 0.14);
+  Sfx.play('ignite', b.tx); addShake(2.2, 0.14);
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 30 + Math.random() * 120; spawnSpark(b.tx, b.ty, Math.cos(a) * sp, Math.sin(a) * sp - 34, i % 2 ? '#ffd24a' : '#ff7a2a', 0.42, i % 3 === 0 ? 3 : 2); }
   spawnDust(b.tx, b.ty, 3, 'dash');
 }
 function boomStrike(s) {
   G.booms.push({ x: s.x, y: s.y, r: s.r + 6, life: 0.3, max: 0.3 });
-  Sfx.play('explosion'); addShake(3.6, 0.2); G.hitstop = Math.max(G.hitstop, 0.02);
+  Sfx.play('explosion', s.x); addShake(3.6, 0.2); G.hitstop = Math.max(G.hitstop, 0.02);
   if (s.friendly && synOn('rogo')) addFlame(s.x, s.y, 28, 2.6);
   spawnDust(s.x, s.y, 6, 'big');
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 150; spawnSpark(s.x, s.y, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 2 ? '#ffd24a' : '#e8761e', 0.42, i % 3 === 0 ? 3 : 2); }
@@ -1181,7 +1181,7 @@ function impactFx(x, y, vx, vy) {
   G.parts.push({ kind: 'dust', x: x, y: y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30 - 6, life: life, max: life, r: 2.2, grow: 4.5, col: '224,196,150', alpha: 0.5 });
   const back = Math.atan2(-vy, -vx);
   for (let i = 0; i < 3; i++) { const a = back + (Math.random() - 0.5) * 2.2, sp = 40 + Math.random() * 70; spawnSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 20, i === 0 ? '#ffe36a' : '#c9a06a', 0.25, i === 0 ? 2 : 1); }
-  Sfx.play('impact');
+  Sfx.play('impact', x);
 }
 function addHat(x, y, pal, ang, power) {
   G.hats.push({ x: x, y: y, h: 4, vh: 150 + Math.random() * 55, vx: Math.cos(ang) * power * 0.5 + (Math.random() - 0.5) * 30, vy: Math.sin(ang) * power * 0.3 - 10, spin: Math.random() * TAU, pal: pal, life: 4.2, max: 4.2, landed: false });
@@ -1320,8 +1320,8 @@ function tryFire(p) {
     const fa = baseA + (Math.random() - 0.5) * (n > 1 ? 1.1 : 0.7), fs = 60 + Math.random() * 120;
     spawnSpark(mx + Math.cos(baseA) * 4, my + Math.sin(baseA) * 4, Math.cos(fa) * fs, Math.sin(fa) * fs, i % 2 ? '#ffe36a' : '#ffb04a', 0.10 + Math.random() * 0.07, i % 3 === 0 ? 2 : 1);
   }
-  if (slot.id === 'revolver') Sfx.playShot('shoot');
-  else Sfx.playShot(def.snd || 'shootHeavy');
+  if (slot.id === 'revolver') Sfx.play('shoot');
+  else Sfx.play(def.snd || 'shootHeavy');
   if (justEmpty) { G.emptyFlash = 0.42; Sfx.play('empty'); addText(p.x, p.y - 26, ultimo ? 'ULTIMO COLPO' : 'TAMBURO VUOTO', '#ffd24a'); if (ultimo) addShake(1.6, 0.08); }
   for (let i = 0; i < G.enemies.length; i++) {
     const e = G.enemies[i];
@@ -1425,7 +1425,7 @@ function collectDodge(p) {
     const mx = p.x + Math.cos(p.aim) * 13, my = p.y - 5 + Math.sin(p.aim) * 13;
     const sp = rdef.speed * 1.08 * (1 + 0.12 * (p.ups.mira || 0));
     pushShot(mx, my, p.aim, sp, { r: rdef.r, dmg: 1 + (p.ups.calibro || 0), life: rdef.life, pierce: 1 + (p.ups.perforante || 0), kind: 'heavy', knock: (rdef.knock || 80) * 0.5, bounce: bounceCount(p) });
-    Sfx.playShot('shoot');
+    Sfx.play('shoot');
     spawnSmoke(mx + Math.cos(p.aim) * 8, my + Math.sin(p.aim) * 8, 1);
     p.muzzleT = 0.07; p.muzzleA = p.aim; p.muzzleS = 1;
     for (let i = 0; i < G.enemies.length; i++) {

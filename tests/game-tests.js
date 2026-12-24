@@ -312,6 +312,65 @@ test('abbandona la corsa: serve premere due volte', function () {
   assert.strictEqual(g.run('G.state'), 'menu');
 });
 
+// motore audio vero con un contesto finto: l'orologio si sposta a mano
+function loadAudio() {
+  const clock = { t: 0 };
+  function node() {
+    const param = { value: 0, setValueAtTime: function () {}, setTargetAtTime: function () {}, linearRampToValueAtTime: function () {}, exponentialRampToValueAtTime: function () {}, cancelScheduledValues: function () {} };
+    return new Proxy({}, { get: function (o, k) {
+      if (k in o) return o[k];
+      if (k === 'connect' || k === 'disconnect' || k === 'start' || k === 'stop') return function () {};
+      return param;
+    } });
+  }
+  const ac = { state: 'running', sampleRate: 8000, destination: node(), get currentTime() { return clock.t; },
+    createBuffer: function (c, n) { const d = new Float32Array(n); return { duration: n / 8000, getChannelData: function () { return d; } }; },
+    decodeAudioData: function (b, ok) { ok({ duration: 0.5 }); } };
+  ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Delay', 'BufferSource', 'Oscillator', 'StereoPanner'].forEach(function (n) { ac['create' + n] = node; });
+  const errors = [], read = function (f) { return fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'); };
+  const make = new Function('window', 'setInterval', 'atob', 'ErrorHandler', read('samples.js') + '\n' + read('audio.js') + '\nreturn { Sfx: Sfx };');
+  const S = make({ AudioContext: function () { return ac; } }, function () { return 1; }, atob, { log: function (e) { errors.push(e); }, CATEGORY: {}, SEVERITY: {} }).Sfx;
+  S.init();
+  return { S: S, clock: clock, errors: errors, voices: function () { return S.audioInfo().voices; } };
+}
+
+test('audio: ogni suono chiamato dal gioco esiste e parte', function () {
+  const dir = path.join(__dirname, '..', 'js'), names = {};
+  fs.readdirSync(dir).filter(function (f) { return f !== 'audio.js' && f !== 'samples.js'; }).forEach(function (f) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    (src.match(/Sfx\.play\([^;]*?\)[;,]/g) || []).forEach(function (c) {
+      // nei ternari contano solo i valori, non il confronto
+      (c.replace(/===\s*'\w+'/g, '').match(/'(\w+)'/g) || []).forEach(function (n) { names[n.slice(1, -1)] = f; });
+    });
+    (src.match(/snd: '(\w+)'/g) || []).forEach(function (n) { names[n.slice(6, -1)] = f; });
+  });
+  assert.ok(Object.keys(names).length > 50, 'nomi trovati: ' + Object.keys(names).length);
+  const a = loadAudio();
+  Object.keys(names).forEach(function (n) {
+    a.clock.t += 5;
+    a.S.play(n, 100);
+    assert.strictEqual(a.errors.length, 0, n + ': ' + (a.errors[0] && a.errors[0].message));
+    assert.strictEqual(a.voices(), 1, n + ' (' + names[n] + ') non suona');
+  });
+});
+
+test('audio: tetto di 16 voci, il danno passa sempre, gli impatti cedono', function () {
+  const a = loadAudio(), S = a.S;
+  // 3 partenze ogni 120 ms per gruppo
+  a.clock.t = 1; S.play('enemyShoot'); S.play('enemyShoot'); assert.strictEqual(a.voices(), 1, 'stesso suono nello stesso istante');
+  S.play('tiratoreShot'); S.play('sniperShot'); S.play('bossShot'); assert.strictEqual(a.voices(), 3, 'quarto sparo nemico');
+  a.clock.t = 10; S.play('impact'); S.play('woodHit');
+  // riempie le voci con suoni lunghi: gli impatti lasciano il posto
+  ['itemGet', 'synergy', 'heal', 'victory', 'gameover', 'chestOpen', 'doorOpen', 'eliteDown', 'reloadStart', 'cock', 'shockwave', 'dash', 'zap', 'frenzy', 'slash', 'dodgeOk'].forEach(function (n) { S.play(n); });
+  assert.strictEqual(a.voices(), 16);
+  S.play('impact'); S.play('step'); S.play('coin'); assert.strictEqual(a.voices(), 16);
+  const before = a.S.audioInfo().groups.join();
+  assert.ok(before.indexOf('impact') < 0 && before.indexOf('minor') < 0 && before.indexOf('coin') < 0, before);
+  S.play('hurt'); assert.ok(S.audioInfo().groups.indexOf('hurt') >= 0, 'il danno non si sente');
+  assert.strictEqual(a.voices(), 16);
+  a.clock.t = 20; S.play('step'); assert.strictEqual(a.voices(), 1, 'le voci finite non si liberano');
+});
+
 test('tasti rimappati: il comando usa il nuovo tasto', function () {
   const g = loadGame();
   g.run(HELPERS);

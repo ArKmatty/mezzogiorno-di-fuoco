@@ -1,14 +1,5 @@
 # Audio source
 
-## menu-theme.mp3
-
-- **Track:** “Western Cowboy Texas Music” (1:36)
-- **Creator:** HitsLab, via Pixabay
-- **Source page:** https://pixabay.com/music/modern-country-western-cowboy-texas-music-460604/
-- **License:** Pixabay Content License: https://pixabay.com/service/license-summary/
-- **Note:** the page shows “Content ID Registered”: videos of the game posted online may receive a claim.
-- **Use:** loops on the main menu and, quieter, in the hideout. Unmodified file.
-
 ## Effetti registrati (js/samples.js)
 
 Tagliati, equalizzati, leggermente compressi e ridotti a MP3 mono 22 kHz.

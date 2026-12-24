@@ -10,13 +10,13 @@ function bossCfg(e) { return DATA.BOSSES[e && e.bossId] || DATA.BOSSES.jefe; }
 function startBossPattern(e, name) {
   e.bp = name; e.fired = false; e.volley = 0; e.fireT = 0; e.hitDone = false;
   if (name === 'move') { e.bpT = 0.9 + Math.random() * 0.5; e.strafeDir = Math.random() < 0.5 ? -1 : 1; }
-  else if (name === 'fan') { e.bpT = 0.5; Sfx.play('windup'); }
-  else if (name === 'ring') { e.bpT = 0.55; e.ringAng = Math.random() * TAU; Sfx.play('windup'); }
-  else if (name === 'bombs') { e.bpT = 0.45; Sfx.play('windup'); }
-  else if (name === 'spiral') { e.bpT = 2.3; e.fireT = 0; Sfx.play('bossRoar'); addShake(2.5, 0.3); }
-  else if (name === 'charge') { e.bpT = 0.62; e.lockAng = Math.atan2(G.player.y - 2 - e.y, G.player.x - e.x); Sfx.play('charge'); addText(e.x, e.y - 32, '!', '#ff7a4a', 2); }
-  else if (name === 'blink') { e.bpT = 0.62; Sfx.play('windup'); addText(e.x, e.y - 32, '?', '#c9a0e0', 1.8); }
-  else if (name === 'summon') { e.bpT = 0.5; Sfx.play('bossRoar'); }
+  else if (name === 'fan') { e.bpT = 0.5; Sfx.play('windup', e.x); }
+  else if (name === 'ring') { e.bpT = 0.55; e.ringAng = Math.random() * TAU; Sfx.play('windup', e.x); }
+  else if (name === 'bombs') { e.bpT = 0.45; Sfx.play('windup', e.x); }
+  else if (name === 'spiral') { e.bpT = 2.3; e.fireT = 0; Sfx.play('bossRoar', e.x); addShake(2.5, 0.3); }
+  else if (name === 'charge') { e.bpT = 0.62; e.lockAng = Math.atan2(G.player.y - 2 - e.y, G.player.x - e.x); Sfx.play('charge', e.x); addText(e.x, e.y - 32, '!', '#ff7a4a', 2); }
+  else if (name === 'blink') { e.bpT = 0.62; Sfx.play('windup', e.x); addText(e.x, e.y - 32, '?', '#c9a0e0', 1.8); }
+  else if (name === 'summon') { e.bpT = 0.5; Sfx.play('bossRoar', e.x); }
 }
 function bossFanCount(e) { const cfg = bossCfg(e); return (cfg.fanCount && cfg.fanCount[clamp(e.phase, 1, 3) - 1]) || 3; }
 function bossRingCount(e) { const cfg = bossCfg(e); return (cfg.ringCount && cfg.ringCount[clamp(e.phase, 1, 3) - 1]) || 12; }
@@ -34,7 +34,7 @@ function startPhase(e, ph) {
   dropBossKegs(ph);
   const cfg = bossCfg(e);
   e.nextPhase = ph; e.bp = 'trans'; e.bpT = 1.35; e.transT = 1.35; e.cycIdx = 0; e.vx = 0; e.vy = 0; e.moving = false; e.hitDone = false; e.summonDone = false;
-  Sfx.play('bossRoar'); Sfx.play('phase');
+  Sfx.play('bossRoar', e.x); Sfx.play('phase', e.x);
   addShake(5, 0.5); G.hitstop = Math.max(G.hitstop, 0.07);
   addText(e.x, e.y - 36, ph === 2 ? cfg.phase2 : cfg.phase3, '#ff7a4a', 1.3);
   spawnDust(e.x, e.y, 10, 'big');
@@ -60,7 +60,7 @@ function bossSummon(e) {
     spawnDust(sx, sy, 4, 'spawn');
     spawned++;
   }
-  if (spawned) { addText(e.x, e.y - 54, sm.text || 'EVOCA I MOSTRI!', '#ffd24a'); Sfx.play(sm.type === 'lupo' ? 'howl' : 'bark'); }
+  if (spawned) { addText(e.x, e.y - 54, sm.text || 'EVOCA I MOSTRI!', '#ffd24a'); Sfx.play(sm.type === 'lupo' ? 'howl' : 'bark', e.x); }
 }
 function bossBlink(e, p) {
   let best = null;
@@ -77,14 +77,14 @@ function bossBlink(e, p) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; spawnSpark(e.x, e.y - 4, Math.cos(a) * 70, Math.sin(a) * 50 - 30, '#b890e0', 0.35, 2); }
   e.x = best.x; e.y = best.y;
   spawnDust(e.x, e.y, 8, 'big'); spawnRing(e.x, e.y, 6, 60, 0.22, '190,150,230', 0.6);
-  Sfx.play('dash');
+  Sfx.play('dash', e.x);
 }
 function updateBoss(e, dt, p) {
   const cfg = bossCfg(e);
   if (e.state === 'spawn') {
     e.stateT -= dt; e.spawnPuffT -= dt;
     if (e.spawnPuffT <= 0) { e.spawnPuffT = 0.06; spawnDust(e.x + (Math.random() * 44 - 22), e.y + 8 + (Math.random() * 24 - 12), 3, 'spawn'); }
-    if (e.stateT <= 0) { e.state = 'chase'; e.phase = 1; startBossPattern(e, 'move'); Sfx.play('bossRoar'); addShake(4, 0.4); }
+    if (e.stateT <= 0) { e.state = 'chase'; e.phase = 1; startBossPattern(e, 'move'); Sfx.play('bossRoar', e.x); addShake(4, 0.4); }
     return;
   }
   const dx = p.x - e.x, dy = (p.y - 2) - e.y, d = Math.hypot(dx, dy) || 1;
@@ -111,7 +111,7 @@ function updateBoss(e, dt, p) {
       bossBlink(e, p);
       e.bp = 'fan'; e.bpT = 0.24; e.volley = 0; e.fired = false;
       e.lockAng = Math.atan2(p.y - 2 - e.y, p.x - e.x);
-      Sfx.play('windup');
+      Sfx.play('windup', e.x);
     }
     stepEnemyKinematics(e, dt);
     return;
@@ -146,11 +146,11 @@ function updateBoss(e, dt, p) {
         const mx = e.x + Math.cos(a) * 17, my = e.y - 4 + Math.sin(a) * 17;
         fireEB(mx, my, a, sp, 3.8, 1, 'boss');
       }
-      Sfx.play('shootHeavy'); Sfx.play('enemyShoot');
+      Sfx.play('bossShot', e.x);
       e.recoil = 4; e.muzzleT = 0.06;
       for (let i = 0; i < 6; i++) { const a = e.aim + (Math.random() - 0.5) * 0.9; spawnSmoke(e.x + Math.cos(a) * 20, e.y - 4 + Math.sin(a) * 20, 1.2); }
       e.volley++;
-      if (e.phase === 3 && e.volley < 2) { e.bpT = 0.3; Sfx.play('windup'); }
+      if (e.phase === 3 && e.volley < 2) { e.bpT = 0.3; Sfx.play('windup', e.x); }
       else { e.bp = 'idle'; e.bpT = 0.3; }
     }
     stepEnemyKinematics(e, dt);
@@ -166,9 +166,9 @@ function updateBoss(e, dt, p) {
         const a = e.ringAng + i / n * TAU;
         fireEB(e.x + Math.cos(a) * 13, e.y - 2 + Math.sin(a) * 13, a, cfg.ringSpeed, 3.4, 1, 'boss');
       }
-      Sfx.play('enemyShoot'); Sfx.play('shootHeavy');
+      Sfx.play('bossShot', e.x);
       e.volley++;
-      if (e.phase >= 2 && e.volley < 2) { e.bpT = 0.32; Sfx.play('windup'); e.ringAng += Math.PI / n; }
+      if (e.phase >= 2 && e.volley < 2) { e.bpT = 0.32; Sfx.play('windup', e.x); e.ringAng += Math.PI / n; }
       else { e.bp = 'idle'; e.bpT = 0.34; }
     }
     stepEnemyKinematics(e, dt);
@@ -184,7 +184,7 @@ function updateBoss(e, dt, p) {
         let tx = p.x + p.vx * lead + (Math.random() - 0.5) * 70, ty = p.y + p.vy * lead + (Math.random() - 0.5) * 70;
         spawnBomb(e.x, e.y - 8, tx, ty, cfg.bombT || 0.95, 46, 36);
       }
-      Sfx.play('bombThrow'); addText(e.x, e.y - 30, 'BOMBE!', '#ffd24a');
+      Sfx.play('bombThrow', e.x); addText(e.x, e.y - 30, 'BOMBE!', '#ffd24a');
       e.bp = 'idle'; e.bpT = 0.4;
     }
     stepEnemyKinematics(e, dt);
@@ -201,7 +201,7 @@ function updateBoss(e, dt, p) {
         const a = e.spiralAng + k * Math.PI;
         fireEB(e.x + Math.cos(a) * 14, e.y - 3 + Math.sin(a) * 14, a, cfg.spiralSpeed, 3.4, 1, 'boss');
       }
-      if (Math.random() < 0.5) Sfx.play('enemyShoot');
+      if (Math.random() < 0.5) Sfx.play('enemyShoot', e.x);
     }
     if (e.bpT <= 0) { e.vx = 0; e.vy = 0; e.moving = false; e.bp = 'idle'; e.bpT = 0.3; }
     stepEnemyKinematics(e, dt);
@@ -229,7 +229,7 @@ function updateBoss(e, dt, p) {
     }
     if (hitCollider(e.x + e.vx * dt * 1.6, e.y + e.vy * dt * 1.6, e.r * 0.85, true)) {
       e.bp = 'bstun'; e.bpT = 0.95; e.vx = 0; e.vy = 0;
-      Sfx.play('slam'); addShake(5, 0.3); G.hitstop = Math.max(G.hitstop, 0.04);
+      Sfx.play('slam', e.x); addShake(5, 0.3); G.hitstop = Math.max(G.hitstop, 0.04);
       const room = G.room;
       if (room) {
         const ix = e.x + Math.cos(e.lockAng) * e.r, iy = e.y + Math.sin(e.lockAng) * e.r;
