@@ -18,7 +18,7 @@ node scripts/build.js --check
 
 ## Modello e consumo
 
-All'inizio di un lavoro, se il modello in uso non e' quello adatto, consiglialo in una riga (lo cambia l'utente): **Opus medio** per codice difficile (stanze, meccaniche, bug ostinati), **Sonnet** per ritocchi, disegni, montaggi e prove. Non serve salire a high o max. Con la chat lunga o piena di immagini, consiglia una chat nuova.
+All'inizio di un lavoro, se il modello in uso non e' quello adatto, consiglialo in una riga (lo cambia l'utente): **Opus medio** per codice difficile (stanze, meccaniche, bug ostinati), **Sonnet low** per montaggi, prove e passi gia' collaudati; **Sonnet medium** per disegni e ritocchi, dove va guardato il risultato. Non serve salire a high o max (Sonnet high consuma quanto Opus medio). Con la chat lunga o piena di immagini, consiglia una chat nuova.
 
 Per capire il codice consulta prima la mappa in `graphify-out/` (`graphify query "domanda"`, `graphify def NOME`, `graphify callers NOME`) invece di leggere interi file; per una stringa precisa basta la ricerca di testo. La mappa e' locale e puo' essere vecchia: `graphify update .` la aggiorna senza costi.
 
@@ -34,7 +34,7 @@ Pochi pezzi per stanza (di solito 4-6), simmetrici o a specchio, mai per riempir
 
 Stile approvato: ombreggiato, con volume (bordo chiaro in alto a sinistra, ombra sotto), contorno bruno scuro e misure del file invariate. L'eroe ha contorno e contrasto in più. Metodo migliore per i pezzi nuovi: immagine generata (la incolla l'utente in chat), convertita in pixel e ripulita; i pezzi squadrati vanno bene anche a mano in Aseprite (plugin `aseprite-ai-artist`) e quelli gia' fatti restano; le superfici grandi e ruvide (pareti) vengono peggio così: la parete del forte resta quella di prima. Ogni disegno nuovo si mostra accanto al vecchio prima di montarlo. I sorgenti stanno fuori dal progetto, in `~/.claude/noonfire-arte/stanze/`: non rilanciare `set.js ... scrivi` né `aseprite/monta.js`, sovrascrivono o ritoccano due volte i disegni attuali.
 
-Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbeveratoio, panca di missione, fieno, sassi, carrello (questi tre e i muretti del forte disegnati da script), cactus (quest'ultimo partito da un'immagine generata, convertita e ripulita: e' il metodo che rende di piu'). Ancora piatti: altare, rastrelliera, muretti di missione.
+Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbeveratoio, panca di missione, altare, rastrelliera, muretti di missione, fieno, sassi, carrello (questi tre e i muretti del forte disegnati da script), cactus (quest'ultimo partito da un'immagine generata, convertita e ripulita: e' il metodo che rende di piu').
 
 ## Oggetti e sinergie
 

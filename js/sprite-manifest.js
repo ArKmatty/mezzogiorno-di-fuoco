@@ -413,9 +413,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     138,
-    56
+    55
    ]
   ]
  },
@@ -467,10 +467,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arr_piano_forte.png",
   "rects": [
    [
-    0,
-    0,
-    74,
-    58
+    1,
+    1,
+    72,
+    56
    ]
   ]
  },
@@ -489,10 +489,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arr_piano_missione.png",
   "rects": [
    [
+    1,
     0,
-    0,
-    74,
-    62
+    72,
+    61
    ]
   ]
  },
@@ -556,9 +556,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     58,
-    57
+    56
    ]
   ]
  },
@@ -655,9 +655,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     68,
-    56
+    55
    ]
   ]
  },
