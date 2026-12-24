@@ -163,6 +163,7 @@ function updateBullets(dt) {
   dt *= foeTime();
   for (let i = G.eb.length - 1; i >= 0; i--) {
     const b = G.eb[i];
+    if (!b) break; // Ultimo respiro ha appena svuotato la stanza dai proiettili
     b.px = b.x; b.py = b.y;
     b.life -= dt;
     let dead = b.life <= 0;

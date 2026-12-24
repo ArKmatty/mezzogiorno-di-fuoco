@@ -567,6 +567,13 @@ test('stanze grandi: si esce camminando da ogni porta e si rientra da quella di 
   assert.strictEqual(r.keys, 8, 'porte provate: ' + r.keys);
 });
 
+test('ultimo respiro: il colpo mortale con altri proiettili in volo non blocca il gioco', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); G.enemies = []; var p = G.player; p.syn.respiro = true; p.breathFloor = -1; p.hp = 1; p.iframe = 0; p.rollIF = 0; G.eb = [0, 1, 2].map(function () { return { x: p.x, y: p.y - 3, vx: 1, vy: 0, r: 3, dmg: 1, life: 2 }; }); updateBullets(1 / 60);');
+  assert.ok(g.run('p.hp === 1 && !p.dead && G.eb.length === 0'));
+});
+
 test('stanza a L: anche le porte sui muri interni si attraversano nei due versi', function () {
   const g = loadGame();
   g.run(HELPERS);
