@@ -160,6 +160,7 @@
   const brute = ART.drawBrute;
   ART.drawBrute = function (g, s, P) {
     const id = P.kind;
+    if (id === 'caricatore' && s.foe && !s.corpse && ART.framesReady(id)) return ART.drawCharger(g, s, tintOf(P));
     if ((id !== 'toro' && id !== 'caricatore') || !views[id] || views[id].length < 3) return brute(g, s, P);
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim);
     const view = ay > 0.5 ? 0 : ay < -0.5 ? 2 : 1;

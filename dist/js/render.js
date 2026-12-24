@@ -892,15 +892,17 @@ function drawEntity(g, e, t) {
   if (e.dead) {
     const dt0 = e.deadT || 0;
     // cadute a fotogrammi (piedi a 69, 82 in un riquadro 164x92); bandito, spadaccino e piromane finiscono di faccia, gli altri di schiena
-    const fall = ART.FRAMED[e.type] && SCENERY.get(ART.FRAMED[e.type] + '_a_morte');
+    const fall = ART.FRAMED[e.type] && SCENERY.get(ART.FRAMED[e.type] + (e.type === 'scudiero' && ART.shieldBroken(e) ? '_a_morte_n' : '_a_morte'));
     if (fall) {
+      const big = e.type === 'caricatore'; // riquadro 200x116, piedi a 84, 104
       const u = 2 / 3, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
       g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
       g.translate(x + Math.cos(e.killAng || 0) * 18 * q, y + Math.sin(e.killAng || 0) * 10 * q);
       g.scale(sd, 1);
       const lie = clamp((dt0 - 0.2) / 0.2, 0, 1);
-      ART.ell(g, 1 + (e.type === 'melee' || e.type === 'pistolero' || e.type === 'piromane' ? 14 : -12) * lie, 7, 11 + 9 * lie, 5, 'rgba(0,0,0,0.35)');
-      g.drawImage(fall, i * 164, 0, 164, 92, -69 * u, 8 * FOE_S - 82 * u, 164 * u, 92 * u);
+      ART.ell(g, 1 + (big ? 20 : e.type === 'melee' || e.type === 'pistolero' || e.type === 'piromane' ? 14 : -12) * lie, 7, (big ? 14 : 11) + 9 * lie, big ? 6 : 5, 'rgba(0,0,0,0.35)');
+      const fw = big ? 200 : 164, fh = big ? 116 : 92;
+      g.drawImage(fall, i * fw, 0, fw, fh, -(big ? 84 : 69) * u, big ? 8 * 1.4 - 104 * u : 8 * FOE_S - 82 * u, fw * u, fh * u);
       g.restore();
       return;
     }
@@ -977,19 +979,19 @@ function drawEntity(g, e, t) {
     }
   } else if (e.type === 'caricatore') {
     const cwk = e.state === 'windup' ? clamp(1 - e.stateT / (CFG.enemy.caricatore.windup || 0.56), 0, 1) : 1;
-    drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge', windupK: cwk }, ART.BRUTE_PAL); });
+    drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, foe: e, moveAng: e.moveAng, aim: e.aim, moving: e.moving, walk: e.walk, windup: e.state === 'windup' || e.state === 'charge', windupK: cwk }, ART.BRUTE_PAL); });
     if (warmA > 0.03) {
       g.save(); g.globalAlpha = warmA;
-      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: cwk }, warmPal(ART.BRUTE_PAL)); });
+      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, foe: e, moveAng: e.moveAng, aim: e.aim, moving: e.moving, walk: e.walk, windup: true, windupK: cwk }, warmPal(ART.BRUTE_PAL)); });
       g.restore();
     }
     if (e.flash > 0.05) {
       g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75;
-      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.BRUTE_PAL)); });
+      drawScaled(g, 1.4, function (o) { ART.drawBrute(o, { anim: true, t: e.t, foe: e, moveAng: e.moveAng, aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.BRUTE_PAL)); });
       g.restore();
     }
     if (e.state === 'stunned') {
-      for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, Math.cos(a) * 9, -17 + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
+      for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, Math.cos(a) * 9, (ART.framesReady('caricatore') ? -38 : -17) + Math.sin(a) * 3, 2, 2, '#ffe36a'); }
     }
   } else if (e.type === 'boss') {
     // aura di fase
@@ -1105,7 +1107,7 @@ function drawEntity(g, e, t) {
       }
       // stordito: stelline sopra la testa
       if (e.stunT > 0.12) {
-        for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, Math.round(Math.cos(a) * 9), Math.round(-20 + Math.sin(a) * 3), 2, 2, '#ffe36a'); }
+        for (let k = 0; k < 3; k++) { const a = t * 6 + k * TAU / 3; ART.rect(g, Math.round(Math.cos(a) * 9), Math.round((ART.framesReady('scudiero') ? -32 : -20) + Math.sin(a) * 3), 2, 2, '#ffe36a'); }
       }
       if (e.state === 'windup' || e.state === 'strike') {
         const k = e.state === 'strike' ? 1 : clamp(1 - e.stateT / CFG.enemy.scudiero.windup, 0, 1);

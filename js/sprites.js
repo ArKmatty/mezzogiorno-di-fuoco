@@ -114,9 +114,12 @@
     return sheet ? { sheet: sheet, id: kind + face, i: i, dy: dy } : null;
   }
   // nemici a fotogrammi: nome dei fogli, discesa del busto per fotogramma e spostamento della spalla di profilo
-  ART.FRAMED = { pistolero: 'bandito', bandolero: 'bandolero', tiratore: 'tiratore', melee: 'melee', cecchino: 'cecchino', dinamitardo: 'dinamitardo', piromane: 'piromane' };
+  ART.FRAMED = { pistolero: 'bandito', bandolero: 'bandolero', tiratore: 'tiratore', melee: 'melee', cecchino: 'cecchino', dinamitardo: 'dinamitardo', piromane: 'piromane', scudiero: 'scudiero', caricatore: 'caricatore' };
   const GUNNERS = { bandolero: 1, tiratore: 1, cecchino: 1 }; // braccio e arma a parte, ruotati verso la mira
   const THROWERS = { dinamitardo: 1, piromane: 1 }; // braccio e oggetto gia' nei fotogrammi
+  // scudiero: ogni mossa ha la copia senza scudo (_n)
+  const SHIELD_MOVES = ['carica', 'spinta', 'fiato', 'stordito', 'fermo_n', 'passo_n', 'colpito_n', 'carica_n', 'spinta_n', 'fiato_n'];
+  const BRUTE_MOVES = ['rincorsa', 'corsa', 'frenata', 'stordito'];
   const MOVES = {
     bandito: { passo: [2, 3, 1, 0, 2, 3, 1, 0], mira: [1, 3, 3, 3], sparo: [2, 2, 3], colpito: [2, 3] },
     bandolero: { passo: [1, 2, 0, -1, 1, 2, 0, -1], mira: [0, 2, 2, 2], sparo: [1, 2, 2], colpito: [2, 3],
@@ -133,8 +136,8 @@
     const who = ART.FRAMED[kind];
     if (!who || typeof SCENERY === 'undefined') return false;
     if (framesOk[who]) return true;
-    const moves = ['fermo', 'passo', 'colpito'].concat(who === 'melee' ? ['carica', 'fendente', 'fiato'] : THROWERS[who] ? ['carica', 'tiro'] : ['mira', 'sparo']);
-    return (framesOk[who] = !!SCENERY.get(who + '_a_morte') && moves.every((m) => ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get(who + '_a_' + m + '_' + v))));
+    const moves = ['fermo', 'passo', 'colpito'].concat(who === 'melee' ? ['carica', 'fendente', 'fiato'] : THROWERS[who] ? ['carica', 'tiro'] : who === 'scudiero' ? SHIELD_MOVES : who === 'caricatore' ? BRUTE_MOVES : ['mira', 'sparo']);
+    return (framesOk[who] = !!SCENERY.get(who + '_a_morte') && (who !== 'scudiero' || !!SCENERY.get('scudiero_a_morte_n')) && moves.every((m) => ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get(who + '_a_' + m + '_' + v))));
   };
   const walkFrame = (s) => {
     const i = ((Math.floor((s.walk / (Math.PI * 2)) * 8) % 8) + 8) % 8;
@@ -205,6 +208,47 @@
     g.drawImage(sheet, i * 96, 0, 96, 90, -48 * q, FEET - HERO_BASE * q, 96 * q, 90 * q);
     g.restore();
   }
+  // foglio intero gia' disegnato: fw x fh per fotogramma, piedi alla riga base
+  function blitFrame(g, id, color, i, fw, fh, base, face, ax) {
+    const sheet = heroSheet({ sheet: SCENERY.get(id + '_' + face), id: id + face }, color), q = PX / (g.getTransform().a || 1);
+    g.save();
+    if (face === 'davanti' ? ax > 0 : ax < 0) g.scale(-1, 1);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(sheet, i * fw, 0, fw, fh, -fw / 2 * q, FEET - base * q, fw * q, fh * q);
+    g.restore();
+  }
+  // scudo spaccato: resta a mani nude finche' non ricresce un punto
+  ART.shieldBroken = (e) => (e.stunT || 0) > 0 || e.shieldHp <= 0;
+  // scudiero: lo scudo e' gia' nei fotogrammi (96x90, piedi alla riga 80)
+  function drawShieldman(g, s, color) {
+    const e = s.foe || {}, def = CFG.enemy.scudiero, t = s.t || 0, hurt = hurtFor(e);
+    const aim = e.state === 'strike' && e.lockAng !== undefined ? e.lockAng : s.aim, ax = Math.cos(aim), ay = Math.sin(aim);
+    const face = ay > 0.5 ? 'davanti' : ay < -0.5 ? 'dietro' : 'lato';
+    const done = (total) => Math.max(0, Math.min(1, 1 - (e.stateT || 0) / total));
+    let kind = 'fermo', i = Math.floor(t * 5) % 8;
+    if (e.stunT > 0) { kind = 'stordito'; i = Math.floor(t * 7) % 4; }
+    else if (e.state === 'windup') { const q = done(def.windup); kind = 'carica'; i = q < 0.2 ? 0 : q < 0.45 ? 1 : 2 + Math.floor(t * 16) % 2; }
+    else if (e.state === 'strike') { kind = 'spinta'; i = Math.min(3, Math.floor(done(def.strikeTime) * 4)); }
+    else if (e.state === 'recover') { kind = 'fiato'; i = Math.floor(t * 7) % 4; }
+    else if (hurt < 0.2) { kind = 'colpito'; i = hurt < 0.09 ? 0 : 1; }
+    else if (s.moving) { kind = 'passo'; i = walkFrame(s); }
+    if (kind !== 'stordito' && ART.shieldBroken(e)) kind += '_n';
+    blitFrame(g, 'scudiero_a_' + kind, color, i, 96, 90, HERO_BASE, face, ax);
+  }
+  // caricatore: raspa, corre a testa bassa, frena o sbatte (128x104, piedi alla riga 92)
+  ART.drawCharger = function (g, s, color) {
+    const e = s.foe, def = CFG.enemy.caricatore, t = s.t || 0, hurt = hurtFor(e), ax = Math.cos(s.aim), ay = Math.sin(s.aim);
+    const face = ay > 0.5 ? 'davanti' : ay < -0.5 ? 'dietro' : 'lato';
+    const done = (total) => Math.max(0, Math.min(1, 1 - (e.stateT || 0) / total));
+    let kind = 'fermo', i = Math.floor(t * 5) % 8;
+    if (e.state === 'windup') { const q = done(def.windup); kind = 'rincorsa'; i = q < 0.12 ? 0 : q < 0.3 ? 1 : 2 + Math.floor((q - 0.3) / 0.0875) % 4; }
+    else if (e.state === 'charge') { kind = 'corsa'; i = Math.floor(done(def.chargeTime) * def.chargeTime * 20) % 8; }
+    else if (e.state === 'recover') { kind = 'frenata'; i = Math.min(2, Math.floor(done(def.recover) * 3)); }
+    else if (e.state === 'stunned') { const q = done(1.05); kind = 'stordito'; i = q < 0.14 ? 0 : 1 + Math.floor(t * 7) % 4; }
+    else if (hurt < 0.2) { kind = 'colpito'; i = hurt < 0.09 ? 0 : 1; }
+    else if (s.moving) { kind = 'passo'; i = walkFrame(s); }
+    blitFrame(g, 'caricatore_a_' + kind, color, i, 128, 104, 92, face, ax);
+  };
   const heroTints = {};
   function heroSheet(pose, color) {
     if (!color) return pose.sheet;
@@ -223,6 +267,7 @@
   ART.drawGunslinger = function (g, s, P) {
     if (P.kind === 'melee' && !s.hero && !s.corpse && ART.framesReady('melee')) return drawMelee(g, s, P, P.cloth === '#ffffff' ? '#ffffff' : P.tint || null);
     if (THROWERS[P.kind] && !s.hero && !s.corpse && ART.framesReady(P.kind)) return drawThrower(g, s, P.kind, P.cloth === '#ffffff' ? '#ffffff' : P.tint || null);
+    if (P.kind === 'scudiero' && !s.corpse && ART.framesReady('scudiero')) return drawShieldman(g, s, P.cloth === '#ffffff' ? '#ffffff' : P.tint || null);
     const isHero = !!s.hero || P.kind === 'hero';
     const who = isHero ? 'eroe' : P.kind === 'pistolero' ? 'bandito' : GUNNERS[P.kind] && !s.corpse && ART.framesReady(P.kind) ? P.kind : null;
     const skin = typeof SAVE !== 'undefined' && SAVE ? SAVE.skin : 'classico';

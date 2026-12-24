@@ -1290,6 +1290,248 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "caricatore_a_colpito_davanti": {
+  "file": "assets/sprites/caricatore_a_colpito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_colpito_dietro": {
+  "file": "assets/sprites/caricatore_a_colpito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_colpito_lato": {
+  "file": "assets/sprites/caricatore_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_corsa_davanti": {
+  "file": "assets/sprites/caricatore_a_corsa_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_corsa_dietro": {
+  "file": "assets/sprites/caricatore_a_corsa_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_corsa_lato": {
+  "file": "assets/sprites/caricatore_a_corsa_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_fermo_davanti": {
+  "file": "assets/sprites/caricatore_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_fermo_dietro": {
+  "file": "assets/sprites/caricatore_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_fermo_lato": {
+  "file": "assets/sprites/caricatore_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_frenata_davanti": {
+  "file": "assets/sprites/caricatore_a_frenata_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_frenata_dietro": {
+  "file": "assets/sprites/caricatore_a_frenata_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_frenata_lato": {
+  "file": "assets/sprites/caricatore_a_frenata_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_morte": {
+  "file": "assets/sprites/caricatore_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    2000,
+    116
+   ]
+  ]
+ },
+ "caricatore_a_passo_davanti": {
+  "file": "assets/sprites/caricatore_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_passo_dietro": {
+  "file": "assets/sprites/caricatore_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_passo_lato": {
+  "file": "assets/sprites/caricatore_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1024,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_rincorsa_davanti": {
+  "file": "assets/sprites/caricatore_a_rincorsa_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_rincorsa_dietro": {
+  "file": "assets/sprites/caricatore_a_rincorsa_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_rincorsa_lato": {
+  "file": "assets/sprites/caricatore_a_rincorsa_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_stordito_davanti": {
+  "file": "assets/sprites/caricatore_a_stordito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_stordito_dietro": {
+  "file": "assets/sprites/caricatore_a_stordito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    104
+   ]
+  ]
+ },
+ "caricatore_a_stordito_lato": {
+  "file": "assets/sprites/caricatore_a_stordito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    640,
+    104
+   ]
+  ]
+ },
  "cavaliere": {
   "file": "assets/sprites/cavaliere.png",
   "rects": [
@@ -4411,6 +4653,457 @@ var SPRITE_MANIFEST = {
     2,
     33,
     63
+   ]
+  ]
+ },
+ "scudiero_a_carica_davanti": {
+  "file": "assets/sprites/scudiero_a_carica_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_carica_dietro": {
+  "file": "assets/sprites/scudiero_a_carica_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_carica_lato": {
+  "file": "assets/sprites/scudiero_a_carica_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_carica_n_davanti": {
+  "file": "assets/sprites/scudiero_a_carica_n_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_carica_n_dietro": {
+  "file": "assets/sprites/scudiero_a_carica_n_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_carica_n_lato": {
+  "file": "assets/sprites/scudiero_a_carica_n_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_colpito_davanti": {
+  "file": "assets/sprites/scudiero_a_colpito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_colpito_dietro": {
+  "file": "assets/sprites/scudiero_a_colpito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_colpito_lato": {
+  "file": "assets/sprites/scudiero_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_colpito_n_davanti": {
+  "file": "assets/sprites/scudiero_a_colpito_n_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_colpito_n_dietro": {
+  "file": "assets/sprites/scudiero_a_colpito_n_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_colpito_n_lato": {
+  "file": "assets/sprites/scudiero_a_colpito_n_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fermo_davanti": {
+  "file": "assets/sprites/scudiero_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fermo_dietro": {
+  "file": "assets/sprites/scudiero_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fermo_lato": {
+  "file": "assets/sprites/scudiero_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fermo_n_davanti": {
+  "file": "assets/sprites/scudiero_a_fermo_n_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fermo_n_dietro": {
+  "file": "assets/sprites/scudiero_a_fermo_n_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fermo_n_lato": {
+  "file": "assets/sprites/scudiero_a_fermo_n_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fiato_davanti": {
+  "file": "assets/sprites/scudiero_a_fiato_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fiato_dietro": {
+  "file": "assets/sprites/scudiero_a_fiato_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fiato_lato": {
+  "file": "assets/sprites/scudiero_a_fiato_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fiato_n_davanti": {
+  "file": "assets/sprites/scudiero_a_fiato_n_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fiato_n_dietro": {
+  "file": "assets/sprites/scudiero_a_fiato_n_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_fiato_n_lato": {
+  "file": "assets/sprites/scudiero_a_fiato_n_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_morte": {
+  "file": "assets/sprites/scudiero_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    1640,
+    92
+   ]
+  ]
+ },
+ "scudiero_a_morte_n": {
+  "file": "assets/sprites/scudiero_a_morte_n.png",
+  "rects": [
+   [
+    0,
+    0,
+    1640,
+    92
+   ]
+  ]
+ },
+ "scudiero_a_passo_davanti": {
+  "file": "assets/sprites/scudiero_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_passo_dietro": {
+  "file": "assets/sprites/scudiero_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_passo_lato": {
+  "file": "assets/sprites/scudiero_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_passo_n_davanti": {
+  "file": "assets/sprites/scudiero_a_passo_n_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_passo_n_dietro": {
+  "file": "assets/sprites/scudiero_a_passo_n_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_passo_n_lato": {
+  "file": "assets/sprites/scudiero_a_passo_n_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    768,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_spinta_davanti": {
+  "file": "assets/sprites/scudiero_a_spinta_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_spinta_dietro": {
+  "file": "assets/sprites/scudiero_a_spinta_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_spinta_lato": {
+  "file": "assets/sprites/scudiero_a_spinta_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_spinta_n_davanti": {
+  "file": "assets/sprites/scudiero_a_spinta_n_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_spinta_n_dietro": {
+  "file": "assets/sprites/scudiero_a_spinta_n_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_spinta_n_lato": {
+  "file": "assets/sprites/scudiero_a_spinta_n_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_stordito_davanti": {
+  "file": "assets/sprites/scudiero_a_stordito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_stordito_dietro": {
+  "file": "assets/sprites/scudiero_a_stordito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
+   ]
+  ]
+ },
+ "scudiero_a_stordito_lato": {
+  "file": "assets/sprites/scudiero_a_stordito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    384,
+    90
    ]
   ]
  },
