@@ -16,6 +16,8 @@
     arma_gemelli: { width: 42 }, arma_cannotto: { width: 50 }, arma_machete: { width: 56 },
   };
   const FEET = 8;
+  // scala del contesto anche se e' ruotato: leggere solo "a" ingigantiva armi e sprite in rotazione
+  const scaleOf = (g) => { const m = g.getTransform(); return Math.hypot(m.a, m.b) || 1; };
   const views = {}; // id -> [canvas ridotti alla grandezza vera]
 
   const blocks = {}; // id -> pixel del file per ogni pixel vero
@@ -83,7 +85,7 @@
 
   // disegna una vista con i piedi su FEET e la base centrata sull'origine
   function blit(g, id, index, tc, mirror, lift, feet, parts, anchor) {
-    const k = g.getTransform().a || 1, px = SPEC[id].px;
+    const k = scaleOf(g), px = SPEC[id].px;
     const src = typeof index === 'number' ? views[id][index] : index, im = tc ? tint(src, tc) : src;
     const w = (im.width * px) / k, h = (im.height * px) / k;
     g.save();
@@ -95,7 +97,7 @@
     else g.drawImage(im, anchor ? (anchor * px) / k / 2 - w : -w / 2, top - lift, w, h);
     g.restore();
   }
-  const bobOf = (g, s, px) => (s.moving && Math.sin(s.walk * 2) > 0 ? px / (g.getTransform().a || 1) : 0);
+  const bobOf = (g, s, px) => (s.moving && Math.sin(s.walk * 2) > 0 ? px / (scaleOf(g)) : 0);
 
   // arma in mano all'altezza del fianco: questi sprite hanno gia' le braccia disegnate
   const WEAPON = { melee: 'blade', dinamitardo: 'bomb', piromane: 'bottle', verdugo: 'blade', cecchino: 'rifle', tiratore: 'rifle' };
@@ -106,7 +108,7 @@
     g.save();
     g.translate(hx, hy);
     if (img && img.complete && img.naturalWidth) {
-      const k = g.getTransform().a || 1, w = img.width / k, h = img.height / k;
+      const k = scaleOf(g), w = img.width / k, h = img.height / k;
       g.rotate(s.aim);
       if (Math.cos(s.aim) < 0) g.scale(1, -1);
       const long = name === 'carabina';
@@ -130,7 +132,7 @@
     const ax = Math.cos(s.aim), ay = Math.sin(s.aim), dir = ax < 0 ? -1 : 1;
     const view = ay > 0.5 ? 0 : ay < -0.5 ? 2 : 1; // fronte, lato destro, retro
     const tc = tintOf(P), px = SPEC[id].px;
-    const k = g.getTransform().a || 1;
+    const k = scaleOf(g);
     const hand = () => {
       if (id === 'scudiero') { if (s.arm) { g.save(); g.scale(0.7, 0.7); ART.drawShield(g, s); g.restore(); } return; }
       const half = (views[id][view].width * px) / k / 2;
@@ -196,7 +198,7 @@
   ART.drawRider = function (g, s, P, HP) {
     if (!views.cavaliere) return rider(g, s, P, HP);
     const dir = Math.cos(s.aim) < 0 ? -1 : 1, tc = tintOf(P), px = SPEC.cavaliere.px;
-    const k = g.getTransform().a || 1, lift = bobOf(g, s, px * 2), im = views.cavaliere[0];
+    const k = scaleOf(g), lift = bobOf(g, s, px * 2), im = views.cavaliere[0];
     const walk = animFrame('cavaliere', s);
     blit(g, 'cavaliere', walk || 0, tc, dir < 0, walk ? 0 : lift, 10);
     // le mani sulle redini stanno a circa (+17, -76) pixel veri dal centro della base

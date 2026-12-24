@@ -1169,8 +1169,8 @@ function menuClick() {
 }
 function drawMenu(g, t) {
   if (typeof SCENERY !== 'undefined' && SCENERY.has('ui_bg') && SCENERY.has('ui_bg_eroe')) drawMenuArt(g, t);
-  // mentre le immagini si caricano resta il buio: il vecchio sfondo serve solo se non arrivano mai
-  else if (typeof SCENERY !== 'undefined' && t < 3) { g.fillStyle = '#1a0d0a'; g.fillRect(0, 0, W, H); }
+  // mentre le immagini si caricano resta solo il buio (niente pulsanti), poi il menu appare in dissolvenza
+  else if (typeof SCENERY !== 'undefined' && t < 6) { g.fillStyle = '#1a0d0a'; g.fillRect(0, 0, W, H); menu.waited = true; return; }
   else drawMenuCode(g, t);
   const items = menuItems(), boxes = menuBoxes();
   for (let i = 0; i < items.length; i++) {
@@ -1197,6 +1197,12 @@ function drawMenu(g, t) {
     }
   }
   ART.uiText(g, 'Invio: conferma · M: audio · L: lingua', 169, 338, UI_STYLE.paperBright, { align: 'center', size: 10, shadow: '#140804', outline: '#2a150a' });
+  if (menu.waited) {
+    if (menu.fadeAt === undefined) menu.fadeAt = t;
+    const a = 1 - (t - menu.fadeAt) / 0.35;
+    if (a > 0) { g.fillStyle = 'rgba(26,13,10,' + a.toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
+    else menu.waited = false;
+  }
 }
 // data di oggi come si legge: "24 dic"
 function menuDate() {
