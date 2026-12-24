@@ -829,6 +829,7 @@ function spawnBomb(sx, sy, tx, ty, T, hMax, r, kind, fireLife) {
 function updateBombs(dt) {
   for (let i = G.bombs.length - 1; i >= 0; i--) {
     const b = G.bombs[i];
+    if (!b) continue; // l'esplosione che uccide il boss svuota la lista a meta' giro
     b.t += dt;
     const u = clamp(b.t / b.T, 0, 1);
     b.x = b.sx + (b.tx - b.sx) * u; b.y = b.sy + (b.ty - b.sy) * u;
@@ -991,6 +992,7 @@ function updateHazards(dt) {
   // cariche di dinamite in arrivo
   for (let i = G.strikes.length - 1; i >= 0; i--) {
     const s = G.strikes[i];
+    if (!s) continue;
     s.t += dt;
     if (s.t >= s.T) { G.strikes.splice(i, 1); boomStrike(s); }
   }

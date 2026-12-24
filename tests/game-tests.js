@@ -405,5 +405,15 @@ test('sfondi: resta in memoria solo la stanza in cui si e', function () {
   assert.ok(g.run('!!G.room.bg && G.rooms[b].bg === null'));
 });
 
+test('il candelotto che uccide il boss non blocca il gioco con altre cariche in volo', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); var boss = makeEnemy("pistolero", 0, 300, 180, Math.random); boss.type = "boss"; boss.bossId = "jefe"; boss.state = "chase"; boss.phase = 3; boss.hp = 1; boss.maxHp = 40; G.enemies = [boss];');
+  g.run('spawnBomb(300, 180, 100, 100, 9, 30, 30); spawnBomb(300, 180, 300, 180, 0.01, 30, 36, "dinamite"); G.bombs[1].friendly = true; updateBombs(0.05);');
+  assert.ok(g.run('boss.dead'));
+  g.run('boss.dead = false; boss.hp = 1; G.strikes = [{ x: 100, y: 100, t: 0, T: 9, r: 34 }, { x: 300, y: 180, t: 0, T: 0.01, r: 34 }]; updateHazards(0.05);');
+  assert.ok(g.run('boss.dead'));
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');
