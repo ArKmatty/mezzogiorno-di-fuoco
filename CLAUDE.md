@@ -1,0 +1,29 @@
+# Noonfire
+
+Roguelite western in JavaScript e canvas. Script classici in ordine, senza bundler né dipendenze.
+
+## Prima di dire "fatto"
+
+```
+node tests/run-tests.js
+node tests/game-tests.js
+node scripts/build.js          # rigenera dist/, che è la cartella pubblicata
+node scripts/build.js --check
+```
+
+- File JS nuovo o rimosso: aggiorna `index.html` e gli elenchi di file in `tests/game-tests.js` e `scripts/playtest.js`.
+- Testi a schermo: si scrivono in italiano nel codice; aggiungi la traduzione in `js/i18n.js`. La lingua predefinita è l'inglese.
+- PNG nuovo in `assets/sprites/`: registralo in `scripts/sprites.js` (e in `js/scenery.js` se è un arredo o una texture), poi `node scripts/sprites.js`. Non modificare `js/sprite-manifest.js` a mano.
+- Guarda il risultato nel gioco: `index.html?debug` espone `window.__mdf` (avvio, teletrasporto, aggiornamento, disegno).
+
+## Stanze
+
+Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legenda delle lettere è sopra l'elenco. Davanti alle porte deve restare libero. Il dirupo (`V`) ferma i piedi ma non colpi e vista: un controllo di movimento usa `hitCollider(x, y, r, true)`.
+
+## Bilanciamento
+
+`node scripts/playtest.js --seeds 36 --suite natural` prima e dopo la modifica. Il bot serve a confrontare due versioni, non a dire se il gioco è difficile per una persona.
+
+## Non toccare
+
+La chiave di salvataggio `mdf_save_v3`: cambiarla cancella i progressi dei giocatori.
