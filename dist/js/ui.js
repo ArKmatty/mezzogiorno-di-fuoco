@@ -48,7 +48,9 @@ function mLegno(g, x, y, w, h) {
   ART.rect(g, x + 5, y + 5, w - 10, 1, OTTD);
   [[x + 1, y + 1], [x + w - 4, y + 1], [x + 1, y + h - 4], [x + w - 4, y + h - 4]].forEach((p) => { ART.rect(g, p[0], p[1], 3, 3, OTTD); ART.rect(g, p[0], p[1], 2, 2, OTT); });
 }
-function mCarta(g, x, y, w, h, seed) {
+const PAPER = { edge: '#3a2112', rim: '#c19a62', base: '#ead3a6', hi: '#fff0cb', dk: '#dfc491', lt: '#f3e0b8' };
+function mCarta(g, x, y, w, h, seed, tone) {
+  const P = tone || PAPER;
   ART.rect(g, x + 3, y + 5, w, h, 'rgba(0,0,0,0.42)');
   // bordo strappato: tacche a pixel, fisse grazie al seme
   const edge = (pad, col) => {
@@ -56,10 +58,10 @@ function mCarta(g, x, y, w, h, seed) {
     for (let i = 0; i < w; i += 3) { const a = q() * 2.6 | 0, b = q() * 3.4 | 0; ART.rect(g, x + i, y + a - pad, Math.min(3, w - i), h - a - b + pad * 2, col); }
     for (let j = 3; j < h - 3; j += 3) { const a = q() * 2 | 0, b = q() * 2 | 0; ART.rect(g, x - a - pad, y + j, w + a + b + pad * 2, 3, col); }
   };
-  edge(1, '#3a2112'); edge(0, '#c19a62');
-  ART.rect(g, x + 3, y + 4, w - 6, h - 8, '#ead3a6'); ART.rect(g, x + 3, y + 4, w - 6, 1, '#fff0cb');
+  edge(1, P.edge); edge(0, P.rim);
+  ART.rect(g, x + 3, y + 4, w - 6, h - 8, P.base); ART.rect(g, x + 3, y + 4, w - 6, 1, P.hi);
   const r = ART.rng((seed || 11) + 1);
-  for (let k = 0; k < w * h / 700; k++) ART.rect(g, x + 5 + (r() * (w - 14) | 0), y + 6 + (r() * (h - 14) | 0), 2 + (r() * 5 | 0), 1, r() > 0.5 ? '#dfc491' : '#f3e0b8');
+  for (let k = 0; k < w * h / 700; k++) ART.rect(g, x + 5 + (r() * (w - 14) | 0), y + 6 + (r() * (h - 14) | 0), 2 + (r() * 5 | 0), 1, r() > 0.5 ? P.dk : P.lt);
 }
 function chiodo(g, x, y) { ART.ell(g, x + 1, y + 2, 3.6, 3.6, 'rgba(60,30,10,0.35)'); ART.ell(g, x, y, 3.4, 3.4, INK); ART.ell(g, x, y, 2.5, 2.5, '#8d949c'); ART.rect(g, x - 1, y - 2, 2, 1, '#e8eef2'); }
 function mFerro(g, x, y, w, h) {
@@ -97,7 +99,7 @@ function capRow(g, list, cx, y, col) {
   let x = Math.round(cx - total / 2);
   list.forEach((l) => {
     x += keyCap(g, l[0], x, y) + 5;
-    ART.uiText(g, l[1], x, y + 3, col || CREMA, { size: 10, shadow: INK });
+    ART.uiText(g, l[1], x, y + 3, col || CREMA, { size: 10, shadow: col && col !== CREMA && col < '#8' ? null : INK });
     x += Math.round(textW(l[1])) + 14;
   });
 }
@@ -526,60 +528,86 @@ function drawHurt(g, t) {
 // ============================================================
 //  SCHERMATE: FINE CORSA, VITTORIA, BIVIO, MENU, AIUTO
 // ============================================================
-function drawStats(g, y0, x, w, rowH) {
+// sconfitta: carta grigia e polverosa; vittoria: carta dorata
+const END_LOSS = {
+  back: 'rgba(14,18,28,0.9)', title: '#3d4258', ink: '#23252e', soft: '#565a66', rule: '#8b8a86', disc: '#6a6d78', well: '#24252c',
+  paper: { edge: '#1c1d24', rim: '#8d897e', base: '#c9c5b8', hi: '#dedbd0', dk: '#b4b0a4', lt: '#d6d3c8' },
+};
+const END_WIN = {
+  back: 'rgba(48,26,4,0.86)', title: '#8e2f12', ink: '#3a1c08', soft: '#7d5016', rule: '#c8932e', disc: '#c8932e', well: '#33200f',
+  paper: { edge: '#4a2a06', rim: '#e0ac3c', base: '#f4d993', hi: '#fff3c0', dk: '#e8c677', lt: '#fbe7ae' },
+};
+function drawRunPaper(g, c) {
+  g.fillStyle = c.back; g.fillRect(0, 0, W, H);
+  ART.vignette(g, '#000000', 1.3);
+  mCarta(g, 92, 10, 456, 340, 17, c.paper);
+}
+function medal(g, c, x, y, r) { ART.ell(g, x, y, r + 1.5, r + 1.5, INK); ART.ell(g, x, y, r + 0.7, r + 0.7, c.disc); ART.ell(g, x, y, r - 1, r - 1, c.well); }
+// numeri della corsa su due colonne, poi armi e potenziamenti raccolti
+function drawRunSummary(g, c) {
   const p = G.player;
-  let ups = 0; for (const k in p.ups) ups += p.ups[k];
-  const sec = p.wep.secondary ? sentence(DATA.WEAPONS[p.wep.secondary.id].name) : 'Nessuna';
-  const unlocks = G.runUnlocks && G.runUnlocks.length
-    ? G.runUnlocks.map(function (id) { return sentence(DATA.WEAPONS[id].name); }).join(', ')
-    : '';
   const rows = [
     ['Piano raggiunto', G.floor + ' / ' + DATA.FLOOR_COUNT],
     ['Stanze superate', String(G.roomsCleared)],
     ['Banditi uccisi', String(G.kills)],
     ['Tempo di gioco', pad2(Math.floor(G.runTime / 60)) + ':' + pad2(Math.floor(G.runTime % 60))],
-    ['Arma secondaria', sec],
-    ['Potenziamenti', String(ups)],
     ['Dollari raccolti', '$ ' + G.coinsGot],
-    ['Crediti guadagnati', '+' + (G.runCredits || 0) + '  (' + T('totale') + ' ' + SAVE.credits + ')'],
+    ['Crediti guadagnati', '+' + (G.runCredits || 0)],
+    ['Crediti totali', String(SAVE.credits)],
   ];
-  if (unlocks) rows.push(['Nuove armi', unlocks]);
-  const tw = w - 20;
+  if (G.runUnlocks && G.runUnlocks.length) rows.push(['Nuove armi', G.runUnlocks.map((id) => sentence(DATA.WEAPONS[id].name)).join(', ')]);
   for (let i = 0; i < rows.length; i++) {
-    const y = y0 + i * rowH;
-    if (i % 2 === 0) ART.rect(g, x + 4, y, w - 8, rowH - 2, 'rgba(255,220,150,0.045)');
-    ART.rect(g, x + 8, y + rowH - 2, w - 16, 1, 'rgba(120,86,52,0.45)');
-    ART.uiText(g, uiTruncate(rows[i][0], tw * 0.48, 10), x + 12, y + 6, '#cdbb9a', { size: 10 });
-    ART.uiText(g, uiTruncate(rows[i][1], tw * 0.55, 11, 600), x + w - 12, y + 6, '#fff3d0', { size: 11, weight: 600, align: 'right' });
+    const x = 112 + (i % 2) * 214, y = 86 + (i >> 1) * 17, lw = uiMeasure(rows[i][0], 10);
+    ART.uiText(g, rows[i][0], x, y, c.soft, { size: 10 });
+    ART.uiText(g, uiTruncate(rows[i][1], 196 - lw - 8, 10), x + 196, y, c.ink, { size: 10, align: 'right' });
+    ART.rect(g, x, y + 12, 196, 1, c.rule);
   }
-  return y0 + rows.length * rowH;
+  const head = (label, y) => {
+    ART.uiText(g, label, 320, y, c.title, { align: 'center', size: 10 });
+    const half = uiMeasure(label, 10) / 2 + 8;
+    ART.rect(g, 112, y + 5, 208 - half, 1, c.rule); ART.rect(g, 320 + half, y + 5, 208 - half, 1, c.rule);
+  };
+  head('Armi', 170);
+  const guns = [p.wep.primary.id].concat(G.runWeapons || []);
+  const bw = Math.min(58, Math.floor(408 / guns.length) - 4), x0 = 320 - (guns.length * (bw + 4) - 4) / 2;
+  guns.forEach((id, i) => {
+    const x = Math.round(x0 + i * (bw + 4));
+    ART.rect(g, x - 1, 184, bw + 2, 30, c.disc); ART.rect(g, x, 185, bw, 28, c.well);
+    gunArt(g, id, x + bw / 2, 199, bw - 8, true);
+  });
+  head('Potenziamenti', 228);
+  const got = DATA.UPGRADE_IDS.filter((id) => p.ups[id] > 0).map((id) => ({ icon: id, n: p.ups[id] }));
+  if (p.act) got.unshift({ icon: p.act.id, n: 1 });
+  if (!got.length) ART.uiText(g, 'Nessuno', 320, 254, c.soft, { align: 'center', size: 10 });
+  const max = 26, shown = got.length > max ? got.slice(0, max - 1) : got;
+  const count = shown.length + (got.length > max ? 1 : 0);
+  for (let i = 0; i < count; i++) {
+    const row = Math.floor(i / 13), inRow = Math.min(13, count - row * 13);
+    const x = 320 - (inRow - 1) * 15 + (i % 13) * 30, y = 258 + row * 30, u = shown[i];
+    medal(g, c, x, y, 12);
+    if (!u) { ART.uiText(g, '+' + (got.length - shown.length), x, y - 5, CREMA, { align: 'center', size: 10 }); continue; }
+    drawUpIcon(g, u.icon, x, y, 1.45);
+    if (u.n > 1) ART.uiText(g, 'x' + u.n, x + 14, y + 4, '#ffffff', { align: 'right', size: 10, outline: INK });
+  }
 }
 function drawGameOver(g, t) {
-  g.fillStyle = 'rgba(10,5,6,0.86)'; g.fillRect(0, 0, W, H);
-  ART.vignette(g, '#000000', 1.4);
-  const x = 84, y = 28, w = 472, h = 304;
-  flatPanel(g, x, y, w, h, '#8a2226');
-  uiHeading(g, 'Sei caduto', 320, 42, 22, { align: 'center', col: '#ffb0a0', gradient: true, hi: '#fff0d0', lo: '#b3242a', outline: '#2a0808', outlineWidth: 2, shadow: '#120708' });
-  ART.rect(g, x + 18, 94, w - 36, 1, '#3a2a1e');
-  drawStats(g, 102, 100, 440, 21);
-  if (G.overlayT > 0.6) {
-    ART.uiText(g, 'Invio, R o clic: torna al rifugio', 320, 300, '#ffe9c0', { align: 'center', size: 11, weight: 600 });
-  }
+  const c = END_LOSS;
+  drawRunPaper(g, c);
+  ART.uiText(g, 'Sei caduto', 320, 24, c.title, { align: 'center', px: 36, shadow: c.paper.hi });
+  ART.uiText(g, 'La polvere copre le tue tracce', 320, 62, c.soft, { align: 'center', size: 10 });
+  drawRunSummary(g, c);
+  if (G.overlayT > 0.6) capRow(g, [['INVIO', 'torna al rifugio']], 320, 322, c.ink);
 }
 function drawVictory(g, t) {
-  g.fillStyle = 'rgba(14,8,6,0.82)'; g.fillRect(0, 0, W, H);
-  ART.vignette(g, '#000000', 1.2);
-  const x = 76, y = 22, w = 488, h = 316;
-  flatPanel(g, x, y, w, h, '#d9a23a');
-  uiHeading(g, 'Hai vinto', 320, 36, 24, { align: 'center', gradient: true, hi: '#fff2c9', lo: '#a66a2c', outline: '#24110e', outlineWidth: 2 });
-  ART.star(g, 164, 54, 8, '#ffd76a'); ART.star(g, 476, 54, 8, '#ffd76a');
+  const c = END_WIN;
+  drawRunPaper(g, c);
+  ART.rect(g, 100, 18, 440, 1, c.rule); ART.rect(g, 100, 341, 440, 1, c.rule);
+  ART.uiText(g, 'Hai vinto', 320, 24, c.title, { align: 'center', px: 36, shadow: '#ffd24a' });
+  ART.star(g, 196, 42, 9, '#b8771a'); ART.star(g, 444, 42, 9, '#b8771a');
   const bossName = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || 'Il boss');
-  ART.uiText(g, uiTruncate(T('Il confine è libero') + ' · ' + bossName + ' ' + T('è caduto'), w - 44, 11, 600), 320, 80, '#f2e2b8', { align: 'center', size: 11, weight: 600 });
-  ART.rect(g, x + 18, 94, w - 36, 1, '#4d3a28');
-  drawStats(g, 104, 96, 448, 21);
-  if (G.overlayT > 0.8) {
-    ART.uiText(g, 'Invio, R o clic: torna al rifugio', 320, 300, '#ffe9c0', { align: 'center', size: 11, weight: 600 });
-  }
+  ART.uiText(g, uiTruncate(T('Il confine è libero') + ' · ' + bossName + ' ' + T('è caduto'), 420, 10), 320, 62, c.soft, { align: 'center', size: 10 });
+  drawRunSummary(g, c);
+  if (G.overlayT > 0.8) capRow(g, [['INVIO', 'torna al rifugio']], 320, 322, c.ink);
 }
 
 // ============================================================
@@ -1099,25 +1127,35 @@ function drawHubTailor(g, t) {
   }
   capRow(g, [['INVIO', 'compra o indossa'], ['ESC', 'indietro']], 320, 306);
 }
+// chi parla -> disegno da cui ricavare il ritratto (provvisorio: mezzo busto dello sprite)
+const PORTRAITS = { Viejo: 'npc_viejo', Roco: 'npc_arsenale', 'Donna Rosa': 'npc_sarto', 'El Pianista': 'npc_pianista' };
 function drawHubDialog(g, t) {
   g.fillStyle = 'rgba(12,6,4,0.30)'; g.fillRect(0, 0, W, H);
-  const x = 44, y = 236, w = 552, h = 92;
-  flatPanel(g, x, y, w, h, '#b58645');
-  const name = sentence(hub.npc || 'Npc');
-  const nw = uiMeasure(name, 11, 700) + 24;
-  flatPanel(g, x + 12, y - 22, nw, 22, '#e2b85f');
-  ART.uiText(g, name, x + 24, y - 15, '#ffd76a', { size: 11, weight: 700 });
-  const line = sentence((hub.lines && hub.lines[hub.line]) || '');
-  const lines = uiWrap(line, w - 32, 11, 500).slice(0, 3);
-  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], x + 16, y + 16 + i * 11, '#f2e2b8', { size: 11 });
-  ART.uiText(g, (hub.line + 1) + '/' + (hub.lines ? hub.lines.length : 1), x + w - 14, y + 12, '#9a8a70', { align: 'right', size: 9 });
-  {
-    const total = hub.lines ? hub.lines.length : 1, dw = total * 7 - 3;
-    for (let i = 0; i < total; i++) ART.rect(g, x + w - 46 - dw + i * 7, y + 15, 4, 3, i <= hub.line ? '#e2b85f' : '#4a3828');
+  const x = 44, y = 276, w = 552, h = 72;
+  mLegno(g, x, y, w, h);
+  const art = PORTRAITS[hub.npc];
+  let tx = x + 16;
+  if (art) {
+    ART.rect(g, x + 9, y + 9, 54, 54, OTTD); ART.rect(g, x + 10, y + 10, 52, 52, '#120a06');
+    const img = typeof SCENERY !== 'undefined' && SCENERY.get(art);
+    if (img) {
+      const side = Math.min(img.width, img.height) * 0.7;
+      g.save(); g.imageSmoothingEnabled = false; g.drawImage(img, (img.width - side) / 2, 0, side, side, x + 10, y + 11, 52, 52); g.restore();
+    }
+    tx = x + 74;
   }
-  const bl = 0.55 + 0.45 * Math.sin(t * 5);
-  g.save(); g.globalAlpha = bl;
-  ART.uiText(g, 'Invio o clic: continua', x + w - 14, y + h - 16, '#ffe9a0', { align: 'right', size: 10, weight: 600 });
+  const name = sentence(hub.npc || 'Npc'), nw = uiMeasure(name, 10) + 22;
+  ART.rect(g, x + 11, y - 15, nw + 2, 17, INK); ART.rect(g, x + 12, y - 14, nw, 15, '#4a2e1a'); ART.rect(g, x + 12, y - 14, nw, 1, OTT);
+  ART.uiText(g, name, x + 23, y - 10, '#ffd76a', { size: 10 });
+  const lines = uiWrap(sentence((hub.lines && hub.lines[hub.line]) || ''), x + w - 16 - tx, 10).slice(0, 3);
+  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], tx, y + 14 + i * 13, '#f2e2b8', { size: 10 });
+  const total = hub.lines ? hub.lines.length : 1;
+  for (let i = 0; i < total; i++) ART.rect(g, tx + i * 7, y + h - 14, 4, 3, i <= hub.line ? OTT : '#4a3828');
+  // il tasto sta dentro la cornice, col suo margine
+  const label = 'continua', lw = uiMeasure(label, 10), bx = x + w - 14 - lw - 5 - capW('INVIO');
+  keyCap(g, 'INVIO', bx, y + h - 24);
+  g.save(); g.globalAlpha = 0.7 + 0.3 * Math.sin(t * 5);
+  ART.uiText(g, label, bx + capW('INVIO') + 5, y + h - 21, OTTH, { size: 10 });
   g.restore();
 }
 

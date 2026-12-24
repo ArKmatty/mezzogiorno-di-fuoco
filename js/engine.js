@@ -468,6 +468,9 @@ function giveSecondary(id) {
     return { kind: 'weapon', title: 'ARMA RICARICATA', name: def.name, desc: 'CARICATORE E RISERVA PIENI', col: '#ffd24a', icon: id };
   }
   const replacing = !!p.wep.secondary;
+  // per il riepilogo di fine corsa
+  G.runWeapons = G.runWeapons || [];
+  if (G.runWeapons.indexOf(id) < 0) G.runWeapons.push(id);
   p.wep.secondary = { id: id, mag: def.mag, reserve: def.reserveStart, reloading: false, reloadT: 0, sinceShot: 0 };
   p.active = 'secondary'; p.switchCD = 0.25; p.secEmptyT = 0;
   return { kind: 'weapon', title: replacing ? 'NUOVA ARMA' : 'ARMA SECONDARIA', name: def.name, desc: def.desc, col: '#ffd24a', icon: id };

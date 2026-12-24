@@ -35,13 +35,18 @@ function drawFloorMap(g, t) {
   g.restore();
   g.save();
   g.globalAlpha = k;
-  flatPanel(g, 92, 26, 456, 312, '#b58645');
-  ART.title(g, T('MAPPA') + ' - ' + T('PIANO') + ' ' + G.floor + ' - ' + T(floorAreaName(G.floor)), 320, 34, 2, { align: 'center' });
+  mLegno(g, 16, 8, 608, 344);
+  uiHeading(g, T('MAPPA') + ' - ' + T('PIANO') + ' ' + G.floor + ' - ' + T(floorAreaName(G.floor)), 320, 17, 19, { align: 'center', col: UI_STYLE.brassBright });
   const mod = G.runMod;
   const sub = mod ? T('Variante:') + ' ' + sentence(mod.name) + ' - ' + sentence(mod.desc) : 'Le stanze sono collegate da porte: scegli tu dove andare';
-  ART.uiText(g, uiTruncate(sub, 432, 10, 600), 320, 57, '#f2dcae', { align: 'center', size: 10, weight: 600 });
-  ART.rect(g, 112, 70, 416, 1, 'rgba(201,145,60,0.4)');
-  const pos = FloorGen.layout(plan, 140, 78, 360, 134);
+  ART.uiText(g, uiTruncate(sub, 560, 10, 600), 320, 41, '#f2dcae', { align: 'center', size: 10, weight: 600 });
+  ART.rect(g, 36, 56, 568, 1, 'rgba(201,145,60,0.4)');
+  // caselle grandi quanto ci sta, centrate
+  const cols = plan.maxX - plan.minX + 1, rowsN = plan.maxY - plan.minY + 1;
+  const cw = Math.floor(Math.min(76, 560 / cols)), ch = Math.floor(Math.min(48, 188 / rowsN));
+  const ox = Math.round(320 - (cw * cols) / 2), oy = Math.round(156 - (ch * rowsN) / 2);
+  const pos = FloorGen.layout(plan, ox, oy, cw * cols, ch * rowsN);
+  const bw = Math.round(cw * 0.72), bh = Math.round(ch * 0.74);
   const cur = planNode(); const curId = cur ? cur.id : -1;
   // stanze note: visitate oppure adiacenti a una visitata
   const known = {};
@@ -53,8 +58,7 @@ function drawFloorMap(g, t) {
     }
   }
   // centro di una casella della griglia
-  const cw = pos[0].cw, ch = pos[0].ch;
-  const cellX = function (gx) { return 140 + cw * (gx - plan.minX + 0.5); }, cellY = function (gy) { return 78 + ch * (gy - plan.minY + 0.5); };
+  const cellX = function (gx) { return ox + cw * (gx - plan.minX + 0.5); }, cellY = function (gy) { return oy + ch * (gy - plan.minY + 0.5); };
   // la scritta sta al centro della stanza, o nel gomito di una L
   const labelAt = function (n, p) {
     return n.cut ? { x: Math.round(cellX(n.gx + (n.cut === 'SW' ? 1 : 0))), y: Math.round(cellY(n.gy)) } : { x: Math.round(p.x), y: Math.round(p.y) };
@@ -69,7 +73,7 @@ function drawFloorMap(g, t) {
       const c = FloorGen.doorCells(nd, links[di].key);
       g.save();
       g.globalAlpha = bothVis ? 0.85 : 0.4;
-      g.strokeStyle = bothVis ? '#d9a04a' : '#7a6a52'; g.lineWidth = bothVis ? 3 : 2;
+      g.strokeStyle = bothVis ? '#d9a04a' : '#7a6a52'; g.lineWidth = bothVis ? 5 : 3;
       g.beginPath(); g.moveTo(cellX(c.x), cellY(c.y)); g.lineTo(cellX(c.nx), cellY(c.ny)); g.stroke();
       g.restore();
     }
@@ -78,45 +82,45 @@ function drawFloorMap(g, t) {
   for (let i = 0; i < plan.nodes.length; i++) {
     if (known[i]) continue;
     const p = pos[i]; if (!p) continue;
-    const un = plan.nodes[i], sw = Math.round(20 + (un.w - 1) * cw), sh = Math.round(14 + (un.h - 1) * ch);
+    const un = plan.nodes[i], sw = Math.round(bw - 4 + (un.w - 1) * cw), sh = Math.round(bh - 4 + (un.h - 1) * ch);
     const gx = Math.round(p.x - sw / 2), gy = Math.round(p.y - sh / 2);
-    fillRoom(g, un, gx, gy, sw, sh, 20, 14, 1, 'rgba(13,7,6,0.5)');
-    fillRoom(g, un, gx, gy, sw, sh, 20, 14, 0, '#1b1410');
+    fillRoom(g, un, gx, gy, sw, sh, bw - 4, bh - 4, 1, 'rgba(13,7,6,0.5)');
+    fillRoom(g, un, gx, gy, sw, sh, bw - 4, bh - 4, 0, '#1b1410');
     ART.rect(g, gx, gy, sw, 1, '#463a2c');
     const at = labelAt(un, p);
-    ART.text(g, '?', at.x, at.y - 3, '#6a5b48', { align: 'center' });
+    ART.uiText(g, '?', at.x, at.y - 6, '#7a6a52', { align: 'center', size: 12 });
   }
   for (let i = 0; i < plan.nodes.length; i++) {
     const nd = plan.nodes[i], p = pos[i]; if (!p || !known[nd.id]) continue;
     const isCur = nd.id === curId, vis = nd.visited;
-    let w = Math.round(24 + (nd.w - 1) * cw), h = Math.round(18 + (nd.h - 1) * ch);
-    if (nd.type === 'boss') { w = 30; h = 22; }
+    let w = Math.round(bw + (nd.w - 1) * cw), h = Math.round(bh + (nd.h - 1) * ch);
+    if (nd.type === 'boss') { w = bw + 6; h = bh + 4; }
     // l'elite ha la chiave: appena la stanza e nota si vede dov'e
     const look = mapNodeLook(nd.type, vis || nd.type === 'elite', isCur);
     g.save();
     if (!vis) g.globalAlpha = 0.85;
     const rx = Math.round(p.x - w / 2), ry = Math.round(p.y - h / 2);
-    const box = function (pad, col) { fillRoom(g, nd, rx, ry, w, h, 24, 18, pad, col); };
+    const box = function (pad, col) { fillRoom(g, nd, rx, ry, w, h, bw, bh, pad, col); };
     box(2, '#0d0706');
     box(1, isCur ? '#ffe08a' : look.rim);
     box(0, look.body);
     ART.rect(g, rx, ry, w, 2, look.rim);
     if (!nd.cut) ART.rect(g, rx, ry + h - 2, w, 2, 'rgba(0,0,0,0.35)');
-    if (nd.type === 'treasure' || nd.type === 'boss') ART.star(g, rx + 4, ry + 4, 2, isCur ? '#2a120c' : look.rim);
+    if (nd.type === 'treasure' || nd.type === 'boss') ART.star(g, rx + 7, ry + 7, 4, isCur ? '#2a120c' : look.rim);
     if (!vis && Math.floor(t * 3 + i) % 4 === 0) box(3, 'rgba(255,233,160,0.14)');
     if (isCur) { g.save(); g.globalAlpha = 0.3 + 0.2 * Math.sin(t * 5); box(4, '#ffd24a'); g.restore(); }
     const at = labelAt(nd, p);
-    ART.text(g, look.ch, at.x, at.y - 3, look.chCol, { align: 'center', outline: isCur ? '#ffe08a' : '#0d0706' });
+    ART.uiText(g, look.ch, at.x, at.y - 6, look.chCol, { align: 'center', size: 12, weight: 700, outline: isCur ? '#ffe08a' : '#0d0706' });
     if (nd.secret && vis) { ART.rect(g, rx + w + 1, ry - 1, 4, 4, '#0d0706'); ART.rect(g, rx + w + 2, ry, 2, 2, '#9fd0e8'); }
     // forziere non ancora aperto in una stanza gia visitata
     const rm = G.rooms && G.rooms[nd.id];
-    if (nd.type === 'boss' && floorNeedsKey()) drawUpIcon(g, 'lucchetto', rx + w, ry, 1);
-    if (nd.type === 'elite' && floorNeedsKey()) drawUpIcon(g, 'chiave', rx + w, ry, 1);
+    if (nd.type === 'boss' && floorNeedsKey()) drawUpIcon(g, 'lucchetto', rx + w, ry, 1.5);
+    if (nd.type === 'elite' && floorNeedsKey()) drawUpIcon(g, 'chiave', rx + w, ry, 1.5);
     // oggetto lasciato sul piedistallo
-    if (vis && !nd.secret && rm && rm.itemSpec && rm.itemSpec.spawned && !rm.itemSpec.taken) drawUpIcon(g, rm.itemSpec.id, rx + 2, ry - 4, 0.9);
+    if (vis && !nd.secret && rm && rm.itemSpec && rm.itemSpec.spawned && !rm.itemSpec.taken) drawUpIcon(g, rm.itemSpec.id, rx + 3, ry - 2, 1.4);
     if (vis && nd.type !== 'boss' && !nd.secret && rm && rm.chestSpec && !rm.chestSpec.taken) {
-      const cx = rx + w - 8, cy = ry - 7;
-      drawMapChest(g, cx, cy, 1);
+      const cx = rx + w - 11, cy = ry - 8;
+      drawMapChest(g, cx, cy, 1.5);
       if (Math.sin(t * 4 + i * 1.7) > 0.4) { ART.rect(g, cx + 10, cy - 3, 2, 2, '#fff3c4'); ART.rect(g, cx + 9, cy - 2, 4, 1, '#fff3c4'); }
     }
     g.restore();
@@ -127,28 +131,28 @@ function drawFloorMap(g, t) {
     let totalW = 0;
     for (let i = 0; i < items.length; i++) {
       lws[i] = uiMeasure(items[i].label, 10, 500);
-      totalW += 17 + lws[i] + (i ? 9 : 0);
+      totalW += 23 + lws[i] + (i ? 14 : 0);
     }
     let lx = Math.round(320 - totalW / 2);
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (it.look) {
         const look = it.look;
-        ART.rect(g, lx, sy, 14, 12, '#0d0706');
-        ART.rect(g, lx + 1, sy + 1, 12, 10, look.rim);
-        ART.rect(g, lx + 2, sy + 2, 10, 8, look.body);
-        ART.text(g, look.ch, lx + 7, sy + 2, look.chCol, { align: 'center' });
+        ART.rect(g, lx, sy, 19, 17, '#0d0706');
+        ART.rect(g, lx + 1, sy + 1, 17, 15, look.rim);
+        ART.rect(g, lx + 2, sy + 2, 15, 13, look.body);
+        ART.uiText(g, look.ch, lx + 10, sy + 5, look.chCol, { align: 'center', size: 10 });
       } else if (it.icon === 'secret') {
-        ART.rect(g, lx, sy, 14, 12, '#0d0706');
-        ART.rect(g, lx + 1, sy + 1, 12, 10, '#7a6a52');
-        ART.rect(g, lx + 2, sy + 2, 10, 8, '#2a2018');
-        ART.rect(g, lx + 9, sy + 4, 3, 4, '#0d0706');
-        ART.rect(g, lx + 9, sy + 5, 2, 2, '#9fd0e8');
+        ART.rect(g, lx, sy, 19, 17, '#0d0706');
+        ART.rect(g, lx + 1, sy + 1, 17, 15, '#7a6a52');
+        ART.rect(g, lx + 2, sy + 2, 15, 13, '#2a2018');
+        ART.rect(g, lx + 13, sy + 5, 4, 6, '#0d0706');
+        ART.rect(g, lx + 13, sy + 6, 3, 3, '#9fd0e8');
       } else {
-        drawMapChest(g, lx + 1, sy + 2, 1.2);
+        drawMapChest(g, lx + 2, sy + 2, 1.6);
       }
-      ART.uiText(g, it.label, lx + 17, sy + 3, '#f2e2c4', { size: 10 });
-      lx += 17 + lws[i] + 9;
+      ART.uiText(g, it.label, lx + 23, sy + 5, '#fff3d0', { size: 10 });
+      lx += 23 + lws[i] + 14;
     }
   }
   legendRow([
@@ -159,15 +163,15 @@ function drawFloorMap(g, t) {
     { label: 'Bottega', look: mapNodeLook('shop', true, false) },
     { label: 'Evento', look: mapNodeLook('duel', true, false) },
     { label: 'Boss', look: mapNodeLook('boss', true, false) },
-  ], 234);
+  ], 258);
   legendRow([
     { label: 'Da esplorare', look: mapNodeLook('combat', false, false) },
     { label: 'Segreto', icon: 'secret' },
     { label: 'Forziere', icon: 'chest' },
-  ], 250);
+  ], 281);
   let doneN = 0; for (let i = 0; i < plan.nodes.length; i++) if (plan.nodes[i].visited) doneN++;
   const mapBoss = sentence((DATA.BOSSES[floorBossId(G.floor)] || {}).name || '?');
-  ART.uiText(g, T('Stanze visitate') + ': ' + doneN + '/' + plan.nodes.length + ' · ' + T('Boss del piano') + ': ' + mapBoss, 320, 285, '#ffd76a', { align: 'center', size: 11, weight: 600 });
+  ART.uiText(g, T('Stanze visitate') + ': ' + doneN + '/' + plan.nodes.length + ' · ' + T('Boss del piano') + ': ' + mapBoss, 320, 305, '#ffd76a', { align: 'center', size: 10, weight: 600 });
   if (SAVE.contract && !G.contractDone) {
     const cdef = Contracts.contractById(SAVE.contract.id);
     if (cdef) {
@@ -175,13 +179,10 @@ function drawFloorMap(g, t) {
       let dn = 0, next = null;
       for (let i = 0; i < pr.goals.length; i++) { if (pr.goals[i].done) dn++; else if (!next) next = pr.goals[i]; }
       const s = T('Contratto') + ': ' + sentence(cdef.name) + ' ' + dn + '/' + pr.goals.length + (next ? ' · ' + T('Prossimo') + ': ' + sentence(next.label) + ' (' + next.cur + '/' + next.n + ')' : ' · ' + T('Completato'));
-      ART.uiText(g, uiTruncate(s, 428, 10, 500), 320, 299, '#9be08a', { align: 'center', size: 10 });
+      ART.uiText(g, uiTruncate(s, 572, 10, 500), 320, 318, '#9be08a', { align: 'center', size: 10 });
     }
   }
-  const bl = 0.6 + 0.4 * Math.sin(t * 5);
-  g.save(); g.globalAlpha = bl;
-  ART.uiText(g, 'Tab / Esc / clic: chiudi · il gioco continua', 320, 321, '#ffe9c0', { align: 'center', size: 10, weight: 600 });
-  g.restore();
+  capRow(g, [['TAB / ESC', 'chiudi · il gioco continua']], 320, 331);
   g.restore();
 }
 
