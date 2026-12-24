@@ -149,27 +149,19 @@ function addSmallAt(room, kind, r, tx, ty, rnd, extra) {
 
 const CELL_W = 608 / 13, CELL_H = 42;
 
-// espande la griglia di una forma: specchia, sceglie i '?', toglie l'angolo delle stanze a L
+// espande la griglia di una forma: sceglie i '?' e la specchia a caso nei due versi
 function buildCells(def, rnd) {
-  const picks = {};
-  const out = def.grid.map(function (row, r) {
-    let line = '';
-    for (let c = 0; c < row.length; c++) {
-      let ch = row[c];
-      if (ch === '?') {
-        const key = r + ',' + (def.mirror ? c : Math.min(c, row.length - 1 - c));
-        if (!picks[key]) { const v = rnd(); picks[key] = v < 0.35 ? 'b' : v < 0.6 ? 'c' : '.'; }
-        ch = picks[key];
-      }
-      line += ch;
-    }
-    if (def.mirror) line += line.split('').reverse().join('');
-    return line.split('');
+  const out = def.grid.map(function (row) {
+    return row.split('').map(function (ch) {
+      if (ch !== '?') return ch;
+      const v = rnd();
+      return v < 0.35 ? 'b' : v < 0.6 ? 'c' : '.';
+    });
   });
-  if (def.mirror === 'xy') for (let r = def.grid.length - 1; r >= 0; r--) out.push(out[r].slice());
-  if (def.cut) for (let r = 9; r < out.length; r++) for (let c = 0; c < 11; c++) out[r][c] = '~';
   const flip = rnd() < 0.5;
   if (flip) out.forEach(function (line) { line.reverse(); });
+  // tende, banconi (scendono di due celle) e angoli mancanti hanno un sopra e un sotto
+  if (!def.drapes && !/[K~]/.test(def.grid.join('')) && rnd() < 0.5) out.reverse();
   return { cells: out, flip: flip };
 }
 
@@ -201,6 +193,43 @@ function cellSolids(cells) {
   return out;
 }
 
+// rettangoli pieni di una lettera: si allarga a destra, poi in giu finche la riga e tutta uguale
+function cellRects(cells, ch) {
+  const out = [], done = cells.map(function (row) { return row.map(function () { return false; }); });
+  const free = function (r, c) { return cells[r] && cells[r][c] === ch && !done[r][c]; };
+  for (let r = 0; r < cells.length; r++) {
+    for (let c = 0; c < cells[r].length; c++) {
+      if (!free(r, c)) continue;
+      let c1 = c, r1 = r;
+      while (free(r, c1 + 1)) c1++;
+      for (;;) {
+        let whole = true;
+        for (let k = c; k <= c1 && whole; k++) if (!free(r1 + 1, k)) whole = false;
+        if (!whole) break;
+        r1++;
+      }
+      for (let i = r; i <= r1; i++) for (let k = c; k <= c1; k++) done[i][k] = true;
+      const x = Math.round(A.x0 + c * CELL_W), y = A.y0 + r * CELL_H;
+      out.push({ x: x, y: y, w: Math.round(A.x0 + (c1 + 1) * CELL_W) - x, h: (r1 - r + 1) * CELL_H });
+    }
+  }
+  return out;
+}
+
+// parete di legno in una cella: di taglio se continua sopra o sotto, di fronte se continua di lato
+function putPlank(room, cells, r, c, rnd) {
+  const at = function (i, k) { return !!cells[i] && cells[i][k] === '='; };
+  const flat = function (i, k) { return at(i, k - 1) || at(i, k + 1) || !(at(i - 1, k) || at(i + 1, k)); };
+  const x0 = Math.round(A.x0 + c * CELL_W), x1 = Math.round(A.x0 + (c + 1) * CELL_W);
+  const y0 = A.y0 + r * CELL_H, cy = y0 + CELL_H / 2;
+  const wood = { hp: 3, maxHp: 3, tall: true };
+  if (flat(r, c)) return putRect(room, 'plank', x0, cy - 7, x1 - x0, 14, rnd, Object.assign({ jl: at(r, c - 1), jr: at(r, c + 1) }, wood));
+  // di taglio: si allunga fino a toccare la parete di fronte che sta sopra o sotto
+  const top = at(r - 1, c) && flat(r - 1, c) ? cy - CELL_H + 7 : y0;
+  const bottom = at(r + 1, c) && flat(r + 1, c) ? cy + CELL_H - 7 : y0 + CELL_H;
+  return putRect(room, 'plank', Math.round((x0 + x1) / 2) - 6, top, 12, bottom - top, rnd, wood);
+}
+
 // arredi della stanza: ognuno al centro della sua cella
 function furnish(room, cells, rnd) {
   const saloon = room.theme === 'saloon';
@@ -219,7 +248,9 @@ function furnish(room, cells, rnd) {
     for (let c = 0; c < cells[r].length; c++) {
       const t = cells[r][c];
       const x = Math.round(A.x0 + (c + 0.5) * CELL_W), y = Math.round(A.y0 + (r + 0.5) * CELL_H);
-      if (t === 'b' || (t === 'r' && saloon)) putCircle(room, 'barrel', x, y, 10, rnd, barrel);
+      if (t === '=') putPlank(room, cells, r, c, rnd);
+      else if (t === 'n') room.marks.push({ x: x, y: y });
+      else if (t === 'b' || (t === 'r' && saloon)) putCircle(room, 'barrel', x, y, 10, rnd, barrel);
       else if (t === 'c' || (t === 'h' && saloon)) putRect(room, 'crate', x - 11, y - 11, 22, 22, rnd, crate);
       else if (t === 'T' && saloon) {
         const tb = putCircle(room, 'table', x, y, 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
@@ -473,6 +504,12 @@ function pickSpawns(room, grid, reach, count, rnd, from) {
   const src = from || CFG.spawn, minD = from ? 150 : 105;
   const hidden = [], open = [];
   let tries = 0;
+  // posti scelti a mano dalla forma: prima quelli abbastanza lontani da chi entra
+  const fixed = (room.marks || []).filter(function (m) {
+    return Math.hypot(m.x - src.x, m.y - src.y) >= minD && spotWalkable(room, m.x, m.y, 11) && reach[cellAt(grid, m.x, m.y)];
+  });
+  for (let i = fixed.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = fixed[i]; fixed[i] = fixed[j]; fixed[j] = t; }
+  fixed.length = Math.min(fixed.length, count);
   const pool = count * 5 + 10;
   while ((hidden.length + open.length) < pool && tries < 3400) {
     tries++;
@@ -485,6 +522,7 @@ function pickSpawns(room, grid, reach, count, rnd, from) {
     if (!spotWalkable(room, x, y, 11)) continue;
     const cell = cellAt(grid, x, y);
     if (!reach[cell]) continue;
+    if (fixed.some(function (m) { return Math.hypot(m.x - x, m.y - y) < 46; })) continue;
     const seen = losClear(room, src.x, src.y - 4, x, y - 2);
     const list = seen ? open : hidden;
     let ok = true;
@@ -494,9 +532,9 @@ function pickSpawns(room, grid, reach, count, rnd, from) {
   }
   for (let i = hidden.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = hidden[i]; hidden[i] = hidden[j]; hidden[j] = t; }
   for (let i = open.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = open[i]; open[i] = open[j]; open[j] = t; }
-  const picks = [];
+  const picks = fixed.slice();
   let oi = 0, hi = 0;
-  if (open.length && count > 1) picks.push(open[oi++]);
+  if (open.length && count > 1 && !picks.length) picks.push(open[oi++]);
   while (picks.length < count && hi < hidden.length) picks.push(hidden[hi++]);
   while (picks.length < count && oi < open.length) picks.push(open[oi++]);
   if (picks.length < count) return null;
@@ -540,7 +578,7 @@ function buildRoom(cfg) {
   const isBossArena = cfg.kind === 'boss' || (cfg.kind === 'secret' && cfg.bossId === 'cuervo');
   const plain = cfg.kind === 'boss' || cfg.kind === 'secret';
   const def = (!plain && DATA.SHAPES[cfg.shapeId]) || DATA.SHAPES.open;
-  const sx = def.mirror ? 2 : 1, sy = def.mirror === 'xy' ? 2 : 1;
+  const sx = def.grid[0].length / 13, sy = def.grid.length / 7;
   applyRoomBounds(sx, sy);
   const roomW = A.x1 + 16, roomH = A.y1 + 22;
   for (let attempt = 0; attempt < 90; attempt++) {
@@ -555,12 +593,16 @@ function buildRoom(cfg) {
       floor: cfg.floor, node: cfg.node, theme: cfg.theme, shapeId: cfg.shapeId, shapeName: def.name,
       kind: cfg.kind, mod: cfg.mod || null, seed: seed, solids: solids, drapes: drapes, staticProps: [], colliders: [], dyn: [],
       hazard: cfg.hazard || null, bossId: cfg.bossId || null, arena: isBossArena ? (cfg.kind === 'boss' ? (cfg.arena || 'duelo') : 'tesoro') : null,
+      pits: cellRects(grid0.cells, 'V'), bridges: cellRects(grid0.cells, 'B'), marks: [],
       spawnPoints: [], enemyCount: cfg.count || 0, bg: null, chestSpec: null, itemSpec: null, crack: null,
       grid: null, reach: null, navDirty: false, navCD: 0, visStatic: null, doors: [], reinforce: [], reinforceDone: false,
       north: cfg.north !== false, cleared: false, rewarded: false, defs: null,
       sx: sx, sy: sy, w: roomW, h: roomH,
     };
+    cellRects(grid0.cells, 'M').forEach(function (m) { m.kind = 'mass'; solids.push(m); });
     for (let i = 0; i < solids.length; i++) room.colliders.push({ type: 'rect', x: solids[i].x, y: solids[i].y, w: solids[i].w, h: solids[i].h, solid: true });
+    // il dirupo ferma i piedi ma non i colpi ne la vista
+    room.pits.forEach(function (p) { room.colliders.push({ type: 'rect', x: p.x, y: p.y, w: p.w, h: p.h, low: true }); });
     if (isBossArena) layoutBossArena(room, rnd);
     else if (cfg.kind === 'secret') layoutSecret(room, rnd);
     else furnish(room, grid0.cells, rnd);

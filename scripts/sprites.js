@@ -17,7 +17,7 @@ const EXTRA = 'npc_viejo npc_arsenale npc_pianista npc_sarto prop_pianoforte pro
   .concat('item_dinamite item_molotov item_rotolante item_cuore item_munizioni forziere_legno forziere_legno_aperto forziere_oro forziere_oro_aperto forziere_boss forziere_boss_aperto prop_sedia prop_sgabello prop_bottiglia prop_abbeveratoio prop_fieno prop_bancone_v prop_tavolo_giu prop_tavolo_taglio prop_carro_giu fac_finestra fac_lanterna fac_manifesto hub_rastrelliera trofeo_sombrero trofeo_corna trofeo_libro trofeo_ascia trofeo_piuma muro_cima_saloon muro_fronte_saloon muro_cima_strada muro_fronte_strada tenda tenda_stretta telo telo_stretto panni_camicia panni_calzoni panni_mutandoni panni_lenzuolo panni_tovaglia panni_palo porta_chiusa porta_aperta cop_casse cop_pietra cop_sacchi cop_assi cop_banco_lungo cop_banco_corto cop_panca cop_catasta porta_sottile_chiusa porta_sottile_aperta dec_orme dec_solchi dec_crepe dec_sassi dec_ciuffo dec_macchia dec_carte dec_assi dec_bossoli dec_segatura dec_tappeto'.split(' '));
 // pavimenti (scripts/floors.py): il file intero; floor_sassi e' una striscia di sassi
 // muri e anta della porta (scripts/walls.py): anche questi a file intero
-const FLOOR = ['floor_saloon', 'floor_strada', 'wall_saloon', 'wall_strada', 'door_leaf', 'fx_boom'];
+const FLOOR = ['floor_saloon', 'floor_strada', 'wall_saloon', 'wall_strada', 'door_leaf', 'fx_boom', 'muro_dirupo', 'muro_ponte', 'muro_ponte_stretto', 'muro_assi', 'muro_assi_cima', 'muro_assi_taglio'];
 // animazioni facoltative: <id>_<nome>.png, dove <id> e' un nemico o un boss
 const ANIM = /^(.+?)_(idle|walk|attack|death|carica|charge_windup|charge_lunge|charge_skid)$/;
 

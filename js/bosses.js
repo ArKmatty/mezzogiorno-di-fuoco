@@ -227,7 +227,7 @@ function updateBoss(e, dt, p) {
         else if (p.iframe <= 0) damagePlayer(p, 1, e.x, e.y);
       }
     }
-    if (hitCollider(e.x + e.vx * dt * 1.6, e.y + e.vy * dt * 1.6, e.r * 0.85)) {
+    if (hitCollider(e.x + e.vx * dt * 1.6, e.y + e.vy * dt * 1.6, e.r * 0.85, true)) {
       e.bp = 'bstun'; e.bpT = 0.95; e.vx = 0; e.vy = 0;
       Sfx.play('slam'); addShake(5, 0.3); G.hitstop = Math.max(G.hitstop, 0.04);
       const room = G.room;

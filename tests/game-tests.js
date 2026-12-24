@@ -384,8 +384,23 @@ test('stanze: ogni disposizione si genera e tutte le porte si raggiungono', func
   const g = loadGame();
   g.run(HELPERS);
   g.run(SEED);
-  const bad = g.run('(function () { const bad = []; for (const id in DATA.SHAPES) for (let i = 0; i < 24; i++) { const room = buildRoom({ floor: 2, node: i, theme: i % 2 ? "saloon" : "street", shapeId: id, kind: "combat", count: 6, secret: i % 3 === 0, secretSide: i % 2 ? "L" : "R", north: true }); if (!room) { bad.push(id + ": non si genera"); break; } if (room.spawnPoints.length !== 6) bad.push(id + ": pochi posti"); if (i % 3 === 0 && !room.crack) bad.push(id + ": senza crepa"); } return bad.join(", "); })()');
+  const bad = g.run('(function () { const bad = []; for (const id in DATA.SHAPES) for (let i = 0; i < 24; i++) { const room = buildRoom({ floor: 2, node: i, theme: DATA.THEME_SHAPES.saloon.indexOf(id) < 0 && DATA.THEME_SHAPES.street.indexOf(id) >= 0 ? "street" : DATA.THEME_SHAPES.street.indexOf(id) < 0 && DATA.THEME_SHAPES.saloon.indexOf(id) >= 0 ? "saloon" : i % 2 ? "saloon" : "street", shapeId: id, kind: "combat", count: 6, secret: i % 3 === 0, secretSide: i % 2 ? "L" : "R", north: true }); if (!room) { bad.push(id + ": non si genera"); break; } if (room.spawnPoints.length !== 6) bad.push(id + ": pochi posti"); if (i % 3 === 0 && !room.crack) bad.push(id + ": senza crepa"); } return bad.join(", "); })()');
   assert.strictEqual(bad, '');
+});
+
+test('stanze: il dirupo ferma i piedi e non i colpi, la parete di legno si sfonda', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  g.run('goCombat(); G.enemies = []; function put(id, th) { G.room = buildRoom({ floor: 1, node: 1, theme: th, shapeId: id, kind: "combat", count: 2, north: true }); }');
+  g.run('put("gola", "street"); var q = G.room.pits[0]; var who = { x: q.x + q.w / 2, y: q.y + q.h / 2 - 9 }; collide(who, 7);');
+  assert.ok(g.run('who.y <= q.y - 6.9'), 'il dirupo deve respingere chi cammina');
+  assert.ok(g.run('!hitCollider(q.x + q.w / 2, q.y + q.h / 2, 2) && hitCollider(q.x + q.w / 2, q.y + q.h / 2, 2, true)'));
+  assert.ok(g.run('losClear(G.room, q.x + 40, q.y - 12, q.x + 40, q.y + q.h + 12)'), 'sopra il dirupo si vede');
+  g.run('put("fort", "saloon"); var w = G.room.dyn.find(function (p) { return p.kind === "plank" && p.w > p.h; }); var cx = w.x + (w.x < 320 ? 8 : w.w - 8);');
+  assert.ok(g.run('!losClear(G.room, cx, w.y - 6, cx, w.y + w.h + 6)'), 'la parete copre la vista');
+  g.run('for (var i = 0; i < 3; i++) damageProp(w, 1, 0);');
+  assert.ok(g.run('w.state === "broken" && losClear(G.room, cx, w.y - 6, cx, w.y + w.h + 6)'), 'tre colpi la aprono');
 });
 
 test('mappa del piano: ogni volta diversa, con qualche stanza speciale', function () {

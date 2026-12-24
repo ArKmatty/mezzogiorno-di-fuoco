@@ -236,7 +236,22 @@ function drawDamage(g, pr) {
     ART.line(g, px, py, px + (rr() - 0.5) * 9, py + (rr() - 0.5) * 7, '#2a150a', 1);
   }
 }
+// parete di legno: il piano di sopra e la faccia davanti, alzati di 20 dalla pianta
+function drawPlank(g, pr) {
+  const H = 20, x = Math.round(pr.x + (pr.wob > 0 ? Math.sin(pr.t * 42) * pr.wob * 1.4 : 0));
+  const y = Math.round(pr.y), w = Math.round(pr.w), h = Math.round(pr.h), fy = y + h - H;
+  ART.rect(g, x + 2, y + h, w, 3, 'rgba(0,0,0,0.28)');
+  // bordo scuro solo dove la parete finisce: i pezzi vicini si leggono come uno solo
+  const l = pr.jl ? x : x + 1, r = pr.jr ? x + w : x + w - 1;
+  ART.rect(g, x, y - H, w, h + H, '#1d110b');
+  // la venatura segue la stanza, non il singolo pezzo
+  if (!(h > w ? SCENERY.strip(g, 'muro_assi_taglio', x + 1, y - H + 1, w - 2, h - 1, 0, y) : SCENERY.strip(g, 'muro_assi_cima', l, y - H + 1, r - l, h - 1, l, 0))) ART.rect(g, l, y - H + 1, r - l, h - 1, '#a9713f');
+  if (!SCENERY.strip(g, 'muro_assi', l, fy, r - l, H - 1, l, 0)) ART.rect(g, l, fy + 1, r - l, H - 2, '#7a4a2a');
+  if (pr.hp < pr.maxHp) drawDamage(g, { big: true, rectMode: true, x: x, y: fy, w: w, h: H, hp: pr.hp, maxHp: pr.maxHp, seed: pr.seed });
+}
+
 function drawDynProp(g, pr, t) {
+  if (pr.kind === 'plank') { drawPlank(g, pr); return; }
   if (pr.state === 'cover') { drawCoverProp(g, pr, t); drawDamage(g, pr); return; }
   const isRect = pr.rectMode;
   const cx = isRect ? pr.x + pr.w / 2 : pr.x;

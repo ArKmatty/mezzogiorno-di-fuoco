@@ -1033,7 +1033,7 @@
   function paintSolids(g, solids, theme, rand) {
     if (!solids || !solids.length) return;
     const sorted = solids.slice().sort(function (a, b) { return a.y - b.y; });
-    for (const s of sorted) if (s.kind !== 'void' && !paintCoverSprite(g, s, theme) && !paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
+    for (const s of sorted) if (s.kind !== 'void' && s.kind !== 'mass' && !paintCoverSprite(g, s, theme) && !paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
   }
 
   // angolo mancante delle stanze a L: fuori dalla stanza, stesso buio e stessa cornice dei muri
@@ -1056,6 +1056,82 @@
     }
   }
 
+  // muri pieni: cambiano il contorno della stanza, con la parete in vista sul lato sud
+  function paintMass(g, solids, theme, rw, rh) {
+    const st = theme === 'street';
+    const trim = st ? '#94794a' : '#9a6234', trimHi = st ? '#d4b074' : '#e6aa5c';
+    const mass = solids.filter(function (s) { return s.kind === 'mass'; });
+    if (!mass.length) return;
+    // fuori dalla stanza vale come muro: i pezzi che si toccano fanno un blocco solo, senza cornici in mezzo
+    const full = function (x, y) {
+      return x < A.x0 || x > A.x1 || y < A.y0 || y > A.y1 || mass.some(function (s) { return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; });
+    };
+    const cw = (A.x1 - A.x0) / Math.round((A.x1 - A.x0) / 46.77), ch = 42;
+    const each = function (fn) {
+      for (let y = A.y0; y < A.y1 - 1; y += ch) for (let c = 0; A.x0 + c * cw < A.x1 - 1; c++) {
+        const xa = Math.round(A.x0 + c * cw), xb = Math.round(A.x0 + (c + 1) * cw);
+        if (full(xa + 9, y + 9)) fn(xa, xb, y, y + ch);
+      }
+    };
+    for (const s of mass) {
+      const L = s.x <= A.x0 + 1, R = s.x + s.w >= A.x1 - 1, T = s.y <= A.y0 + 1, B = s.y + s.h >= A.y1 - 1;
+      const x0 = L ? 0 : s.x, y0 = T ? 0 : s.y, w = (R ? rw : s.x + s.w) - x0, h = (B ? rh : s.y + s.h) - y0;
+      rect(g, x0, y0, w, h, st ? '#1e1712' : '#1b0e0a');
+      // un edificio in mezzo alla stanza ha il tetto piu chiaro: non deve sembrare una buca
+      if (wallTex(g, theme, x0, y0, w, h)) rect(g, x0, y0, w, h, L || R || T || B ? 'rgba(12,6,4,0.72)' : 'rgba(20,10,6,0.5)');
+    }
+    each(function (xa, xb, ya, yb) {
+      const L = xa <= A.x0 + 1, R = xb >= A.x1 - 1;
+      const x0 = L ? 0 : xa, x1 = R ? rw : xb, w = x1 - x0;
+      const south = !full(xa + 9, yb + 9), y0 = ya <= A.y0 ? 0 : ya, y1 = yb >= A.y1 - 1 ? rh : yb;
+      if (south) {
+        const fy = yb - 20;
+        if (!wallTex(g, theme, x0, fy, w, 20)) rect(g, x0, fy, w, 20, st ? '#5c422c' : '#4a2716');
+        rect(g, x0, fy, w, 3, 'rgba(12,6,4,0.35)'); rect(g, x0, yb - 6, w, 6, 'rgba(12,6,4,0.3)');
+        rect(g, x0, fy - 4, w, 4, '#120a08'); rect(g, x0, fy - 3, w, 3, trim); rect(g, x0, fy - 2, w, 1, trimHi);
+        rect(g, x0, yb - 1, w, 1, '#120a08');
+        rect(g, x0, yb, w, 6, 'rgba(0,0,0,0.3)');
+      }
+      const low = south ? y1 - 20 : y1;
+      if (!full(xa - 9, ya + 9)) { rect(g, x0, y0, 1, y1 - y0, '#120a08'); rect(g, x0 + 1, y0, 3, low - y0, trim); rect(g, x0 + 2, y0, 1, low - y0, trimHi); }
+      if (!full(xb + 9, ya + 9)) { rect(g, x1 - 1, y0, 1, y1 - y0, '#120a08'); rect(g, x1 - 4, y0, 3, low - y0, trim); rect(g, x1 - 3, y0, 1, low - y0, trimHi); }
+      if (!full(xa + 9, ya - 9)) { rect(g, x0, y0, w, 1, '#120a08'); rect(g, x0, y0 + 1, w, 3, trim); rect(g, x0, y0 + 2, w, 1, trimHi); }
+    });
+  }
+
+  // dirupo: parete di roccia in vista sul bordo lontano, poi il buio
+  function paintPits(g, room) {
+    const st = room.theme === 'street', rw = room.w || W;
+    const lip = st ? '#b8905e' : '#a9713f';
+    const tex = function (id, x, y, w, h, ox) { return typeof SCENERY !== 'undefined' && SCENERY.strip(g, id, x, y, w, h, ox); };
+    for (const p of room.pits || []) {
+      const L = p.x <= A.x0 + 1, R = p.x + p.w >= A.x1 - 1;
+      const x0 = L ? 0 : p.x, x1 = R ? rw : p.x + p.w, w = x1 - x0;
+      rect(g, x0, p.y, w, p.h, '#0d0806');
+      if (!tex('muro_dirupo', x0, p.y, w, Math.min(p.h, 34), x0 + p.y)) rect(g, x0, p.y, w, 20, st ? '#5c3f27' : '#472a18');
+      rect(g, x0, p.y - 2, w, 2, lip); rect(g, x0, p.y, w, 1, '#1c110a');
+      rect(g, x0, p.y + p.h - 2, w, 2, '#1c110a'); rect(g, x0, p.y + p.h, w, 2, lip);
+      if (!L) { rect(g, x0, p.y, 2, p.h, '#1c110a'); rect(g, x0 - 2, p.y - 2, 2, p.h + 4, lip); }
+      if (!R) { rect(g, x1 - 2, p.y, 2, p.h, '#1c110a'); rect(g, x1, p.y - 2, 2, p.h + 4, lip); }
+    }
+    for (const b of room.bridges || []) {
+      const id = b.w > 100 ? 'muro_ponte' : 'muro_ponte_stretto', img = typeof SCENERY !== 'undefined' && SCENERY.get(id);
+      const w = img ? img.width * 2 / 3 : b.w - 8, bh = img ? img.height * 2 / 3 : 50; // texture a 2 pixel di schermo
+      const x = b.x + (b.w - w) / 2, y0 = b.y - 6;
+      rect(g, b.x, b.y, b.w, b.h, '#0d0806');
+      rect(g, x + 3, y0 + 5, w - 6, 50, 'rgba(0,0,0,0.3)');
+      if (img) g.drawImage(img, x, y0, w, bh); else rect(g, x, y0, w, bh, '#7a4a2a');
+      // pali e corda sui due lati
+      for (const rx of [b.x - 1, b.x + b.w - 4]) {
+        for (let y = y0 + 1; y < y0 + 50; y++) rect(g, rx + 1 + Math.round(1.5 * Math.sin((y - y0) / 50 * Math.PI)) * (rx < x + 9 ? -1 : 1), y, 2, 1, y % 3 ? '#c9a36a' : '#8a6a44');
+        for (const py of [y0 - 7, y0 + 43]) {
+          rect(g, rx - 1, py, 7, 13, '#1d110b'); rect(g, rx, py + 1, 5, 11, '#7a4a2a');
+          rect(g, rx, py + 1, 2, 11, '#a9713f'); rect(g, rx, py + 1, 5, 2, '#d49a5a');
+        }
+      }
+    }
+  }
+
   // segni a terra: pochi, sparsi, sotto a tutto
   const DECALS = {
     saloon: ['dec_macchia', 'dec_carte', 'dec_assi', 'dec_bossoli', 'dec_segatura', 'dec_orme'],
@@ -1072,7 +1148,7 @@
       const x = A.x0 + 40 + rand() * (A.x1 - A.x0 - 80), y = A.y0 + 30 + rand() * (A.y1 - A.y0 - 56);
       const mirror = rand() < 0.5;
       if (placed.some(function (p) { return Math.hypot(p.x - x, p.y - y) < 90; })) continue;
-      if (room.solids.some(function (s) { return x > s.x - 26 && x < s.x + s.w + 26 && y > s.y - 16 && y < s.y + s.h + 16; })) continue;
+      if (room.solids.concat(room.pits || []).some(function (s) { return x > s.x - 26 && x < s.x + s.w + 26 && y > s.y - 16 && y < s.y + s.h + 16; })) continue;
       placed.push({ x: x, y: y });
       const img = SCENERY.get(id);
       if (!img) continue;
@@ -1161,6 +1237,7 @@
       paintSaloonFloor(g, rand, rw, rh, rug !== 'runner' || (envName && envName !== 'paese'));
       if (rug === 'round') paintRoundRug(g);
       paintDecals(g, room);
+      paintPits(g, room);
       if (room.arena) paintArenaMark(g, room, rand);
       paintSolids(g, room.solids, 'saloon', rand);
       paintDrapes(g, room.drapes, 'saloon', rand);
@@ -1171,6 +1248,7 @@
     } else {
       paintStreetFloor(g, rand, rw, rh);
       paintDecals(g, room);
+      paintPits(g, room);
       if (room.arena) paintArenaMark(g, room, rand);
       paintSolids(g, room.solids, 'street', rand);
       paintDrapes(g, room.drapes, 'street', rand);
@@ -1180,6 +1258,7 @@
       paintWalls(g, 'street', rand, rw, rh);
     }
     paintVoid(g, room.solids, room.theme, rw, rh);
+    paintMass(g, room.solids, room.theme, rw, rh);
     // il menu e il rifugio restano com'erano
     envName = null;
     if (typeof SCENERY !== 'undefined') SCENERY.setEnv(null);

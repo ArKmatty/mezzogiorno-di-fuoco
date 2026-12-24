@@ -164,8 +164,12 @@ var __BOT = {
             let tgt = foes[0], td = 1e9;
             for (let i = 0; i < foes.length; i++) {
               const e = foes[i], d = Math.hypot(e.x - p.x, e.y - p.y);
-              if (d < td) { td = d; tgt = e; }
+              // prima chi si vede: dietro un muro conta molto piu lontano
+              const w = d + (losClear(G.room, p.x, p.y - 3, e.x, e.y - 2) ? 0 : 1000);
+              if (w < td) { td = w; tgt = e; }
             }
+            const blind = td >= 1000;
+            if (blind) td -= 1000;
             const sec = p.wep.secondary;
             // arma: secondaria quando il revolver ricarica e c'e riserva
             if (sec && sec.reserve > 0 && p.wep.primary.reloading && p.active === 'primary') { wantWeapon = 2; m.secondary = sec.id; }
@@ -176,7 +180,7 @@ var __BOT = {
             const lead = Math.min(0.35, dist / sp);
             const ax = tgt.x + (tgt.vx || 0) * lead, ay = (tgt.y - 2) + (tgt.vy || 0) * lead;
             mouse.x = ax - view.x; mouse.y = ay - view.y;
-            mouse.down = true;
+            mouse.down = !blind;
             // movimento: orbita a distanza ~150, schiva i proiettili in arrivo
             let dx = p.x - tgt.x, dy = p.y - tgt.y, dl = Math.hypot(dx, dy) || 1;
             dx /= dl; dy /= dl;
@@ -185,6 +189,8 @@ var __BOT = {
             // strafe
             const sgn = (frame % 180 < 90) ? 1 : -1;
             mx += -dy * 0.85 * sgn; my += dx * 0.85 * sgn;
+            // nessuno in vista: aggira gli ostacoli come fanno i banditi
+            if (blind) { const nd = navDir(__BOT.me || (__BOT.me = {}), tgt.x, tgt.y, dt, G.room, Object.assign(__BOT.me, { x: p.x, y: p.y })); mx = nd.x * 2; my = nd.y * 2; }
             // via dalle pareti
             if (p.x < A.x0 + 34) mx += 1.2; if (p.x > A.x1 - 34) mx -= 1.2;
             if (p.y < A.y0 + 34) my += 1.2; if (p.y > A.y1 - 34) my -= 1.2;

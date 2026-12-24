@@ -11,6 +11,8 @@ var SCENERY = (function () {
     proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
     floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
     wall_saloon: {}, wall_strada: {}, door_leaf: {}, fx_boom: {},
+    // stanze: roccia del dirupo, ponti e pareti di legno (2 pixel di schermo per pixel, si ripetono)
+    muro_dirupo: {}, muro_ponte: {}, muro_ponte_stretto: {}, muro_assi: {}, muro_assi_cima: {}, muro_assi_taglio: {},
     bandito_walk: { strip: true },
   };
   // questi file sono gia' alla grandezza di schermo: 3 pixel per unita' di gioco
@@ -71,6 +73,18 @@ var SCENERY = (function () {
     };
     img.src = ent.file;
   });
+
+  // riempie un riquadro ripetendo una texture; ox, oy = punto da cui si comincia a leggerla
+  function strip(g, id, x, y, w, h, ox, oy) {
+    const img = art[id];
+    if (!img) return false;
+    const tw = img.width * UNIT, th = img.height * UNIT;
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.imageSmoothingEnabled = false;
+    for (let py = y - ((oy || 0) % th); py < y + h; py += th) for (let px = x - ((ox || 0) % tw); px < x + w; px += tw) g.drawImage(img, px, py, tw, th);
+    g.restore();
+    return true;
+  }
 
   const has = (id) => !!art[id];
   const get = (id) => art[id] || null; // canvas a 3 pixel per unita' di gioco
@@ -396,5 +410,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { setEnv, ground, local, stack, get,  nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
+  return { strip, setEnv, ground, local, stack, get,  nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

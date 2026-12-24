@@ -105,6 +105,7 @@ function updateBullets(dt) {
       let hitS = false, bnx = 0, bny = 0;
       for (let k = 0; k < room.colliders.length && !hitS; k++) {
         const c = room.colliders[k];
+        if (c.low) continue;
         if (c.type === 'rect') {
           if (pointRectDist(b.x, b.y, c.x, c.y, c.w, c.h) < b.r) { hitS = true; const nrm = rectNormal(b, c); bnx = nrm[0]; bny = nrm[1]; }
         } else if (Math.hypot(b.x - c.x, b.y - c.y) < c.r + b.r) {
@@ -809,7 +810,7 @@ function updateCane(e, dt, p, d, ta, los) {
         else if (p.iframe <= 0) damagePlayer(p, def.dmg, e.x, e.y);
       }
     }
-    if (hitCollider(e.x + e.vx * dt * 1.3, e.y + e.vy * dt * 1.3, e.r * 0.7)) { e.state = 'recover'; e.stateT = def.recover + 0.12; e.vx = 0; e.vy = 0; }
+    if (hitCollider(e.x + e.vx * dt * 1.3, e.y + e.vy * dt * 1.3, e.r * 0.7, true)) { e.state = 'recover'; e.stateT = def.recover + 0.12; e.vx = 0; e.vy = 0; }
     else if (e.stateT <= 0) { e.state = 'recover'; e.stateT = def.recover; }
   } else if (e.state === 'recover') {
     haltEnemy(e, dt);

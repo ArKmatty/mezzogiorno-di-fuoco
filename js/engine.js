@@ -60,10 +60,11 @@ function collide(ent, r) {
   ent.x = clamp(ent.x, A.x0 + r, A.x1 - r);
   ent.y = clamp(ent.y, A.y0 + r, A.y1 - r);
 }
-function hitCollider(x, y, r) {
+function hitCollider(x, y, r, walk) {
   const room = G.room; if (!room) return false;
   for (let k = 0; k < room.colliders.length; k++) {
     const c = room.colliders[k];
+    if (c.low && !walk) continue;
     if (c.type === 'rect') {
       const nx = clamp(x, c.x, c.x + c.w), ny = clamp(y, c.y, c.y + c.h);
       const dx = x - nx, dy = y - ny;
@@ -823,8 +824,12 @@ function updatePickups(dt) {
     const pk = G.pickups[i];
     pk.t += dt;
     if (pk.state === 'pop') {
+      const ox = pk.x, oy = pk.y;
       pk.x += pk.vx * dt; pk.y += pk.vy * dt; pk.h += pk.vh * dt; pk.vh -= 520 * dt;
       pk.x = clamp(pk.x, A.x0 + 8, A.x1 - 8); pk.y = clamp(pk.y, A.y0 + 8, A.y1 - 8);
+      // niente bottino nel dirupo
+      const pits = (G.room && G.room.pits) || [];
+      if (pits.some(function (q) { return pk.x > q.x - 6 && pk.x < q.x + q.w + 6 && pk.y > q.y - 6 && pk.y < q.y + q.h + 6; })) { pk.x = ox; pk.y = oy; pk.vx = -pk.vx; pk.vy = -pk.vy; }
       if (pk.h <= 0) {
         pk.h = 0;
         if (Math.abs(pk.vh) > 55) { pk.vh = -pk.vh * 0.38; pk.vx *= 0.5; pk.vy *= 0.5; }

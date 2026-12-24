@@ -2116,6 +2116,39 @@ var SPRITE_MANIFEST = {
   "base": "melee",
   "anim": "walk"
  },
+ "muro_assi": {
+  "file": "assets/sprites/muro_assi.png",
+  "rects": [
+   [
+    0,
+    0,
+    280,
+    30
+   ]
+  ]
+ },
+ "muro_assi_cima": {
+  "file": "assets/sprites/muro_assi_cima.png",
+  "rects": [
+   [
+    0,
+    0,
+    280,
+    21
+   ]
+  ]
+ },
+ "muro_assi_taglio": {
+  "file": "assets/sprites/muro_assi_taglio.png",
+  "rects": [
+   [
+    0,
+    0,
+    18,
+    280
+   ]
+  ]
+ },
  "muro_cima_saloon": {
   "file": "assets/sprites/muro_cima_saloon.png",
   "rects": [
@@ -2138,6 +2171,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "muro_dirupo": {
+  "file": "assets/sprites/muro_dirupo.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    52
+   ]
+  ]
+ },
  "muro_fronte_saloon": {
   "file": "assets/sprites/muro_fronte_saloon.png",
   "rects": [
@@ -2157,6 +2201,28 @@ var SPRITE_MANIFEST = {
     0,
     133,
     72
+   ]
+  ]
+ },
+ "muro_ponte": {
+  "file": "assets/sprites/muro_ponte.png",
+  "rects": [
+   [
+    0,
+    0,
+    206,
+    74
+   ]
+  ]
+ },
+ "muro_ponte_stretto": {
+  "file": "assets/sprites/muro_ponte_stretto.png",
+  "rects": [
+   [
+    0,
+    0,
+    135,
+    76
    ]
   ]
  },
