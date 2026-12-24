@@ -60,15 +60,6 @@ function drawScaled(g, s, fn) {
   const d = size / ART.RS, o = -size / (2 * ART.RS);
   g.drawImage(slot.c, 0, 0, size, size, o, o, d, d);
 }
-// ============================================================
-//  ANIMAZIONI PROCEDURALI (senza nuovi asset)
-//  Trasformazioni leggere attorno all'origine dell'entità (i piedi).
-//  phaseOffset diverso per entità: respiro e sobbalzo non sono mai sincroni.
-// ============================================================
-function procPhase(seed) {
-  const s = Math.abs(Number(seed) || 0);
-  return ((s * 0.6180339887) % 1) * Math.PI * 2;
-}
 function entityPhase(e) {
   // assegnata una volta sola: ricavarla dalla posizione faceva saltare il respiro a ogni spinta
   if (typeof e.phaseOffset !== 'number') e.phaseOffset = Math.random() * TAU;

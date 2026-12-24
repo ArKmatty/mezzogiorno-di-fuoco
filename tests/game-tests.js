@@ -395,5 +395,15 @@ test('mappa del piano: ogni volta diversa, con qualche stanza speciale', functio
   assert.ok(r.big > 15 && r.big < 70, 'stanze speciali su 40 piani: ' + r.big);
 });
 
+test('sfondi: resta in memoria solo la stanza in cui si e', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); var a = G.node; var b = G.floorPlan.nodes.find(function (n) { return n.id !== a; }).id; enterNode(1, b, {});');
+  assert.strictEqual(g.run('G.rooms[a].bg'), null);
+  assert.ok(g.run('!!G.room.bg'));
+  g.run('enterNode(1, a, {});');
+  assert.ok(g.run('!!G.room.bg && G.rooms[b].bg === null'));
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');

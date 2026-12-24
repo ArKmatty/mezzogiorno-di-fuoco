@@ -17,20 +17,6 @@ const Sfx = (function () {
 
   // Fallback no-op functions for when WebAudio is unavailable
   const noop = function () {};
-  const fallbackSfx = {
-    init: noop,
-    play: noop,
-    playShot: noop,
-    setWind: noop,
-    setMusicMood: noop,
-    toggleMute: function () { return false; },
-    setVolume: function () { return { volume: 1, muted: false }; },
-    changeVolume: function () { return { volume: 1, muted: false }; },
-    isMuted: function () { return false; },
-    getVolume: function () { return 1; },
-    isReady: function () { return false; },
-    audioInfo: function () { return { ready: false, state: 'unavailable', music: false, samples: 0, bank: 0 }; }
-  };
   let windGain = null, windLevel = 0.05, windLfo = null;
   let musicTimer = null, nextStep = 0, stepIdx = 0, mood = 'explore';
   const pluckCache = {};
@@ -133,15 +119,6 @@ const Sfx = (function () {
   }
 
   function now() { return ctx ? ctx.currentTime : 0; }
-
-  // Safe wrapper for audio operations that require a context
-  function audioSafe(fn, fallbackResult) {
-    if (!ctx || audioUnavailable) return fallbackResult;
-    try { return fn(); } catch (e) {
-      ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.LOW, extra: { operation: 'audio operation' } });
-      return fallbackResult;
-    }
-  }
 
   // ---------------- spari: sintesi western pixel-art ----------------
 // PRNG deterministico: ogni variante è riproducibile e leggera da generare.

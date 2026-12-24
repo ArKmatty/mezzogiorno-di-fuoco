@@ -416,7 +416,6 @@ const menu = { sel: 0, t: 0, bg: null };
 const pauseMenu = { sel: 0, hover: null, t: 0, from: 'playing' };
 const keyBind = { sel: 0, waiting: false, hover: null };
 const hub = { sel: 0, sel2: 0, t: 0, tick: 0, mode: 'main', npc: null, lines: null, line: 0, msg: '', msgT: 0, bg: null, px: 320, py: 264, vx: 0, vy: 0, walk: 0, moving: false, aim: -Math.PI / 2, near: -1 };
-let uiRects = [];
 let G = null, time = 0, lastT = 0;
 
 function baseState() {

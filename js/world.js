@@ -714,6 +714,15 @@ function makeEnemy(type, variant, x, y, rand, elite) {
   return e;
 }
 
+// lo sfondo di una stanza pesa da 8 a 29 MB: si tiene solo quello in cui si e', gli altri si
+// ridisegnano identici al rientro (il disegno dipende solo dal seme della stanza)
+function keepOneBackground(room) {
+  [G.rooms, G.secretRooms].forEach(function (all) {
+    for (const id in all || {}) if (all[id] !== room) all[id].bg = null;
+  });
+  if (!room.bg) room.bg = ART.buildBackground(room);
+}
+
 function enterNode(floor, node, opts) {
   opts = opts || {};
   const plan = G.floorPlan, pnode = FloorGen.nodeOf(plan, node) || { type: 'combat', layer: 1, doors: {}, theme: null };
@@ -756,6 +765,7 @@ function enterNode(floor, node, opts) {
     G.rooms[node] = room;
   }
   applyRoomBounds(room.sx, room.sy);
+  keepOneBackground(room);
   room.doors = makeRoomDoors(pnode, room.kind);
   G.room = room; G.theme = room.theme; G.floor = floor; G.node = node;
   G.lastTheme = room.theme; G.lastShape = room.shapeId; if (room.hazard) G.lastHazard = room.hazard;
@@ -871,6 +881,7 @@ function enterSecretRoom() {
     G.secretRooms[origin] = room;
   }
   applyRoomBounds(room.sx, room.sy);
+  keepOneBackground(room);
   room.doors = makeRoomDoors(null, 'secret');
   G.room = room; G.theme = room.theme; G.inSecret = true; G.lastTheme = room.theme; G.lastShape = room.shapeId; G.boss = null;
   G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];
