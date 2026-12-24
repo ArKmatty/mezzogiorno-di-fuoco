@@ -617,6 +617,182 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "bandito_a_colpito_davanti": {
+  "file": "assets/sprites/bandito_a_colpito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    128,
+    82
+   ]
+  ]
+ },
+ "bandito_a_colpito_dietro": {
+  "file": "assets/sprites/bandito_a_colpito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    128,
+    82
+   ]
+  ]
+ },
+ "bandito_a_colpito_lato": {
+  "file": "assets/sprites/bandito_a_colpito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    128,
+    82
+   ]
+  ]
+ },
+ "bandito_a_fermo_davanti": {
+  "file": "assets/sprites/bandito_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "bandito_a_fermo_dietro": {
+  "file": "assets/sprites/bandito_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "bandito_a_fermo_lato": {
+  "file": "assets/sprites/bandito_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "bandito_a_mira_davanti": {
+  "file": "assets/sprites/bandito_a_mira_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    82
+   ]
+  ]
+ },
+ "bandito_a_mira_dietro": {
+  "file": "assets/sprites/bandito_a_mira_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    82
+   ]
+  ]
+ },
+ "bandito_a_mira_lato": {
+  "file": "assets/sprites/bandito_a_mira_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    256,
+    82
+   ]
+  ]
+ },
+ "bandito_a_morte": {
+  "file": "assets/sprites/bandito_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    1640,
+    92
+   ]
+  ]
+ },
+ "bandito_a_passo_davanti": {
+  "file": "assets/sprites/bandito_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "bandito_a_passo_dietro": {
+  "file": "assets/sprites/bandito_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "bandito_a_passo_lato": {
+  "file": "assets/sprites/bandito_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "bandito_a_sparo_davanti": {
+  "file": "assets/sprites/bandito_a_sparo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    82
+   ]
+  ]
+ },
+ "bandito_a_sparo_dietro": {
+  "file": "assets/sprites/bandito_a_sparo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    82
+   ]
+  ]
+ },
+ "bandito_a_sparo_lato": {
+  "file": "assets/sprites/bandito_a_sparo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    82
+   ]
+  ]
+ },
  "bandito_walk": {
   "file": "assets/sprites/bandito_walk.png",
   "rects": [

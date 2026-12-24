@@ -15,7 +15,9 @@ var SCENERY = (function () {
     fx_fiamma: {}, fx_gas: {}, fx_stella: {}, fx_cannone: {}, fx_scheggia: {}, fx_pozza: {}, fx_vortice: {}, fx_scarica: {},
     fx_treno: {}, fx_fumo: {}, fx_cappello: {}, fx_fiasca: {}, fx_serpe: {}, fx_scintille: {},
     // eroe: fogli a fotogrammi 64x82 (la morte 164x92), usati da sprites.js
-    eroe_a_fermo_davanti: {}, eroe_a_fermo_lato: {}, eroe_a_fermo_dietro: {}, eroe_a_passo_davanti: {}, eroe_a_passo_lato: {}, eroe_a_passo_dietro: {}, eroe_a_sparo_davanti: {}, eroe_a_sparo_lato: {}, eroe_a_sparo_dietro: {}, eroe_a_morte: {}, fx_distintivo: {}, fx_mirino: {}, fx_binari: {},
+    eroe_a_fermo_davanti: {}, eroe_a_fermo_lato: {}, eroe_a_fermo_dietro: {}, eroe_a_passo_davanti: {}, eroe_a_passo_lato: {}, eroe_a_passo_dietro: {}, eroe_a_sparo_davanti: {}, eroe_a_sparo_lato: {}, eroe_a_sparo_dietro: {}, eroe_a_morte: {},
+    // bandito (pistolero): stessa misura dell'eroe
+    bandito_a_fermo_davanti: {}, bandito_a_fermo_lato: {}, bandito_a_fermo_dietro: {}, bandito_a_passo_davanti: {}, bandito_a_passo_lato: {}, bandito_a_passo_dietro: {}, bandito_a_mira_davanti: {}, bandito_a_mira_lato: {}, bandito_a_mira_dietro: {}, bandito_a_sparo_davanti: {}, bandito_a_sparo_lato: {}, bandito_a_sparo_dietro: {}, bandito_a_colpito_davanti: {}, bandito_a_colpito_lato: {}, bandito_a_colpito_dietro: {}, bandito_a_morte: {}, fx_distintivo: {}, fx_mirino: {}, fx_binari: {},
     // stanze: roccia del dirupo, ponti e pareti di legno (2 pixel di schermo per pixel, si ripetono)
     muro_dirupo: {}, muro_ponte: {}, muro_ponte_stretto: {}, muro_assi: {}, muro_assi_cima: {}, muro_assi_taglio: {},
     bandito_walk: { strip: true },

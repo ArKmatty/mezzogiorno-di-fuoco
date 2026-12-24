@@ -844,6 +844,19 @@ function drawEntity(g, e, t) {
   if (x < view.x - 64 || x > view.x + W + 64 || y < view.y - 64 || y > view.y + H + 64) return;
   if (e.dead) {
     const dt0 = e.deadT || 0;
+    // il bandito cade a fotogrammi: in ginocchio, poi a faccia avanti (piedi a 69, 82 in un riquadro 164x92)
+    const fall = e.type === 'pistolero' && SCENERY.get('bandito_a_morte');
+    if (fall) {
+      const u = 2 / 3, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
+      g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
+      g.translate(x + Math.cos(e.killAng || 0) * 18 * q, y + Math.sin(e.killAng || 0) * 10 * q);
+      g.scale(sd, 1);
+      const lie = clamp((dt0 - 0.2) / 0.2, 0, 1);
+      ART.ell(g, 1 + 14 * lie, 7, 11 + 9 * lie, 5, 'rgba(0,0,0,0.35)');
+      g.drawImage(fall, i * 164, 0, 164, 92, -69 * u, 8 * FOE_S - 82 * u, 164 * u, 92 * u);
+      g.restore();
+      return;
+    }
     // il cane ha la morte disegnata: niente rotazione, e resta visibile un po' di piu'
     const drawn = e.type === 'cane';
     const k = clamp(1 - (dt0 - (drawn ? 0.55 : 0.42)) / (drawn ? 0.3 : 0.43), 0, 1);
@@ -979,7 +992,7 @@ function drawEntity(g, e, t) {
   } else {
     const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
     const st = ART.BANDIT_DEFS[e.type].style;
-    const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: (e.type === 'scudiero' && !shieldUp(e)) ? null : set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant, anim: true };
+    const s = { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: (e.type === 'scudiero' && !shieldUp(e)) ? null : set.arm, bowler: st.bowler, flaps: st.flaps, t: e.t + e.variant, anim: true, foe: e };
     if (e.type === 'cavaliere') {
       const hpal = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
       drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: e.state === 'windup', charge: e.state === 'charge' }, set.pal, hpal); });
@@ -1005,7 +1018,7 @@ function drawEntity(g, e, t) {
         const hp = (e.variant % 3) === 0 ? CAVALLO_PAL : (e.variant % 3) === 1 ? CAVALLO_PAL2 : CAVALLO_PAL3;
         drawScaled(g, FOE_S, function (o) { ART.drawRider(o, { anim: true, aim: e.aim, moving: e.moving, walk: e.walk, t: e.t, windup: false, charge: false }, flashPal(set.pal), flashPal(hp)); });
       }
-      else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: s.t, anim: s.anim }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
+      else drawScaled(g, FOE_S, function (o) { ART.drawGunslinger(o, { aim: e.aim, moving: e.moving, moveAng: e.moveAng, walk: e.walk, recoil: e.recoil, arm: null, bowler: st.bowler, flaps: st.flaps, t: s.t, anim: s.anim, foe: e }, flashPal(e.type === 'boss' ? (ART.BOSS_SETS[bossCfg(e).id] || ART.BOSS_SET).pal : ART.BANDIT_SETS[e.type][0].pal)); });
       g.restore();
     }
     if (e.type === 'scudiero') {

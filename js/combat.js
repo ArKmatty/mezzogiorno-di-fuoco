@@ -160,7 +160,7 @@ function killEnemy(e, ang) {
     return;
   }
   const pal = enemyHatPal(e);
-  if (e.ai !== 'cane' && e.type !== 'caricatore') addHat(e.x, e.y - 9, pal, ang || 0, 130);
+  if (e.ai !== 'cane' && e.type !== 'caricatore' && e.type !== 'pistolero') addHat(e.x, e.y - 9, pal, ang || 0, 130);
   if (e.type === 'caricatore') addHat(e.x, e.y - 14, pal, ang || 0, 150);
   if (e.type === 'cavaliere') addHat(e.x, e.y - 16, pal, ang || 0, 150);
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 130; spawnSpark(e.x, e.y - 4, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 3 === 0 ? '#b3272c' : (i % 3 === 1 ? '#e0c08a' : '#6b4a2e'), 0.5, i % 2 ? 2 : 3); }
@@ -285,7 +285,7 @@ function updateWorld(dt) {
       e.deadT = (e.deadT || 0) + dt;
       if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 10);
       if (!e.fellDust && e.deadT > 0.08) { e.fellDust = true; spawnDust(e.x, e.y + 2, 4, 'big'); }
-      if (e.deadT > 0.85) G.enemies.splice(i, 1);
+      if (e.deadT > (e.type === 'pistolero' ? 1.25 : 0.85)) G.enemies.splice(i, 1);
       continue;
     }
     if (!p.dead) updateEnemy(e, dt * foeTime(e), p); else { e.vx = 0; e.vy = 0; e.moving = false; }

@@ -110,6 +110,24 @@
     const sheet = typeof SCENERY !== 'undefined' && SCENERY.get('eroe_a_' + kind + '_' + face);
     return sheet ? { sheet: sheet, id: kind + face, i: i, dy: dy } : null;
   }
+  // bandito: fermo, passo, mira, sparo e colpito, scelti dallo stato del nemico (s.foe)
+  const BANDITO_DY = { passo: [2, 3, 1, 0, 2, 3, 1, 0], mira: [1, 3, 3, 3], sparo: [2, 2, 3], colpito: [2, 3] };
+  function banditPose(s, face) {
+    const t = s.t || 0, e = s.foe || {}, rec = s.recoil || 0;
+    let kind = 'fermo', i = Math.floor(t * 5) % 8;
+    if (e.flash > 0.6) e.hurtAt = e.t;
+    const hurt = e.hurtAt === undefined ? 9 : e.t - e.hurtAt;
+    if (hurt < 0.2) { kind = 'colpito'; i = hurt < 0.09 ? 0 : 1; }
+    else if (rec > 0.4) { kind = 'sparo'; i = rec > 2.8 ? 0 : rec > 1.4 ? 1 : 2; }
+    else if (e.state === 'aim' || e.state === 'burst') { kind = 'mira'; i = e.state === 'aim' && e.stateT > 0.24 ? 0 : 1 + Math.floor(t * 14) % 3; }
+    else if (s.moving) {
+      kind = 'passo'; i = ((Math.floor((s.walk / (Math.PI * 2)) * 8) % 8) + 8) % 8;
+      if (Math.cos(s.moveAng - s.aim) < -0.3) i = 7 - i;
+    }
+    const dy = kind === 'fermo' ? (Math.sin((i / 8) * Math.PI * 2) > 0.3 ? 1 : 0) : BANDITO_DY[kind][i];
+    const sheet = typeof SCENERY !== 'undefined' && SCENERY.get('bandito_a_' + kind + '_' + face);
+    return sheet ? { sheet: sheet, id: 'b' + kind + face, i: i, dy: dy } : null;
+  }
   const heroTints = {};
   function heroSheet(pose, color) {
     if (!color) return pose.sheet;
@@ -145,7 +163,7 @@
     const gun = gunName(isHero);
     if (!ready(name) || !ready(gun)) return drawCode(g, s, P);
     const k = g.getTransform().a || 1; // pixel del canvas per unita d'arte
-    const color = P === ART.GHOST_PAL ? P.cloth : P.cloth === '#ffffff' ? '#ffffff' : null;
+    const color = P === ART.GHOST_PAL ? P.cloth : P.cloth === '#ffffff' ? '#ffffff' : P.tint || null;
     const src = (n) => (color ? tint(n, color) : IMG[n]);
 
     // braccio dalla spalla all'impugnatura, a quadretti grandi quanto i pixel del corpo
@@ -178,7 +196,7 @@
     };
     // braccio disegnato, ruotato intorno alla spalla insieme all'arma
     const armName = isHero ? 'braccio' : 'braccio_bandito';
-    const pose = isHero ? heroPose(s, face) : null;
+    const pose = s.corpse ? null : isHero ? heroPose(s, face) : banditPose(s, face);
     const breath = pose ? (pose.dy * PX) / k : ART.breathOf(s, PX / k);
     const drawFlash = (x) => { if (!color) ART.muzzleFlash(g, s, x, -1); };
     const drawSpriteArm = () => {
