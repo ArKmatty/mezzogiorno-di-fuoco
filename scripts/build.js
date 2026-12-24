@@ -10,6 +10,8 @@ const files = ['index.html', 'style.css'].concat(fs.readdirSync(path.join(root, 
 const spriteDir = path.join(root, 'assets', 'sprites');
 if (fs.existsSync(spriteDir)) fs.readdirSync(spriteDir).filter(function (f) { return /\.png$/.test(f); }).forEach(function (f) { files.push('assets/sprites/' + f); });
 
+if (fs.existsSync(path.join(root, 'assets', 'audio', 'menu-theme.mp3'))) files.push('assets/audio/menu-theme.mp3');
+
 function listDir(dir, prefix) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).reduce(function (out, e) {

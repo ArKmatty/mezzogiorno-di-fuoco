@@ -1137,7 +1137,8 @@ function menuKey(code, key) {
   else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') menuActivate(menu.sel);
 }
 function menuActivate(i) {
-  if (i === 0) { Sfx.play('doorOpen'); toHub(); }
+  if (screenFade) return;
+  if (i === 0) { Sfx.play('doorOpen'); fadeTo(toHub); }
   else if (i === 1) { Sfx.play('doorOpen'); startRun({ daily: true }); }
   else if (i === 2) { G.state = 'help'; Sfx.play('switchW'); }
   else if (i === 3) toggleMute();

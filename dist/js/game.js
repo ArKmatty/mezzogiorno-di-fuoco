@@ -206,12 +206,33 @@ function render(t) {
   if (G.state === 'playing' || G.state === 'transitionIn') drawReticle(g);
   if (G.mapOpen && (G.state === 'playing' || G.state === 'transitionIn')) drawFloorMap(g, t);
 }
+// dissolvenza tra due schermate: si scurisce, si cambia, si riapre
+const SCREEN_FADE = 0.45;
+let screenFade = null;
+function fadeTo(action) { if (!screenFade) screenFade = { t: 0, action: action }; }
+function updateScreenFade(dt) {
+  if (!screenFade) return;
+  screenFade.t += dt;
+  if (screenFade.action && screenFade.t >= SCREEN_FADE) { screenFade.action(); screenFade.action = null; }
+  if (screenFade.t >= SCREEN_FADE * 2) screenFade = null;
+}
+function drawScreenFade(g) {
+  if (!screenFade) return;
+  const a = 1 - Math.abs(screenFade.t - SCREEN_FADE) / SCREEN_FADE;
+  g.setTransform(ART.RS, 0, 0, ART.RS, 0, 0);
+  g.fillStyle = 'rgba(14,8,5,' + clamp(a, 0, 1).toFixed(3) + ')';
+  g.fillRect(0, 0, W, H);
+}
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
   lastT = now;
   if (G.state !== 'paused' && G.state !== 'pausedHelp' && G.state !== 'pausedKeys') time += dt;
   update(dt);
+  updateScreenFade(dt);
+  // durante la dissolvenza il brano sta gia scendendo al volume del rifugio
+  Sfx.updateTrack(dt, screenFade ? 'hub' : G.state);
   render(time);
+  drawScreenFade(ctx);
   requestAnimationFrame(frame);
 }
 function boot() {

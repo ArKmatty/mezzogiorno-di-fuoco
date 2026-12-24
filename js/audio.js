@@ -108,6 +108,7 @@ const Sfx = (function () {
 
       startWind();
       startMusic();
+      loadTrack();
       ready = true;
     } catch (e) {
       ErrorHandler.log(e, { category: ErrorHandler.CATEGORY.AUDIO, severity: ErrorHandler.SEVERITY.HIGH, extra: { operation: 'audio graph setup' } });
@@ -992,6 +993,29 @@ const Sfx = (function () {
     }
   }
 
+  // ---------------- brano registrato per menu e rifugio ----------------
+  // Se il file manca (o non si carica) resta la musica sintetizzata.
+  const TRACK_SRC = 'assets/audio/menu-theme.mp3';
+  const TRACK_LEVEL = { menu: 1, help: 1, hub: 0.45 };
+  const TRACK_GAIN = 0.6, TRACK_FADE = 0.8; // volume a pieno livello, secondi di dissolvenza
+  let track = null, trackLevel = 0, trackOn = false;
+
+  function loadTrack() {
+    if (track || typeof Audio === 'undefined') return;
+    track = new Audio(TRACK_SRC);
+    track.loop = true; track.preload = 'auto'; track.volume = 0;
+  }
+  // chiamata a ogni fotogramma con la schermata corrente
+  function updateTrack(dt, scene) {
+    if (!track || track.error || track.readyState < 2) { trackOn = false; return; }
+    const target = TRACK_LEVEL[scene] || 0, step = dt / TRACK_FADE;
+    trackLevel = trackLevel < target ? Math.min(target, trackLevel + step) : Math.max(target, trackLevel - step);
+    trackOn = target > 0;
+    track.volume = clamp01(trackLevel * TRACK_GAIN * (muted ? 0 : volume));
+    if (trackLevel > 0 && track.paused) { const p = track.play(); if (p) p.catch(function () {}); }
+    else if (trackLevel === 0 && !track.paused) track.pause();
+  }
+
   function startMusic() {
     stepIdx = 0;
     nextStep = ctx.currentTime + 0.5;
@@ -999,7 +1023,7 @@ const Sfx = (function () {
       if (!ctx || ctx.state !== 'running') return;
       if (nextStep < ctx.currentTime - 1.2) nextStep = ctx.currentTime + 0.15;
       while (nextStep < ctx.currentTime + 0.7) {
-        scheduleStep(stepIdx, nextStep);
+        if (!trackOn) scheduleStep(stepIdx, nextStep);
         nextStep += stepDur();
         stepIdx++;
       }
@@ -1484,7 +1508,7 @@ const Sfx = (function () {
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
   return {
-    init, play, playShot, setWind, setMusicMood, toggleMute, setVolume, changeVolume,
+    init, play, playShot, setWind, setMusicMood, updateTrack, toggleMute, setVolume, changeVolume,
     isMuted: () => muted, getVolume: () => volume, isReady: () => ready,
     audioInfo: () => {
       let samples = 0, bank = 0;
