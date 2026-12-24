@@ -1422,7 +1422,8 @@ function killPlayer(p) {
   p.dead = true; p.hp = 0; p.rollT = 0; p.rollRecT = 0; p.rollIF = 0; p.fireCD = 0; p.vx = 0; p.vy = 0;
   G.deathT = 0; G.hurtFlash = 0.7; G.hitstop = Math.max(G.hitstop, 0.12);
   Sfx.play('playerDie'); addShake(5, 0.35);
-  addHat(p.x, p.y - 9, heroSet().pal, -Math.PI / 2, 150);
+  // col costume classico il cappello che vola e' gia' nei fotogrammi della caduta
+  if (SAVE.skin && SAVE.skin !== 'classico') addHat(p.x, p.y - 9, heroSet().pal, -Math.PI / 2, 150);
   for (let i = 0; i < 10; i++) { const aa = Math.random() * TAU, sp = 40 + Math.random() * 90; spawnSpark(p.x, p.y - 6, Math.cos(aa) * sp, Math.sin(aa) * sp - 30, i % 2 ? '#f2d8a8' : '#b5793a', 0.5, 2); }
   spawnDust(p.x, p.y, 8, 'big');
 }

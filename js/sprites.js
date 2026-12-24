@@ -83,6 +83,47 @@
     g.drawImage(im, 0, 0, im.width, hip, -w / 2, top + bodyDy, w, hip * sc);
   };
 
+  // ---------------- eroe a fotogrammi ----------------
+  // fogli 64x82 con i piedi alla riga 80; off = dove sta il disegno di partenza nel fotogramma
+  const HERO_W = 64, HERO_H = 82, HERO_BASE = 80;
+  const HERO_OFF = { davanti: [9, 15], lato: [7, 14], dietro: [8, 14] };
+  const PASSO_DY = [1, 2, 1, -1, 1, 2, 1, -1];
+  // che fotogramma mostrare: foglio, numero e di quanto e' sceso il busto (serve all'arma e agli oggetti)
+  const kick = { t: -9, last: 0 };
+  function heroPose(s, face) {
+    const t = typeof G !== 'undefined' && G ? G.runTime : 0;
+    let kind = 'fermo', i = Math.floor(t * 5) % 8, dy = Math.sin((i / 8) * Math.PI * 2) > 0.3 ? 1 : 0;
+    if (s.moving) {
+      kind = 'passo';
+      i = ((Math.floor((s.walk / (Math.PI * 2)) * 8) % 8) + 8) % 8;
+      if (Math.cos(s.moveAng - s.aim) < -0.3) i = 7 - i; // si cammina all'indietro
+      dy = PASSO_DY[i];
+    }
+    // sparo: parte quando il rinculo sale e dura un quinto di secondo, uguale per tutte le armi
+    if (s.gear) {
+      const rec = s.recoil || 0;
+      if (rec > kick.last + 0.3 || t < kick.t) kick.t = rec > 0.3 ? t : -9;
+      kick.last = rec;
+      const el = t - kick.t;
+      if (!s.moving && el < 0.2) { kind = 'sparo'; i = el < 0.06 ? 0 : el < 0.13 ? 1 : 2; dy = i < 2 ? 1 : 0; }
+    }
+    const sheet = typeof SCENERY !== 'undefined' && SCENERY.get('eroe_a_' + kind + '_' + face);
+    return sheet ? { sheet: sheet, id: kind + face, i: i, dy: dy } : null;
+  }
+  const heroTints = {};
+  function heroSheet(pose, color) {
+    if (!color) return pose.sheet;
+    const key = pose.id + color;
+    if (!heroTints[key]) {
+      const c = document.createElement('canvas'); c.width = pose.sheet.width; c.height = pose.sheet.height;
+      const x = c.getContext('2d');
+      x.drawImage(pose.sheet, 0, 0);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+      heroTints[key] = c;
+    }
+    return heroTints[key];
+  }
+
   const drawCode = ART.drawGunslinger;
   ART.drawGunslinger = function (g, s, P) {
     const isHero = !!s.hero || P.kind === 'hero';
@@ -137,7 +178,8 @@
     };
     // braccio disegnato, ruotato intorno alla spalla insieme all'arma
     const armName = isHero ? 'braccio' : 'braccio_bandito';
-    const breath = ART.breathOf(s, PX / k);
+    const pose = isHero ? heroPose(s, face) : null;
+    const breath = pose ? (pose.dy * PX) / k : ART.breathOf(s, PX / k);
     const drawFlash = (x) => { if (!color) ART.muzzleFlash(g, s, x, -1); };
     const drawSpriteArm = () => {
       const arm = src(armName), im = src(gun);
@@ -178,6 +220,16 @@
       // davanti e dietro si specchiano perche' la spalla libera stia dal lato della mira
       const flip = face === 'lato' ? ax < 0 : (face === 'davanti' ? ax > 0 : ax < 0);
       if (flip) g.scale(-1, 1);
+      if (pose && !s.corpse) {
+        const q = PX / k;
+        g.drawImage(heroSheet(pose, color), pose.i * HERO_W, 0, HERO_W, HERO_H, (-HERO_W / 2) * q, FEET - HERO_BASE * q, HERO_W * q, HERO_H * q);
+        if (s.gear && !color) {
+          g.translate((-HERO_W / 2 + HERO_OFF[face][0]) * q, FEET + (-HERO_BASE + HERO_OFF[face][1] + pose.dy) * q); g.scale(q, q);
+          drawGear(g, GEAR_BODY[face], 1.5);
+        }
+        g.restore();
+        return;
+      }
       if (s.anim && !steps && !s.corpse) ART.drawBody(g, im, w, h, FEET - h, PX / k, s);
       else g.drawImage(im, -w / 2, FEET - h - bob, w, h);
       // oggetti addosso, in pixel dello sprite

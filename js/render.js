@@ -697,7 +697,20 @@ function drawPlayer(g, t) {
   const p = G.player; if (!p) return;
   const x = Math.round(p.x), y = Math.round(p.y);
   if (p.dead) {
-    ART.ell(g, x + 1, y + 6, 13, 5, 'rgba(0,0,0,0.28)');
+    // l'ombra segue il corpo che cade all'indietro
+    const slide = Math.min(1, G.deathT / 0.5) * 34 * (Math.cos(p.aim) < 0 ? 1 : -1);
+    ART.ell(g, x + 1 + slide, y + 8, 15, 5, 'rgba(0,0,0,0.28)');
+    const fall = (typeof SAVE === 'undefined' || !SAVE.skin || SAVE.skin === 'classico') && SCENERY.get('eroe_a_morte');
+    if (fall) {
+      // caduta a fotogrammi: piedi a (116, 82) in un riquadro 164x92, specchiata se guardava a sinistra
+      const u = 2 / 3, i = Math.min(9, Math.floor(G.deathT * 10));
+      g.save(); g.imageSmoothingEnabled = false;
+      g.translate(x, y);
+      if (Math.cos(p.aim) < 0) g.scale(-1, 1);
+      g.drawImage(fall, i * 164, 0, 164, 92, -116 * u, 8 * HERO_S - 82 * u, 164 * u, 92 * u);
+      g.restore();
+      return;
+    }
     g.save(); g.globalAlpha = 0.85;
     g.translate(x, y);
     drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: false, moveAng: 0, walk: 0, recoil: 0, arm: null, bowler: false, flaps: false, hero: true, t: 0 }, heroSet().pal); });
@@ -771,7 +784,7 @@ function drawPlayer(g, t) {
   // lampo alla bocca della pistola, breve e leggibile
   if (p.muzzleT > 0) {
     const k = clamp(p.muzzleT / 0.07, 0, 1), s = (1.3 + k * 1.1) * (p.muzzleS || 1);
-    const mx = p.x + Math.cos(p.muzzleA) * 21, my = p.y - 6 + Math.sin(p.muzzleA) * 21;
+    const mx = p.x + Math.cos(p.muzzleA) * 24, my = p.y - 14 + Math.sin(p.muzzleA) * 24;
     const ax = Math.cos(p.muzzleA), ay = Math.sin(p.muzzleA);
     g.save(); g.globalAlpha = 0.9 * k;
     ART.rect(g, mx - 1, my - 1, 3, 3, '#fff6d0');

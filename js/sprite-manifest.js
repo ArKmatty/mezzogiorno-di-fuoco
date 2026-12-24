@@ -1362,6 +1362,116 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "eroe_a_fermo_davanti": {
+  "file": "assets/sprites/eroe_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "eroe_a_fermo_dietro": {
+  "file": "assets/sprites/eroe_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "eroe_a_fermo_lato": {
+  "file": "assets/sprites/eroe_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "eroe_a_morte": {
+  "file": "assets/sprites/eroe_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    1640,
+    92
+   ]
+  ]
+ },
+ "eroe_a_passo_davanti": {
+  "file": "assets/sprites/eroe_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "eroe_a_passo_dietro": {
+  "file": "assets/sprites/eroe_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "eroe_a_passo_lato": {
+  "file": "assets/sprites/eroe_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    82
+   ]
+  ]
+ },
+ "eroe_a_sparo_davanti": {
+  "file": "assets/sprites/eroe_a_sparo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    82
+   ]
+  ]
+ },
+ "eroe_a_sparo_dietro": {
+  "file": "assets/sprites/eroe_a_sparo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    82
+   ]
+  ]
+ },
+ "eroe_a_sparo_lato": {
+  "file": "assets/sprites/eroe_a_sparo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    82
+   ]
+  ]
+ },
  "eroe_roll_davanti": {
   "file": "assets/sprites/eroe_roll_davanti.png",
   "rects": [
