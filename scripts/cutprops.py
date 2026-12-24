@@ -60,4 +60,5 @@ def main(folder):
     save('item_dinamite', shrink(guns[3], width=old.width))
 
 
-main(sys.argv[1])
+if __name__ == '__main__':
+    main(sys.argv[1])

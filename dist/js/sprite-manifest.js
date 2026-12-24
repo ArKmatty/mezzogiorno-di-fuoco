@@ -1904,19 +1904,19 @@ var SPRITE_MANIFEST = {
    [
     12,
     2,
-    80,
+    96,
     128
    ],
    [
-    104,
+    120,
     2,
-    62,
+    66,
     128
    ],
    [
-    178,
+    198,
     2,
-    79,
+    96,
     128
    ]
   ]
@@ -1925,10 +1925,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/toro_charge_lunge.png",
   "rects": [
    [
-    2,
-    2,
-    109,
-    121
+    0,
+    0,
+    132,
+    104
    ]
   ],
   "base": "toro",
@@ -1938,10 +1938,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/toro_charge_skid.png",
   "rects": [
    [
-    2,
-    2,
-    105,
-    134
+    0,
+    0,
+    127,
+    117
    ]
   ],
   "base": "toro",
@@ -1951,10 +1951,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/toro_charge_windup.png",
   "rects": [
    [
-    2,
-    2,
-    101,
-    121
+    0,
+    0,
+    126,
+    107
    ]
   ],
   "base": "toro",
@@ -1964,28 +1964,28 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/toro_walk.png",
   "rects": [
    [
-    2,
+    12,
     3,
-    76,
+    101,
     127
    ],
    [
-    90,
-    2,
-    64,
-    128
+    125,
+    3,
+    83,
+    127
    ],
    [
-    166,
-    2,
-    76,
-    128
+    220,
+    3,
+    85,
+    127
    ],
    [
-    254,
-    2,
-    64,
-    128
+    317,
+    4,
+    101,
+    126
    ]
   ],
   "base": "toro",
