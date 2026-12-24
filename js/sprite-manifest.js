@@ -380,9 +380,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     138,
-    60
+    59
    ]
   ]
  },
@@ -512,9 +512,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     60,
-    60
+    59
    ]
   ]
  },
@@ -523,9 +523,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     62,
-    51
+    50
    ]
   ]
  },
@@ -622,9 +622,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    1,
     68,
-    60
+    59
    ]
   ]
  },
