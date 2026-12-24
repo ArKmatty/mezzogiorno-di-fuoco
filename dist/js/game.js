@@ -83,7 +83,8 @@ function drawFloorMap(g, t) {
     const isCur = nd.id === curId, vis = nd.visited;
     let w = 24, h = 18;
     if (nd.type === 'boss') { w = 30; h = 22; }
-    const look = mapNodeLook(nd.type, vis, isCur);
+    // l'elite ha la chiave: appena la stanza e nota si vede dov'e
+    const look = mapNodeLook(nd.type, vis || nd.type === 'elite', isCur);
     g.save();
     if (!vis) g.globalAlpha = 0.85;
     const rx = Math.round(p.x - w / 2), ry = Math.round(p.y - h / 2);
@@ -99,6 +100,10 @@ function drawFloorMap(g, t) {
     if (nd.secret && vis) { ART.rect(g, rx + w + 1, ry - 1, 4, 4, '#0d0706'); ART.rect(g, rx + w + 2, ry, 2, 2, '#9fd0e8'); }
     // forziere non ancora aperto in una stanza gia visitata
     const rm = G.rooms && G.rooms[nd.id];
+    if (nd.type === 'boss' && floorNeedsKey()) drawUpIcon(g, 'lucchetto', rx + w, ry, 1);
+    if (nd.type === 'elite' && floorNeedsKey()) drawUpIcon(g, 'chiave', rx + w, ry, 1);
+    // oggetto lasciato sul piedistallo
+    if (vis && !nd.secret && rm && rm.itemSpec && rm.itemSpec.spawned && !rm.itemSpec.taken) drawUpIcon(g, rm.itemSpec.id, rx + 2, ry - 4, 0.9);
     if (vis && nd.type !== 'boss' && !nd.secret && rm && rm.chestSpec && !rm.chestSpec.taken) {
       const cx = rx + w - 8, cy = ry - 7;
       drawMapChest(g, cx, cy, 1);
@@ -253,7 +258,7 @@ function boot() {
     finishTransitionOut: finishTransitionOut, giveSecondary: giveSecondary, applyUpgrade: applyUpgrade, pickLootCard: pickLootCard, buildLootChoices: buildLootChoices,
     rerollLoot: rerollLoot, skipLoot: skipLoot, openShop: openShop, buyShopItem: buyShopItem, leaveShop: leaveShop, keyDown: keyDown, isGameKey: isGameKey, dailyKey: dailyKey, dailySeed: dailySeed, enterNextFloor: enterNextFloor,
     buildShopItems: buildShopItems, pauseActivate: pauseActivate, adjustShake: adjustShake, cycleShake: cycleShake, keyBind: keyBind,
-    spawnChest: spawnChest, openChest: openChest, killEnemy: killEnemy, hitEnemy: hitEnemy, startPhase: startPhase,
+    spawnChest: spawnChest, spawnPedestal: spawnPedestal, openChest: openChest, floorNeedsKey: floorNeedsKey, killEnemy: killEnemy, hitEnemy: hitEnemy, startPhase: startPhase,
     startSecretTransition: startSecretTransition, flipProp: flipProp, damageProp: damageProp, breakCrack: breakCrack,
     updateInteract: updateInteract, doInteract: doInteract, updateCamera: updateCamera, updateHubWalk: updateHubWalk, chamberPipState: chamberPipState, spawnRing: spawnRing, damagePlayer: damagePlayer, killPlayer: killPlayer, collectDodge: collectDodge, startRoll: startRoll, enemyVisible: enemyVisible, losClear: losClear, inCoverAt: inCoverAt, makeEnemy: makeEnemy, computeFlowField: computeFlowField, findCoverSpot: findCoverSpot, findPeekSpot: findPeekSpot, navDir: navDir, addHeart: addHeart, heartDropChance: heartDropChance, setMouse: function (x, y) { mouse.x = x; mouse.y = y; },
     setVolume: function (v) { const st = Sfx.setVolume(v); G.volVal = st.volume; G.muted = st.muted; return st; },

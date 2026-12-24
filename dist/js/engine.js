@@ -371,7 +371,7 @@ function updateInteract() {
     const c = G.chests[i];
     if (c.open || c.spawnT > 0) continue;
     const d = Math.hypot(pl.x - c.x, pl.y - c.y);
-    if (d < 30) { const sc = d - 100; if (sc < bestScore) { bestScore = sc; best = { type: 'chest', ref: c, x: c.x, y: c.y - 2, label: 'APRI' }; } }
+    if (d < 30) { const sc = d - 100; if (sc < bestScore) { bestScore = sc; best = { type: 'chest', ref: c, x: c.x, y: c.y - 2, label: c.kind === 'item' ? 'PRENDI' : 'APRI' }; } }
   }
   const ck = room && room.crack;
   if (ck && (!ck.broken || secretPending()) && canBreakCrack()) {
@@ -417,10 +417,24 @@ function canBreakCrack() {
   const room = G.room;
   return !!room && room.crack && (room.kind !== 'combat' || (G.door.state === 'open' && room.cleared));
 }
-// una stanza segreta gia aperta resta raggiungibile finche il suo forziere non e stato preso
+// una stanza segreta gia aperta resta raggiungibile finche il suo premio non e stato preso
 function secretPending() {
   const s = G.secretRooms && G.secretRooms[G.node];
-  return !!(s && s.chestSpec && !s.chestSpec.taken);
+  return !!(s && ((s.chestSpec && !s.chestSpec.taken) || (s.itemSpec && !s.itemSpec.taken)));
+}
+// ---------------- chiave del boss ----------------
+// senza elite nel piano la porta del boss e aperta
+function floorNeedsKey() {
+  const plan = G.floorPlan;
+  return !!plan && !plan.hasKey && plan.nodes.some(function (n) { return n.type === 'elite'; });
+}
+function bossLocked(door) { return !!door && !!G.floorPlan && door.target === G.floorPlan.bossId && floorNeedsKey(); }
+function giveBossKey() {
+  G.floorPlan.hasKey = true;
+  showToast({ kind: 'upgrade', title: 'CHIAVE', name: 'Chiave del boss', desc: 'La porta del boss si può aprire', col: '#ffd24a', icon: 'chiave' });
+  addText(G.player.x, G.player.y - 40, 'CHIAVE!', '#ffe36a', 1.3);
+  spawnRing(G.player.x, G.player.y - 4, 6, 70, 0.34, '255,230,120', 0.6);
+  Sfx.play('itemGet');
 }
 function breakCrack() {
   const room = G.room; if (!room || !room.crack) return;
@@ -528,35 +542,38 @@ function makeLootCard(type, id, p, titleOverride) {
   const def = DATA.UPGRADES[id], n = p.ups[id] || 0;
   return { type: 'upgrade', id: id, title: titleOverride || 'POTENZIAMENTO', name: def.name, desc: def.desc, col: def.col, syn: synHintsFor(id, p), level: n + 1, owned: n };
 }
-// tre carte per il forziere: l'arma (se prevista) piu due potenziamenti; il forziere del boss mette in palio l'arma sbloccata
-function buildLootChoices(kind, reward) {
+// la carta arma di un forziere, se ne esce una; il boss mette in palio l'arma sbloccata
+function weaponCard(kind, reward) {
   const p = G.player, hasSec = !!p.wep.secondary, pool = weaponPool();
-  const cards = [];
   if (reward) {
     const card = makeLootCard('weapon', reward, p, 'ARMA SBLOCCATA');
     card.desc = 'ORA È NEL TUO POOL PER SEMPRE';
-    cards.push(card);
-  } else {
-    let wantWeapon;
-    if (kind === 'boss') wantWeapon = !hasSec;
-    else {
-      const odds = CFG.loot[kind === 'gold' ? 'gold' : 'wood'];
-      wantWeapon = Math.random() < (hasSec ? odds.withWeapon : odds.noWeapon);
-    }
-    if (wantWeapon) {
-      const others = pool.filter(function (id) { return !alreadyOwned(id); });
-      let id;
-      if (!hasSec) id = pool[Math.floor(Math.random() * pool.length)];
-      else if (others.length) id = others[Math.floor(Math.random() * others.length)];
-      else id = p.wep.secondary.id;
-      cards.push(makeLootCard('weapon', id, p));
-    }
+    return card;
   }
+  let wantWeapon;
+  if (kind === 'boss') wantWeapon = !hasSec;
+  else {
+    const odds = CFG.loot[kind === 'gold' ? 'gold' : 'wood'];
+    wantWeapon = Math.random() < (hasSec ? odds.withWeapon : odds.noWeapon);
+  }
+  if (!wantWeapon) return null;
+  const others = pool.filter(function (id) { return !alreadyOwned(id); });
+  let id;
+  if (!hasSec) id = pool[Math.floor(Math.random() * pool.length)];
+  else if (others.length) id = others[Math.floor(Math.random() * others.length)];
+  else id = p.wep.secondary.id;
+  return makeLootCard('weapon', id, p);
+}
+// tre carte per il premio di un evento: l'arma (se prevista) piu i potenziamenti
+function buildLootChoices(kind) {
+  const p = G.player, cards = [];
+  const weapon = weaponCard(kind);
+  if (weapon) cards.push(weapon);
   const ups = pickUpgrades(3 - cards.length);
   for (let i = 0; i < ups.length; i++) cards.push(makeLootCard('upgrade', ups[i], p));
   return cards;
 }
-// il giocatore sceglie una carta: si applica il bottino e si torna al gioco (o alla seconda scelta dopo un'imboscata)
+// il giocatore sceglie una carta: si applica il bottino e si torna al gioco
 function pickLootCard(i) {
   const L = G.loot; if (!L || G.state !== 'loot') return null;
   const card = L.cards[i]; if (!card) return null;
@@ -568,12 +585,6 @@ function pickLootCard(i) {
   G.toast = null; // il avviso della carta scelta compare subito
   showToast(toast);
   Sfx.play('itemGet');
-  if (L.bonusNext) {
-    // l'imboscata paga un potenziamento bonus: si sceglie una seconda carta
-    const bonus = pickUpgrades(3).map(function (id) { return makeLootCard('upgrade', id, p, 'TESORO'); });
-    G.loot = { t: 0, sel: 1, cards: bonus, bonusNext: false, bonusTitle: true, rerollsLeft: L.rerollsLeft };
-    return card;
-  }
   G.loot = null; G.state = 'playing'; G.fade = 0;
   clearGameplayInput();
   return card;
@@ -597,7 +608,6 @@ function rerollLoot() {
   for (let i = 0; i < L.cards.length; i++) {
     if (L.cards[i].type !== 'upgrade') continue;
     const card = makeLootCard('upgrade', picks[k++], p, L.cards[i].titleOverride || undefined);
-    if (L.bonusTitle) card.title = 'TESORO';
     L.cards[i] = card;
   }
   L.rerollsLeft -= 1; L.sel = 1; L.t = 0;
@@ -627,8 +637,9 @@ function buildShopItems() {
   items.push({ id: 'heal', name: 'Cura', cost: CFG.shop.heal, sold: false, avail: p.hp < p.maxHp, desc: '+1 vita' });
   const sdef = sec ? DATA.WEAPONS[sec.id] : null;
   items.push({ id: 'ammo', name: 'Munizioni', cost: CFG.shop.ammo, sold: false, avail: !!sdef && sec.reserve < sdef.reserveMax, desc: sdef ? 'Ricarica piena: ' + sdef.name : "Serve un'arma secondaria" });
-  const upId = pickUpgrades(1)[0];
-  items.push({ id: 'upgrade', name: 'Potenziamento', cost: CFG.shop.upgrade, sold: false, avail: !!upId, desc: 'Ottieni: ' + (DATA.UPGRADES[upId] ? DATA.UPGRADES[upId].name : upId), upgradeId: upId });
+  pickUpgrades(2).forEach(function (upId) {
+    items.push({ id: 'upgrade', name: 'Potenziamento', cost: CFG.shop.upgrade, sold: false, avail: true, desc: 'Ottieni: ' + DATA.UPGRADES[upId].name, upgradeId: upId });
+  });
   return items;
 }
 function openShop() {
@@ -670,6 +681,7 @@ function findChestSpot(px, py) {
     let ok = x > A.x0 + 24 && x < A.x1 - 24 && y > A.y0 + 24 && y < A.y1 - 16;
     for (let k = 0; k < room.colliders.length && ok; k++) if (colliderDistPoint(room.colliders[k], x, y) < 22) ok = false;
     for (let k = 0; k < room.dyn.length && ok; k++) { const pr = room.dyn[k]; if (pr.big && dynGap(pr, x, y) < 20) ok = false; }
+    for (let k = 0; k < G.chests.length && ok; k++) if (Math.hypot(x - G.chests[k].x, y - G.chests[k].y) < 48) ok = false;
     if (ok && Math.hypot(x - G.player.x, y - G.player.y) > 28) return { x: x, y: y };
   }
   return { x: cx, y: sy - 150 };
@@ -680,6 +692,56 @@ function spawnChest(kind) {
   Sfx.play('ammo');
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; spawnSpark(sp.x, sp.y, Math.cos(a) * (40 + Math.random() * 50), Math.sin(a) * (30 + Math.random() * 40) - 30, '#ffe36a', 0.45, 2); }
 }
+function spawnPedestal(spec) {
+  if (!spec.id) spec.id = pickUpgrades(1)[0];
+  const sp = findChestSpot(CFG.door.centerX, G.room.kind === 'boss' ? 186 : CFG.spawn.y - 150);
+  G.chests.push({ x: sp.x, y: sp.y, kind: 'item', spec: spec, open: false, spawnT: 0.7, t: 0 });
+  Sfx.play('ammo');
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; spawnSpark(sp.x, sp.y, Math.cos(a) * (40 + Math.random() * 50), Math.sin(a) * (30 + Math.random() * 40) - 30, DATA.UPGRADES[spec.id].col, 0.45, 2); }
+}
+// entrando in una stanza tornano i premi apparsi e non ancora presi
+function respawnRewards(room) {
+  if (room.itemSpec && room.itemSpec.spawned && !room.itemSpec.taken) spawnPedestal(room.itemSpec);
+  if (room.chestSpec && room.chestSpec.spawned && !room.chestSpec.taken) spawnChest(room.chestSpec.kind);
+}
+function countChest() {
+  if (G.runStats) { G.runStats.chests++; SAVE.counters.chests = (SAVE.counters.chests || 0) + 1; saveGame(); }
+}
+// prende l'oggetto dal piedistallo; nella stanza del tesoro puo scattare un'imboscata
+function takeItem(c) {
+  const room = G.room, p = G.player;
+  c.open = true; c.t = 0; c.spec.taken = true;
+  countChest();
+  const toast = applyUpgrade(c.spec.id); toast.life = 3.4;
+  G.toast = null; showToast(toast);
+  Sfx.play('itemGet');
+  G.hudFlash = 0.4;
+  spawnRing(c.x, c.y - 14, 4, 60, 0.3, '255,230,140', 0.7);
+  for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 90; spawnSpark(c.x, c.y - 18, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 2 ? DATA.UPGRADES[c.spec.id].col : '#fff6d0', 0.5, 2); }
+  if (room && room.mod === 'tesoro' && room.kind === 'combat' && rollAmbush(room, c.x, c.y, 0.32 + (G.floor - 1) * 0.06)) {
+    // l'imboscata si paga in crediti
+    addCredits(Math.round(25 * (1 + 0.5 * (p.ups.fortuna || 0))), c.x, c.y - 34);
+  }
+}
+// l'imboscata richiude le porte e fa entrare altri banditi
+function rollAmbush(room, x, y, chance) {
+  const rdoors = (room.doors || []).filter(function (d) { return d.target !== 'next' && d.target !== 'back'; });
+  if (!rdoors.length) return false;
+  Sfx.play('gamble');
+  if (Math.random() >= chance) return false;
+  Sfx.play('trap');
+  room.reinforce = room.reinforce || [];
+  const nAmb = G.floor >= 3 ? 3 : 2;
+  for (let i = 0; i < nAmb; i++) {
+    room.reinforce.push({ t: 0.6 + i * 0.5, type: pickReinforceType(G.floor), dir: rdoors[i % rdoors.length].dir, state: 'wait', warnT: 0, done: false, elite: false });
+  }
+  // le porte si sigillano finche l'imboscata non e finita
+  room.cleared = false;
+  G.door.state = 'closed'; G.door.openT = 0; G.door.bumpMsg = 0; G.bannerT = 0; G.clearDelay = -1;
+  addText(x, y - 36, 'IMBOSCATA!', '#ff7a4a', 1.3);
+  addShake(2.5, 0.2);
+  return true;
+}
 function updateChests(dt) {
   for (let i = 0; i < G.chests.length; i++) {
     const c = G.chests[i];
@@ -689,43 +751,30 @@ function updateChests(dt) {
 }
 function openChest(c) {
   if (!c || c.open) return;
+  if (c.kind === 'item') { takeItem(c); return; }
   c.open = true; c.t = 0;
-  if (G.room && G.room.chestSpec) G.room.chestSpec.taken = true;
-  if (G.runStats) { G.runStats.chests++; SAVE.counters.chests = (SAVE.counters.chests || 0) + 1; saveGame(); }
+  const room = G.room, spec = room && room.chestSpec;
+  if (spec) spec.taken = true;
+  countChest();
   Sfx.play('chestOpen');
   const p = G.player, luck = p.ups.fortuna || 0;
   const istinto = !!(p.syn && p.syn.istinto);
   const cmul = 1 + 0.5 * luck + (istinto ? 0.25 : 0);
-  const gold = c.kind === 'gold', room = G.room;
-  // forziere d'oro: possibilita di imboscata (rischio) e ricompensa extra (tesoro)
-  let ambush = false;
-  const rdoors = room && room.doors ? room.doors.filter(function (d) { return d.target !== 'next' && d.target !== 'back'; }) : [];
-  if (gold && room && room.kind === 'combat' && rdoors.length) {
-    Sfx.play('gamble');
-    const trapChance = (room.mod === 'tesoro' ? 0.32 : 0.16) + (G.floor - 1) * 0.06;
-    if (Math.random() < trapChance) {
-      ambush = true;
-      Sfx.play('trap');
-      room.reinforce = room.reinforce || [];
-      const nAmb = G.floor >= 3 ? 3 : 2;
-      for (let i = 0; i < nAmb; i++) {
-        room.reinforce.push({ t: 0.6 + i * 0.5, type: pickReinforceType(G.floor), dir: rdoors[i % rdoors.length].dir, state: 'wait', warnT: 0, done: false, elite: false });
-      }
-      // le porte si sigillano finche l'imboscata non e finita
-      room.cleared = false;
-      G.door.state = 'closed'; G.door.openT = 0; G.door.bumpMsg = 0; G.bannerT = 0; G.clearDelay = -1;
-      addText(c.x, c.y - 36, 'IMBOSCATA!', '#ff7a4a', 1.3);
-      addShake(2.5, 0.2);
-    }
-  }
-  // bottino a scelta: si apre la schermata con tre carte (vedi drawLoot in ui.js)
+  const gold = c.kind === 'gold', boss = c.kind === 'boss';
+  // i potenziamenti stanno sui piedistalli: il forziere da al piu un'arma, tre carte solo come premio di un evento
   let reward = null;
-  if (c.kind === 'boss' && G.bossFirstReward) { reward = G.bossFirstReward; G.bossFirstReward = null; }
-  G.loot = { t: 0, sel: 1, cards: buildLootChoices(c.kind, reward), bonusNext: ambush, bonusTitle: false, rerollsLeft: 1 };
-  G.state = 'loot';
-  clearGameplayInput();
-  if (c.kind === 'boss') addCredits(Math.round(20 * (1 + 0.35 * luck)), null, null, true);
-  else addCredits(Math.max(1, Math.round((gold ? 15 : 8) * cmul * (ambush ? 1.5 : 1))), c.x, c.y - 34);
+  if (boss && G.bossFirstReward) { reward = G.bossFirstReward; G.bossFirstReward = null; }
+  const event = !!(spec && spec.cards);
+  let cards;
+  if (event) cards = buildLootChoices(c.kind);
+  else { const w = weaponCard(c.kind, reward); cards = w ? [w] : []; }
+  if (cards.length) {
+    G.loot = { t: 0, sel: cards.length > 1 ? 1 : 0, cards: cards, rerollsLeft: event ? 1 : 0 };
+    G.state = 'loot';
+    clearGameplayInput();
+  }
+  if (boss) addCredits(Math.round(20 * (1 + 0.35 * luck)), null, null, true);
+  else addCredits(Math.max(1, Math.round((gold ? 15 : 8) * cmul)), c.x, c.y - 34);
   // il forziere cura se sei ferito; fortuna e forzieri d'oro aumentano le probabilita
   const healChance = 0.4 + 0.18 * luck + (gold ? 0.12 : 0);
   if (p.hp < p.maxHp && Math.random() < healChance) {
@@ -734,9 +783,14 @@ function openChest(c) {
     addText(c.x, c.y - 26, '+' + healAmt + ' ' + T(healAmt > 1 ? 'VITE' : 'VITA'), '#ff8a8a');
     Sfx.play('heal');
   }
-  if ((luck > 0 || gold) && Math.random() < 0.15 + 0.12 * luck + (gold ? 0.1 : 0)) {
+  if (Math.random() < 0.25 + 0.12 * luck + (gold ? 0.1 : 0)) {
     addHeart(c.x + (Math.random() * 16 - 8), c.y - 6);
     addText(c.x, c.y - 40, 'CUORE!', '#ff8a8a');
+  }
+  // munizioni per la secondaria
+  if (p.wep.secondary) {
+    addPickup(c.x - 8, c.y - 6);
+    if (Math.random() < 0.5) addPickup(c.x + 8, c.y - 6);
   }
   G.hudFlash = 0.4;
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 90; spawnSpark(c.x, c.y - 6, Math.cos(a) * sp, Math.sin(a) * sp - 50, i % 2 ? '#ffe36a' : '#fff6d0', 0.5, 2); }
@@ -1381,9 +1435,10 @@ function killPlayer(p) {
 
 function exitRoom(dir) {
   if (G.state !== 'playing') return;
+  const d = doorByDir(G.room, dir);
+  if (bossLocked(d)) return;
   G.mapOpen = false;
   Sfx.play('newRoom');
-  const d = doorByDir(G.room, dir);
   G.trans = { kind: 'door', dir: dir || null, target: d ? d.target : null };
   G.state = 'transitionOut'; G.stateT = CFG.transition.out; G.fade = 0;
   mouse.down = false; wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0;
@@ -1465,10 +1520,12 @@ function updatePlayer(dt) {
       else if (d.dir === 'W') inDoor = p.x <= A.x0 + 13 && Math.abs(p.y - d.y) <= half;
       else if (d.dir === 'E') inDoor = p.x >= A.x1 - 13 && Math.abs(p.y - d.y) <= half;
       if (!inDoor) continue;
-      if (open) { exitRoom(d.dir); return; }
+      const locked = bossLocked(d);
+      if (open && !locked) { exitRoom(d.dir); return; }
       if (G.door.bumpMsg <= 0) {
-        G.door.bumpMsg = 0.7;
-        addText(p.x, p.y - 26, G.boss && !G.boss.dead ? 'SCONFIGGI IL BOSS' : 'ELIMINA I BANDITI', '#ffd24a');
+        G.door.bumpMsg = 0.9;
+        if (open) Sfx.play('empty');
+        addText(p.x, p.y - 26, open ? 'SERVE LA CHIAVE' : (G.boss && !G.boss.dead ? 'SCONFIGGI IL BOSS' : 'ELIMINA I BANDITI'), '#ffd24a');
       }
     }
   }

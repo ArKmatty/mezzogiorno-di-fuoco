@@ -555,7 +555,7 @@ function buildRoom(cfg) {
       floor: cfg.floor, node: cfg.node, theme: cfg.theme, shapeId: cfg.shapeId, shapeName: def.name,
       kind: cfg.kind, mod: cfg.mod || null, seed: seed, solids: solids, drapes: drapes, staticProps: [], colliders: [], dyn: [],
       hazard: cfg.hazard || null, bossId: cfg.bossId || null, arena: isBossArena ? (cfg.kind === 'boss' ? (cfg.arena || 'duelo') : 'tesoro') : null,
-      spawnPoints: [], enemyCount: cfg.count || 0, bg: null, chestSpec: null, crack: null,
+      spawnPoints: [], enemyCount: cfg.count || 0, bg: null, chestSpec: null, itemSpec: null, crack: null,
       grid: null, reach: null, navDirty: false, navCD: 0, visStatic: null, doors: [], reinforce: [], reinforceDone: false,
       north: cfg.north !== false, cleared: false, rewarded: false, defs: null,
       sx: sx, sy: sy, w: roomW, h: roomH,
@@ -590,9 +590,10 @@ function buildRoom(cfg) {
       if (!pts) continue;
       room.spawnPoints = pts;
     }
-    if (cfg.kind === 'secret') room.chestSpec = { kind: 'gold', spawned: false, taken: false };
-    else if (cfg.kind === 'boss') room.chestSpec = { kind: 'boss', spawned: false, taken: false };
-    else if (cfg.chest) room.chestSpec = { kind: cfg.mod === 'tesoro' ? 'gold' : 'wood', spawned: false, taken: false };
+    if (cfg.kind === 'boss') room.chestSpec = { kind: 'boss', spawned: false, taken: false };
+    else if (cfg.chest) room.chestSpec = { kind: 'wood', spawned: false, taken: false };
+    // piedistallo con un oggetto: l'id si sorteggia quando compare
+    if (cfg.kind === 'secret' || cfg.kind === 'boss' || cfg.item) room.itemSpec = { id: null, spawned: false, taken: false };
     room.props = room.staticProps;
     room.bg = ART.buildBackground(room);
     return room;
@@ -704,10 +705,12 @@ function makeEnemy(type, variant, x, y, rand, elite) {
     phase: 1, bp: 'idle', bpT: 0.5, cycIdx: 0, transT: 0, stunT: 0, chargeT: 0,
     spiralAng: r() * TAU, fireT: 0, fired: false, nextPhase: 1, volley: 0, ringAng: 0, laserEnd: 0,
   };
+  const hpMul = type === 'boss' ? 1 : CFG.enemyHp[Math.min(CFG.enemyHp.length, G.floor || 1) - 1];
+  e.hp = e.maxHp = Math.round(def.hp * hpMul);
   if (def.shieldHp !== undefined) { e.shieldHp = def.shieldHp; e.shieldRegenT = def.shieldRegen; e.shieldBreakT = 0; e.blockT = 0; }
   if (elite && type !== 'boss') {
     e.elite = true;
-    e.maxHp = e.hp = Math.ceil(def.hp * 1.75);
+    e.maxHp = e.hp = Math.round(Math.ceil(def.hp * 1.75) * hpMul);
     e.r = def.r + 1.2;
     e.speed *= 1.08;
   }
@@ -740,15 +743,16 @@ function enterNode(floor, node, opts) {
     // nelle stanze grandi come lo schermo sparano tutti insieme: un bandito in meno (non in quelle speciali)
     let count = enemyCountFor(floor, kind, pnode, preBoss);
     if (kind === 'combat' && !DATA.SPECIAL_SHAPES[shapeId]) count = Math.max(2, count - 1);
-    const hasChest = mod === 'tesoro' || (kind === 'combat' && !!pnode.chest);
+    const hasChest = kind === 'combat' && !!pnode.chest;
+    const hasItem = pnode.type === 'treasure' || (pnode.type === 'elite' && Math.random() < CFG.loot.elitePedestal);
     const bossId = kind === 'boss' ? (pnode.bossId || floorBossId(floor)) : null;
     const hazard = kind === 'boss' ? ((DATA.BOSSES[bossId] || {}).hazard || null) : (kind === 'combat' ? (pnode.hazard !== undefined ? pnode.hazard : pickHazard(floor, 'combat', pnode)) : null);
     const north = kind === 'boss' ? true : !!(pnode.doors && pnode.doors.N);
     for (let attempt = 0; attempt < 5 && !room; attempt++) {
       const sid = attempt >= 3 ? 'open' : (attempt >= 1 ? pickShape(theme, attempt === 1 ? shapeId : null) : shapeId);
-      room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: sid, kind: kind, count: count, chest: hasChest && attempt < 3, secret: kind === 'combat' && !!pnode.secret, secretSide: pnode.secretSide, secretY: pnode.secretY, mod: mod, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
+      room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: sid, kind: kind, count: count, chest: hasChest && attempt < 3, item: hasItem, secret: kind === 'combat' && !!pnode.secret, secretSide: pnode.secretSide, secretY: pnode.secretY, mod: mod, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
     }
-    if (!room) room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: 'open', kind: kind, count: kind === 'boss' ? 0 : count, chest: hasChest, secret: false, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
+    if (!room) room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: 'open', kind: kind, count: kind === 'boss' ? 0 : count, chest: hasChest, item: hasItem, secret: false, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
     room.defs = { preBoss: preBoss, roster: [], eliteIdx: -1, bossId: bossId };
     if (kind === 'combat') {
       const roster = rosterFor(floor, count, preBoss, pnode);
@@ -839,8 +843,8 @@ function enterNode(floor, node, opts) {
       if (room.defs.preBoss) room.reinforceDone = true;
     }
   }
-  // forziere della stanza: se era gia apparso ma non e stato aperto, ricompare
-  if (room.chestSpec && room.chestSpec.spawned && !room.chestSpec.taken) spawnChest(room.chestSpec.kind);
+  // piedistallo e forziere: se erano gia apparsi ma non presi, ricompaiono
+  respawnRewards(room);
   Sfx.setWind(room.hazard === 'sabbia' ? 0.17 : (room.theme === 'street' ? 0.10 : 0.035));
   Sfx.setMusicMood(room.kind === 'boss' ? 'boss' : (wasCleared || room.kind === 'start' || room.kind === 'event' ? 'explore' : 'combat'));
   if (hasElite) Sfx.play('eliteSpawn');
@@ -920,7 +924,7 @@ function enterSecretRoom() {
     }
     if (secEliteSpawned) Sfx.play('eliteSpawn');
   }
-  if (room.chestSpec && room.chestSpec.spawned && !room.chestSpec.taken) spawnChest(room.chestSpec.kind);
+  respawnRewards(room);
   Sfx.setWind(room.theme === 'street' ? 0.10 : 0.035);
   Sfx.setMusicMood(room.defs.sb && !wasCleared ? 'boss' : (G.enemies.length ? 'combat' : 'explore'));
   if (room.defs.sb && !wasCleared) Sfx.play('bossRoar');

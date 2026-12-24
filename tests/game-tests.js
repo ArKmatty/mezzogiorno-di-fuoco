@@ -72,11 +72,11 @@ test('imboscata: la stanza paga la pulizia una volta sola', function () {
   const g = loadGame();
   g.run(HELPERS);
   g.run(SEED);
-  g.run('goCombat({ chest: true }); G.room.chestSpec.kind = "gold"; settle();');
+  // l'imboscata scatta prendendo l'oggetto nella stanza del tesoro
+  g.run('goCombat(); G.room.mod = "tesoro"; G.room.itemSpec = { id: "stivali", spawned: false, taken: false }; settle();');
   const before = g.run('({ flawless: G.runStats.flawless, rooms: G.roomsCleared })');
   g.run('const rnd = Math.random; Math.random = function () { return 0.01; }; openChest(G.chests[0]); Math.random = rnd;');
   assert.strictEqual(g.run('G.door.state'), 'closed', 'l\'imboscata non è scattata');
-  g.run('pickLootCard(0); pickLootCard(0);');
   const credits = g.run('G.runCredits');
   g.run('G.room.reinforce.forEach(function (r) { r.done = true; }); G.enemies = [];');
   g.run('for (let i = 0; i < 60; i++) update(0.05);');
@@ -85,7 +85,7 @@ test('imboscata: la stanza paga la pulizia una volta sola', function () {
   assert.strictEqual(g.run('G.runStats.flawless'), before.flawless, 'stanza senza danni contata due volte');
   assert.strictEqual(g.run('G.roomsCleared'), before.rooms, 'stanza contata due volte');
 });
-test('stanza segreta: si rientra finché il forziere è chiuso', function () {
+test('stanza segreta: si rientra finché l\'oggetto è sul piedistallo', function () {
   const g = loadGame();
   g.run(HELPERS);
   g.run('goCombat({ secret: true }); settle();');
@@ -98,10 +98,11 @@ test('stanza segreta: si rientra finché il forziere è chiuso', function () {
   assert.strictEqual(g.run('G.interact && G.interact.type'), 'crack', 'non si può rientrare');
   g.run('doInteract(); settle();');
   assert.strictEqual(g.run('G.inSecret'), true);
-  assert.strictEqual(g.run('G.chests.length'), 1, 'forziere sparito');
-  g.run('openChest(G.chests[0]); pickLootCard(0);');
+  assert.strictEqual(g.run('G.chests.length'), 1, 'oggetto sparito');
+  assert.strictEqual(g.run('G.chests[0].kind'), 'item');
+  g.run('openChest(G.chests[0]);');
   g.run(leave); g.run(nearCrack);
-  assert.ok(g.run('!G.interact || G.interact.type !== "crack"'), 'la crepa resta attiva a forziere aperto');
+  assert.ok(g.run('!G.interact || G.interact.type !== "crack"'), 'la crepa resta attiva a oggetto preso');
 });
 test('stanza segreta: se la crepa non si raggiunge, la stanza si rigenera', function () {
   const g = loadGame();
@@ -202,7 +203,7 @@ test('bottino: cambia carte e salta il bottino', function () {
   const g = loadGame();
   g.run(HELPERS);
   g.run(SEED);
-  g.run('goCombat({ chest: true }); settle();');
+  g.run('goCombat({ chest: true }); G.room.chestSpec.cards = true; settle();');
   g.run('openChest(G.chests[0]);');
   const before = g.run('G.loot.cards.map(function (c) { return c.id; })');
   assert.strictEqual(g.run('G.loot.rerollsLeft'), 1, 'una sola risposta');
@@ -222,7 +223,8 @@ test('bottega tra i piani: si compra e si continua', function () {
   g.run(HELPERS);
   g.run('goCombat(); settle(); G.player.hp = G.player.maxHp - 1; SAVE.credits = 100; G.floor = 1; G.trans = { kind: "door", dir: "N", target: "next" }; finishTransitionOut();');
   assert.strictEqual(g.run('G.state'), 'shop', 'la porta del boss non apre la bottega');
-  assert.strictEqual(g.run('G.shop.items.length'), 3, 'la bottega deve avere 3 offerte');
+  assert.strictEqual(g.run('G.shop.items.length'), 4, 'la bottega deve avere 4 offerte');
+  assert.notStrictEqual(g.run('G.shop.items[2].upgradeId'), g.run('G.shop.items[3].upgradeId'), 'due volte lo stesso potenziamento');
   const c0 = g.run('SAVE.credits');
   assert.strictEqual(g.run('buyShopItem(0)'), true, 'acquisto cura non riuscito');
   assert.strictEqual(g.run('SAVE.credits'), c0 - g.run('CFG.shop.heal'));
@@ -265,7 +267,7 @@ test('interfaccia: menu, pausa, tasti, bottega e bottino si disegnano', function
   g.run('toMenu(); drawMenu(__g, 1); G.state = "help"; drawHelp(__g, 1);');
   g.run('goCombat(); settle(); G.state = "playing"; drawPause(__g); G.state = "pausedKeys"; keyBind.sel = 1; keyBind.waiting = true; drawPausedKeys(__g); keyBind.waiting = false;');
   g.run('openShop(); G.shop.sel = 1; drawShop(__g, 1);');
-  g.run('G.state = "playing"; G.chests.length = 0; spawnChest("wood"); openChest(G.chests[0]); G.loot.t = 0; drawLoot(__g, 1); lootKey("KeyR", "R"); drawLoot(__g, 1); lootKey("KeyS", "S");');
+  g.run('G.state = "playing"; G.chests.length = 0; G.room.chestSpec = { kind: "gold", spawned: true, taken: false, cards: true }; spawnChest("gold"); openChest(G.chests[0]); G.loot.t = 0; drawLoot(__g, 1); lootKey("KeyR", "R"); drawLoot(__g, 1); lootKey("KeyS", "S");');
   assert.strictEqual(g.run('G.state'), 'playing', 'il bottino non si salta col tasto S');
 });
 
@@ -426,6 +428,76 @@ test('il barile rosso colpito da un proiettile esplode', function () {
   g.run('G.room.dyn = []; var k2 = addDynCircle(G.room, "powder", 10, Math.random, { hp: 1, maxHp: 1, fuse: -1 }); k2.x = 300; k2.y = 180;');
   g.run('G.eb = [{ x: 270, y: 180, px: 270, py: 180, vx: 400, vy: 0, r: 3, dmg: 1, life: 1 }]; updateBullets(0.1);');
   assert.ok(g.run('k2.fuse >= 0 && G.eb.length === 0'), 'anche il colpo nemico accende la miccia');
+});
+
+test('piedistallo: l\'oggetto si prende una sola volta', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  g.run('goCombat(); G.room.itemSpec = { id: "stivali", spawned: false, taken: false }; settle();');
+  g.run('var c = G.chests.find(function (c) { return c.kind === "item"; }); openChest(c); openChest(c);');
+  assert.strictEqual(g.run('G.player.ups.stivali'), 1, 'oggetto preso due volte');
+  g.run('enterNode(G.floor, G.node, {});');
+  assert.strictEqual(g.run('G.chests.length'), 0, 'l\'oggetto preso ricompare');
+});
+
+test('piedistallo: se lo lasci, rientrando è lo stesso oggetto', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); G.room.itemSpec = { id: null, spawned: false, taken: false }; settle();');
+  const id = g.run('G.room.itemSpec.id');
+  assert.ok(id, 'nessun oggetto sorteggiato');
+  g.run('enterNode(G.floor, G.node, {});');
+  assert.strictEqual(g.run('G.chests.length'), 1);
+  assert.strictEqual(g.run('G.chests[0].spec.id'), id);
+});
+
+test('boss: lascia un oggetto e il forziere senza potenziamenti', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('toMenu(); startRun(); warp(1, null, { type: "boss" }); settle();');
+  assert.deepStrictEqual(g.run('G.chests.map(function (c) { return c.kind; }).join()'), 'item,boss');
+  g.run('openChest(G.chests[1]);');
+  assert.ok(g.run('!G.loot || G.loot.cards.every(function (c) { return c.type === "weapon"; })'), 'il forziere del boss offre potenziamenti');
+});
+
+test('chiave: la porta del boss resta chiusa finché non pulisci la stanza elite', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  g.run('goCombat(); var plan = G.floorPlan; var vicino = plan.nodes.find(function (n) { return n.id !== plan.bossId && Object.keys(n.doors).some(function (d) { return n.doors[d] === plan.bossId; }); });'
+    + ' if (vicino.type === "elite") vicino.type = "combat";'
+    + ' if (!plan.nodes.some(function (n) { return n.type === "elite"; })) plan.nodes.find(function (n) { return n.type === "combat" && n !== vicino && !n.secret; }).type = "elite";'
+    + ' var porta = Object.keys(vicino.doors).find(function (d) { return vicino.doors[d] === plan.bossId; });'
+    + ' var elite = plan.nodes.find(function (n) { return n.type === "elite"; });');
+  assert.ok(g.run('!!elite'), 'il piano non ha una stanza elite');
+  g.run('enterNode(1, vicino.id, {}); settle(); G.state = "playing"; exitRoom(porta);');
+  assert.strictEqual(g.run('G.state'), 'playing', 'si passa senza chiave');
+  g.run('enterNode(1, elite.id, {}); settle();');
+  assert.strictEqual(g.run('G.floorPlan.hasKey'), true, 'la stanza elite non dà la chiave');
+  g.run('enterNode(1, vicino.id, {}); G.state = "playing"; exitRoom(porta);');
+  assert.strictEqual(g.run('G.state'), 'transitionOut', 'con la chiave non si passa');
+  g.run('finishTransitionOut();');
+  assert.strictEqual(g.run('G.room.kind'), 'boss');
+});
+
+test('chiave: nessun piano impossibile da finire', function () {
+  const g = loadGame();
+  const bad = g.run('(function () { let bad = 0, senza = 0; for (let s = 0; s < 4000; s++) { const floor = 1 + s % 4; const plan = FloorGen.generate(floor, ART.rng(s + 1)); const seen = {}; seen[plan.startId] = true; const q = [plan.startId];'
+    + ' while (q.length) { const n = plan.nodes[q.pop()]; for (const d in n.doors) { const x = n.doors[d]; if (x != null && x !== plan.bossId && !seen[x]) { seen[x] = true; q.push(x); } } }'
+    + ' const elite = plan.nodes.filter(function (n) { return n.type === "elite"; }); if (!elite.length) senza++; else if (!elite.some(function (n) { return seen[n.id]; })) bad++; } return { bad: bad, senza: senza }; })()');
+  assert.strictEqual(bad.bad, 0, 'piani con la chiave dietro il boss: ' + bad.bad);
+  assert.ok(bad.senza < 40, 'troppi piani senza elite: ' + bad.senza);
+});
+
+test('banditi: la vita cresce con il piano, quella dei boss no', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat();');
+  const hp = g.run('[1, 2, 3, 4].map(function (f) { G.floor = f; return makeEnemy("pistolero", 0, 100, 100, Math.random).maxHp; })');
+  const base = g.run('CFG.enemy.pistolero.hp');
+  assert.deepStrictEqual(Array.from(hp), [1, 1.35, 1.7, 2.1].map(function (m) { return Math.round(base * m); }));
+  assert.ok(g.run('(function () { G.floor = 4; const e = makeEnemy("pistolero", 0, 100, 100, Math.random, true); return e.hp === e.maxHp && e.hp > ' + hp[3] + '; })()'), 'l\'elite non ha più vita del bandito');
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');

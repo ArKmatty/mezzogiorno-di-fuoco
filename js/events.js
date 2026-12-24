@@ -39,7 +39,7 @@ function sealRoom() {
 
 // premio: forziere che ricompare se si esce senza aprirlo
 function eventReward(kind) {
-  G.room.chestSpec = { kind: kind, spawned: true, taken: false };
+  G.room.chestSpec = { kind: kind, spawned: true, taken: false, cards: true };
   spawnChest(kind);
 }
 
@@ -70,7 +70,7 @@ function startEvent() {
 
 // le scelte usano la schermata del bottino
 function openChoice(title, sub, cards) {
-  G.loot = { t: 0, sel: 1, cards: cards, bonusNext: false, bonusTitle: false, rerollsLeft: 0, event: true, title: title, sub: sub };
+  G.loot = { t: 0, sel: 1, cards: cards, rerollsLeft: 0, event: true, title: title, sub: sub };
   G.state = 'loot';
   clearGameplayInput();
   Sfx.play('switchW');

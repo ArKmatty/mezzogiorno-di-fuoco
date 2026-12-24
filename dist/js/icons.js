@@ -25,6 +25,8 @@ const UP_ICONS = {
   fuoco: ['.....K.......', '....KOK..K...', '....KOOKKOK..', '...KOOOOOOK..', '..KOOYYOOOK..', '..KOYYYYYOK..', '..KOYWWWYOK..', '..KKKKKKKKK..', '...KSSSSSK...', '...KSWSSSK...', '...KDDDDDK...', '...KYYYYYK...', '...KKKKKKK...'],
   lazo: ['.............', '....KKKKK....', '..KKLLLLLKK..', '.KLLKKKKKLLK.', 'KLLK.....KLLK', 'KLK.......KLK', 'KLLK.....KLLK', '.KLLKKKKKLLK.', '..KKLLLLLKK..', '....KKLKK....', '.....KLK.....', '....KLLK.....', '....KKK......'],
   dinamite: ['.........Y.Y.', '..........O..', '.........KY.Y', '........K....', '..KKKKKKK....', '..KRWRKRRK...', '..KRWRKRRK...', '..KLLLLLLK...', '..KRRRKRRK...', '..KRRRKRRK...', '..KLLLLLLK...', '..KRRRKRRK...', '..KKKKKKKK...'],
+  chiave: ['.............', '..KKKK.......', '.KYYYYK......', 'KYWKKYYK.....', 'KYK..KYKKKKKK', 'KYK..KYYYYYYK', 'KYYKKYYKKYKYK', '.KYYYYK..KKKK', '..KKKK.......', '.............', '.............', '.............', '.............'],
+  lucchetto: ['.............', '....KKKKK....', '...KSSSSSK...', '..KSKKKKKSK..', '..KSK...KSK..', '..KSK...KSK..', '.KKKKKKKKKKK.', '.KYYYYYYYYYK.', '.KYWYYKYYYYK.', '.KYYYKKKYYYK.', '.KYYYYKYYYYK.', '.KOOOOOOOOOK.', '.KKKKKKKKKKK.'],
   // carte delle stanze evento
   carta: ['..KKKKKKKKK..', '..KRRRRRRRK..', '..KRYRRRYRK..', '..KRRRYRRRK..', '..KRRYWYRRK..', '..KRYWWWYRK..', '..KRRYWYRRK..', '..KRRRYRRRK..', '..KRYRRRYRK..', '..KRRRRRRRK..', '..KKKKKKKKK..', '.............', '.............'],
   goccia: ['......K......', '.....KRK.....', '.....KRK.....', '....KRRRK....', '...KRWRRRK...', '...KRWRRRK...', '..KRWRRRRRK..', '..KRRRRRRRK..', '..KRRRRRRRK..', '...KRRRRRK...', '....KKKKK....', '.............', '.............'],

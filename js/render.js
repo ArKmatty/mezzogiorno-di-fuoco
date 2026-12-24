@@ -307,7 +307,56 @@ function drawCrack(g, ck, t) {
   g.restore();
   ART.star(g, x0 + dir * (5 + Math.round(Math.sin(t * 7) * 2)), y - 10 + ((t * 26 + y) % 20), 2, '#fff6d0');
 }
+// piedistallo di pietra con l'oggetto che galleggia sopra
+function drawPedestal(g, c, t) {
+  const x = Math.round(c.x), y = Math.round(c.y);
+  const col = DATA.UPGRADES[c.spec.id].col;
+  const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
+  ART.ell(g, x + 1, y + 8, 15, 5, 'rgba(0,0,0,0.34)');
+  if (!c.open) {
+    g.save();
+    g.globalAlpha = (0.2 + 0.08 * Math.sin(t * 3 + c.x)) * grow;
+    ART.ell(g, x, y - 20, 17, 17, col);
+    g.globalAlpha *= 0.5;
+    ART.ell(g, x, y - 20, 25, 23, col);
+    g.restore();
+  }
+  // zoccolo, colonna e piano
+  ART.rect(g, x - 12, y + 2, 24, 8, '#0d0706');
+  ART.rect(g, x - 11, y + 3, 22, 6, '#6f6258');
+  ART.rect(g, x - 11, y + 3, 22, 1, '#9a8c7c');
+  ART.rect(g, x - 8, y - 6, 16, 9, '#0d0706');
+  ART.rect(g, x - 7, y - 6, 14, 9, '#8d8072');
+  ART.rect(g, x - 7, y - 6, 3, 9, '#ac9d8b');
+  ART.rect(g, x + 4, y - 6, 3, 9, '#5d5249');
+  ART.rect(g, x - 11, y - 11, 22, 6, '#0d0706');
+  ART.rect(g, x - 10, y - 10, 20, 4, '#b3a491');
+  ART.rect(g, x - 10, y - 10, 20, 1, '#dccfba');
+  if (c.open) return;
+  const bob = Math.round(Math.sin(t * 2.6 + c.x) * 2);
+  g.save();
+  g.globalAlpha = grow;
+  drawUpIcon(g, c.spec.id, x, y - 22 + bob - Math.round((1 - grow) * 10), 1.5);
+  g.restore();
+  if (Math.floor(t * 3 + c.x) % 4 === 0) ART.star(g, x + 10, y - 29 + bob, 3, '#fff6d0');
+}
+// nome e descrizione dell'oggetto quando gli sei accanto
+function drawItemCard(g, it) {
+  const c = it.ref, def = DATA.UPGRADES[c.spec.id], w = 190;
+  const desc = uiWrap(sentence(def.desc), w - 16, 10, 500).slice(0, 3);
+  const syn = synHintsFor(c.spec.id, G.player).find(function (h) { return h.ready; });
+  const h = 26 + desc.length * 10 + (syn ? 13 : 0);
+  const x = clamp(Math.round(c.x - w / 2), A.x0 + 4, A.x1 - w - 4);
+  // sopra l'oggetto; se non ci sta, sotto il personaggio
+  let y = Math.round(c.y) - 62 - h;
+  if (y < A.y0 + 4) y = Math.round(c.y) + 24;
+  flatPanel(g, x, y, w, h, def.col);
+  ART.uiText(g, sentence(def.name), x + w / 2, y + 7, '#fff0cd', { align: 'center', size: 13, weight: 700 });
+  for (let i = 0; i < desc.length; i++) ART.uiText(g, desc[i], x + w / 2, y + 22 + i * 10, '#e0cca4', { align: 'center', size: 10 });
+  if (syn) ART.uiText(g, T('Sinergia pronta:') + ' ' + sentence(syn.name), x + w / 2, y + 24 + desc.length * 10, '#ffe36a', { align: 'center', size: 10, weight: 700 });
+}
 function drawChest(g, c, t) {
+  if (c.kind === 'item') { drawPedestal(g, c, t); return; }
   const x = Math.round(c.x), y = Math.round(c.y);
   const pal = c.kind === 'gold' ? CHEST_PAL_GOLD : c.kind === 'boss' ? CHEST_PAL_BOSS : CHEST_PAL_WOOD;
   const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
@@ -1165,6 +1214,7 @@ function drawInteractPrompt(g, t) {
   const x = Math.round(it.x), y = Math.round(it.y) - 20 + bob;
   const bx = clamp(x - Math.round(w / 2), A.x0 + 8, A.x1 - 8 - w);
   const by = clamp(y - 8, A.y0 - 4, A.y1 - 22);
+  if (it.type === 'chest' && it.ref.kind === 'item') { drawKeyPill(g, label, bx, clamp(Math.round(it.ref.y) - 56, A.y0 - 4, A.y1 - 22)); drawItemCard(g, it); return; }
   drawKeyPill(g, label, bx, by);
 }
 
@@ -1364,21 +1414,34 @@ function drawDoors(g, t) {
   const open = G.door.state === 'open' ? clamp(G.door.openT, 0, 1) : 0;
   for (let i = 0; i < room.doors.length; i++) {
     const d = room.doors[i];
-    const shake = d.knockT > 0 ? Math.round(Math.sin(t * 52) * 1.8) : 0;
-    if (d.dir === 'W' || d.dir === 'E') {
-      if (!ART.drawThinDoor(g, d.x, d.y + shake, d.dir === 'W' ? Math.PI / 2 : -Math.PI / 2, open)) ART.drawSideDoor(g, d.x, d.y + shake, d.dir === 'W' ? -1 : 1, open, t);
-      continue;
+    const locked = bossLocked(d);
+    drawOneDoor(g, t, d, locked ? 0 : open);
+    if (locked) {
+      // il lucchetto sta appena dentro la stanza, davanti alla porta
+      const lx = d.x + (d.dir === 'W' ? 9 : d.dir === 'E' ? -9 : 0), ly = d.y + (d.dir === 'N' ? 4 : d.dir === 'S' ? -9 : 0);
+      g.save();
+      g.globalAlpha = 0.22 + 0.1 * Math.sin(t * 4);
+      ART.ell(g, lx, ly, 16, 14, '#ffd24a');
+      g.restore();
+      drawUpIcon(g, 'lucchetto', lx, ly + (d.warnT > 0 ? Math.round(Math.sin(t * 40)) : 0), 1.5);
     }
-    if (d.dir === 'S' && ART.drawThinDoor(g, d.x + shake, d.y, 0, open)) continue;
-    g.save();
-    if (d.dir === 'N') {
-      g.translate(d.x - 320 + shake, 0);
-    } else if (d.dir === 'S') {
-      g.translate(d.x + shake, d.y); g.rotate(Math.PI); g.scale(1, 0.68); g.translate(-320, -44);
-    }
-    ART.drawDoor(g, { openT: open }, t);
-    g.restore();
   }
+}
+function drawOneDoor(g, t, d, open) {
+  const shake = d.knockT > 0 ? Math.round(Math.sin(t * 52) * 1.8) : 0;
+  if (d.dir === 'W' || d.dir === 'E') {
+    if (!ART.drawThinDoor(g, d.x, d.y + shake, d.dir === 'W' ? Math.PI / 2 : -Math.PI / 2, open)) ART.drawSideDoor(g, d.x, d.y + shake, d.dir === 'W' ? -1 : 1, open, t);
+    return;
+  }
+  if (d.dir === 'S' && ART.drawThinDoor(g, d.x + shake, d.y, 0, open)) return;
+  g.save();
+  if (d.dir === 'N') {
+    g.translate(d.x - 320 + shake, 0);
+  } else if (d.dir === 'S') {
+    g.translate(d.x + shake, d.y); g.rotate(Math.PI); g.scale(1, 0.68); g.translate(-320, -44);
+  }
+  ART.drawDoor(g, { openT: open }, t);
+  g.restore();
 }
 
 function drawDoorWarns(g, t) {

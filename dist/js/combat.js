@@ -204,10 +204,16 @@ function openDoor() {
   if (room) { room.cleared = true; room.rewarded = true; }
   if (freshClear && room.kind !== 'boss' && room.kind !== 'start') addCredits(room.kind === 'secret' ? 25 : 5, null, null, true);
   if (freshClear && room.kind !== 'boss' && room.kind !== 'start' && !G.roomHit && G.runStats) G.runStats.flawless++;
+  if (room && room.itemSpec && !room.itemSpec.spawned) {
+    room.itemSpec.spawned = true;
+    spawnPedestal(room.itemSpec);
+  }
   if (room && room.chestSpec && !room.chestSpec.spawned) {
     room.chestSpec.spawned = true;
     spawnChest(room.chestSpec.kind);
   }
+  // l'elite del piano aveva la chiave del boss
+  if (freshClear && room.mod === 'elite' && floorNeedsKey()) giveBossKey();
 }
 function spawnReinforcement(room, ri) {
   const door = doorByDir(room, ri.dir) || (room.doors && room.doors[0]);

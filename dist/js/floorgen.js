@@ -152,10 +152,17 @@
       if (extra) extra.type = 'treasure';
     }
     // elite: un vicolo cieco (o una stanza lontana), a volte un secondo elite
-    const elitePool = nodes.filter(function (n) {
-      return n !== start && n !== boss && n.type === 'combat' && degree(n) === 1;
-    });
-    const elitePool2 = nodes.filter(function (n) { return n !== start && n !== boss && n.type === 'combat'; });
+    // l'elite ha la chiave del boss: deve stare in una stanza che si raggiunge senza attraversarlo
+    const open = {}; open[start.id] = true;
+    for (const reach = [start]; reach.length;) {
+      const cur = reach.pop();
+      DIR_LIST.forEach(function (d) {
+        const nid = cur.doors[d];
+        if (nid != null && nid !== boss.id && !open[nid]) { open[nid] = true; reach.push(nodes[nid]); }
+      });
+    }
+    const elitePool2 = nodes.filter(function (n) { return n !== start && n !== boss && n.type === 'combat' && open[n.id]; });
+    const elitePool = elitePool2.filter(function (n) { return degree(n) === 1; });
     let elite = pickFrom(elitePool.length ? elitePool : elitePool2);
     if (elite) elite.type = 'elite';
     if (rng() < 0.35) {

@@ -55,7 +55,7 @@ var __BOT = {
   keyFor: function (dx, dy) {
     keys.KeyA = dx < -0.25; keys.KeyD = dx > 0.25; keys.KeyW = dy < -0.25; keys.KeyS = dy > 0.25;
   },
-  pathNext: function (plan, from, to) {
+  pathNext: function (plan, from, to, avoid) {
     if (from === to) return null;
     const prev = {}; prev[from] = -1; const q = [from];
     while (q.length) {
@@ -65,7 +65,7 @@ var __BOT = {
       if (!nd || !nd.doors) continue;
       for (const dir in nd.doors) {
         const nx = nd.doors[dir];
-        if (nx == null || prev[nx] !== undefined) continue;
+        if (nx == null || nx === avoid || prev[nx] !== undefined) continue;
         prev[nx] = cur; q.push(nx);
       }
     }
@@ -144,7 +144,7 @@ var __BOT = {
           let chest = null, cd = 1e9;
           for (let i = 0; i < G.chests.length; i++) {
             const c = G.chests[i];
-            if (c.taken || c.open) continue;
+            if (c.taken || c.open || (c.kind === 'item' && __BOT.isolate)) continue;
             const d = Math.hypot(c.x - p.x, c.y - p.y);
             if (d < cd) { cd = d; chest = c; }
           }
@@ -226,7 +226,17 @@ var __BOT = {
                 if (nd && nd.doors && nd.doors.N != null) exitRoom('N');
                 else exitRoom('N');
               } else {
-                const nxt = __BOT.pathNext(plan, cur, plan.bossId);
+                let nxt;
+              if (floorNeedsKey()) {
+                let best = null;
+                for (let i = 0; i < plan.nodes.length; i++) {
+                  const n = plan.nodes[i];
+                  if (n.type !== 'elite') continue;
+                  const hop = __BOT.pathNext(plan, cur, n.id, plan.bossId);
+                  if (hop != null) { best = hop; break; }
+                }
+                nxt = best;
+              } else nxt = __BOT.pathNext(plan, cur, plan.bossId);
                 const dir = nxt != null ? __BOT.dirTo(plan, cur, nxt) : null;
                 if (dir) exitRoom(dir);
               }

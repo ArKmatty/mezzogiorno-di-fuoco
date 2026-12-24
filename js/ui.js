@@ -332,6 +332,7 @@ function drawMinimap(g, t) {
       }
     }
   }
+  if (plan.hasKey) drawUpIcon(g, 'chiave', x - 11, y + 9, 1.2);
   g.restore();
 }
 
@@ -1236,10 +1237,10 @@ function drawHelp(g, t) {
   const rules = [
     ['Revolver', 'Munizioni infinite; ricarica da solo.'],
     ['Armi secondarie', 'Munizioni limitate; cercane altre nei forzieri.'],
-    ['Tesori', 'Scegli un potenziamento tra tre carte.'],
+    ['Piedistalli', 'Un oggetto: nei tesori, nelle segrete e dal boss.'],
     ['Copertura', 'E rovescia i tavoli e calcia casse e botti.'],
     ['Schivata perfetta', 'Sfiora un colpo per guadagnare un proiettile.'],
-    ['Percorso', 'Le porte collegano le stanze: scegli la strada.'],
+    ['Chiave del boss', 'La porta si apre battendo la stanza elite.'],
     ['Sconfitta', 'Tieni i crediti e riparti dal rifugio.'],
     ['Bottega', 'Tra un piano e l\'altro spendi i crediti.'],
     ['Tasti rimappabili dalla pausa', 'Ogni comando si cambia dalla pausa.'],
@@ -1256,9 +1257,10 @@ function drawHelp(g, t) {
 
 // ---------------- bottino a scelta: tre carte ----------------
 function lootCardRects() {
-  const w = 168, h = 204, gap = 14, x0 = Math.round((W - (w * 3 + gap * 2)) / 2), y = 72;
+  const n = G.loot ? G.loot.cards.length : 3;
+  const w = 168, h = 204, gap = 14, x0 = Math.round((W - (w * n + gap * (n - 1))) / 2), y = 72;
   const out = [];
-  for (let i = 0; i < 3; i++) out.push({ x: x0 + i * (w + gap), y: y, w: w, h: h, id: i });
+  for (let i = 0; i < n; i++) out.push({ x: x0 + i * (w + gap), y: y, w: w, h: h, id: i });
   return out;
 }
 function lootHover() {
@@ -1274,8 +1276,8 @@ function lootHover() {
 }
 function lootKey(code, key) {
   const L = G.loot; if (!L) return;
-  if (code === 'ArrowLeft' || code === 'KeyA') { L.sel = (L.sel + 2) % 3; Sfx.play('switchW'); }
-  else if (code === 'ArrowRight' || code === 'KeyD') { L.sel = (L.sel + 1) % 3; Sfx.play('switchW'); }
+  if (code === 'ArrowLeft' || code === 'KeyA') { L.sel = (L.sel + L.cards.length - 1) % L.cards.length; Sfx.play('switchW'); }
+  else if (code === 'ArrowRight' || code === 'KeyD') { L.sel = (L.sel + 1) % L.cards.length; Sfx.play('switchW'); }
   else if (code === 'Digit1' || code === 'Numpad1') pickLootCard(0);
   else if (code === 'Digit2' || code === 'Numpad2') pickLootCard(1);
   else if (code === 'Digit3' || code === 'Numpad3') pickLootCard(2);
@@ -1310,11 +1312,9 @@ function drawLoot(g, t) {
   ART.vignette(g, '#000000', 1.5);
   // testata
   flatPanel(g, 190, 10, 260, 27, '#b58645');
-  uiHeading(g, L.title || (L.bonusTitle ? 'Tesoro!' : 'Scegli il bottino'), 320, 12, 19, { align: 'center', col: UI_STYLE.brassBright });
+  uiHeading(g, L.title || 'Scegli il bottino', 320, 12, 19, { align: 'center', col: UI_STYLE.brassBright });
   ART.star(g, 206, 23, 4, '#d5a954'); ART.star(g, 434, 23, 4, '#d5a954');
-  const sub = L.sub || (L.bonusTitle
-    ? "L'imboscata paga un potenziamento in più: scegli la seconda carta"
-    : 'Prendine una');
+  const sub = L.sub || (L.cards.length > 1 ? 'Prendine una' : 'Prendila o salta');
   ART.uiText(g, sub, 320, 47, '#f2dcae', { align: 'center', size: 10, weight: 600, shadow: '#140c09' });
   const rects = lootCardRects();
   for (let i = 0; i < L.cards.length && i < 3; i++) {
@@ -1727,8 +1727,8 @@ function drawPausedKeys(g) {
 function shopRects() {
   const n = G.shop ? G.shop.items.length : 3;
   const out = [];
-  for (let i = 0; i < n; i++) out.push({ x: 64, y: 76 + i * 56, w: 512, h: 50, id: i });
-  out.push({ x: 200, y: 252, w: 240, h: 32, id: n });
+  for (let i = 0; i < n; i++) out.push({ x: 64, y: 70 + i * 47, w: 512, h: 43, id: i });
+  out.push({ x: 200, y: 261, w: 240, h: 32, id: n });
   return out;
 }
 function shopHover() {
@@ -1754,6 +1754,7 @@ function shopKey(code, key) {
   else if (code === 'Digit1' || code === 'Numpad1') shopActivate(0);
   else if (code === 'Digit2' || code === 'Numpad2') shopActivate(1);
   else if (code === 'Digit3' || code === 'Numpad3') shopActivate(2);
+  else if (code === 'Digit4' || code === 'Numpad4') shopActivate(3);
 }
 function shopClick() {
   shopHover();
@@ -1786,20 +1787,20 @@ function drawShop(g, t) {
     const can = it.avail && !it.sold && SAVE.credits >= it.cost;
     if (!woodButton(g, r.x, r.y, r.w, r.h, sel)) ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#3d3021' : '#241a13');
     if (sel) ART.star(g, r.x - 10, r.y + r.h / 2, 6, UI_STYLE.brassBright);
-    ART.uiText(g, String(i + 1), r.x + 16, r.y + 18, '#bca887', { size: 10 });
+    ART.uiText(g, String(i + 1), r.x + 16, r.y + 15, '#bca887', { size: 10 });
     if (!can) ART.rect(g, r.x + 3, r.y + 3, r.w - 6, r.h - 6, 'rgba(14,10,9,0.58)');
     g.save(); if (!can) g.globalAlpha = 0.35;
     drawUpIcon(g, it.id === 'heal' ? 'cuore' : it.id === 'ammo' ? 'ricarica' : it.upgradeId, r.x + 46, r.y + r.h / 2, 2.4);
     g.restore();
-    ART.uiText(g, T(it.name), r.x + 72, r.y + 9, can ? '#fff0cd' : '#8a7a62', { size: 13, weight: 700 });
-    ART.uiText(g, uiTruncate(shopItemDesc(it), 300, 10, 500), r.x + 72, r.y + 29, can ? '#e0cca4' : '#8a7a62', { size: 10 });
+    ART.uiText(g, T(it.name), r.x + 72, r.y + 6, can ? '#fff0cd' : '#8a7a62', { size: 13, weight: 700 });
+    ART.uiText(g, uiTruncate(shopItemDesc(it), 300, 10, 500), r.x + 72, r.y + 25, can ? '#e0cca4' : '#8a7a62', { size: 10 });
     const right = r.x + r.w - 20;
     if (it.sold || !it.avail) {
       const why = it.sold ? T('Venduto') : it.id === 'heal' ? T('Vita piena') : it.id === 'ammo' && G.player.wep.secondary ? T('Al completo') : T('Non disponibile');
-      ART.uiText(g, why, right, r.y + 19, '#a8947a', { align: 'right', size: 10 });
+      ART.uiText(g, why, right, r.y + 16, '#a8947a', { align: 'right', size: 10 });
     } else {
       drawUpIcon(g, 'moneta', right - 8, r.y + r.h / 2, 1.3);
-      ART.uiText(g, String(it.cost), right - 22, r.y + 17, can ? '#ffd76a' : '#d0845a', { align: 'right', size: 13, weight: 700 });
+      ART.uiText(g, String(it.cost), right - 22, r.y + 14, can ? '#ffd76a' : '#d0845a', { align: 'right', size: 13, weight: 700 });
     }
   }
   const br = rects[S.items.length], bsel = S.sel === br.id;

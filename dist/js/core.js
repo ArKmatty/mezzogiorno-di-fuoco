@@ -101,7 +101,9 @@ const CFG = {
   spawn: { x: 320, y: 302 },
   transition: { out: 0.30, in: 0.34 },
   // probabilita che il forziere offra un'arma, con o senza una secondaria in mano
-  loot: { gold: { noWeapon: 1, withWeapon: 0.45 }, wood: { noWeapon: 0.7, withWeapon: 0.4 } },
+  loot: { gold: { noWeapon: 1, withWeapon: 0.45 }, wood: { noWeapon: 0.7, withWeapon: 0.4 }, elitePedestal: 0.5 },
+  // vita di banditi ed elite per piano (i boss hanno la loro)
+  enemyHp: [1, 1.35, 1.7, 2.1],
   pickup: { magnet: 46, collect: 13, dropChance: 0.13 },
   shop: { heal: 25, ammo: 15, upgrade: 45 },
 };
