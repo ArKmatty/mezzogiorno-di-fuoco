@@ -148,11 +148,16 @@
       g.rotate(s.aim);
       if (ax < 0) g.scale(1, -1);
       g.translate(-(s.recoil || 0), 0);
-      const hand = aw * 0.82;
-      g.drawImage(arm, -aw * 0.12, -ah * 0.5, aw, ah);
+      // l'eroe non ha il braccio: una manina staccata regge l'arma (stile Gungeon)
+      const hand = isHero ? 7.5 : aw * 0.82;
+      if (!isHero) g.drawImage(arm, -aw * 0.12, -ah * 0.5, aw, ah);
       const gx = hand - (im.width > 55 ? w * 0.34 : w * 0.16);
       g.drawImage(im, gx, -h * (im.width > 55 ? 0.55 : 0.68), w, h);
       drawFlash(gx + w);
+      if (isHero) {
+        const q = PX / k, px = (dx, dy, pw, ph, c) => ART.rect(g, hand - 3 * q + dx * q, -2.5 * q + dy * q, pw * q, ph * q, color || c);
+        px(1, 0, 3, 5, '#2a140e'); px(0, 1, 5, 3, '#2a140e'); px(1, 1, 3, 3, '#8a4a2a'); px(2, 1, 2, 1, '#b06a3c');
+      }
       g.restore();
     };
     const body = () => {
