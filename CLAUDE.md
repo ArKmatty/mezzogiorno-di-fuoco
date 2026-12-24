@@ -16,6 +16,14 @@ node scripts/build.js --check
 - PNG nuovo in `assets/sprites/`: registralo in `scripts/sprites.js` (e in `js/scenery.js` se è un arredo o una texture), poi `node scripts/sprites.js`. Non modificare `js/sprite-manifest.js` a mano.
 - Guarda il risultato nel gioco: `index.html?debug` espone `window.__mdf` (avvio, teletrasporto, aggiornamento, disegno).
 
+## Modello e consumo
+
+All'inizio di un lavoro, se il modello in uso non e' quello adatto, consiglialo in una riga (lo cambia l'utente): **Opus medio** per codice difficile (stanze, meccaniche, bug ostinati), **Sonnet** per ritocchi, disegni, montaggi e prove. Non serve salire a high o max. Con la chat lunga o piena di immagini, consiglia una chat nuova.
+
+Per capire il codice consulta prima la mappa in `graphify-out/` (`graphify query "domanda"`, `graphify def NOME`, `graphify callers NOME`) invece di leggere interi file; per una stringa precisa basta la ricerca di testo. La mappa e' locale e puo' essere vecchia: `graphify update .` la aggiorna senza costi.
+
+Arredi: i sorgenti degli ultimi disegni da script stanno in `~/.claude/noonfire-arte/stanze/` (`muretti2/muri.js`, `piatti/p.js` poi `crepe.js`, `missione/m.js`). Non applicare un passaggio di colore automatico a tutti gli arredi: provato e scartato, la coerenza si fa nel disegno.
+
 ## Stanze
 
 Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legenda delle lettere è sopra l'elenco. Davanti alle porte deve restare libero. Ogni 13x7 celle è una casella della mappa con le sue porte (colonne 6 e 19, righe 3 e 10): le stanze grandi stanno in `DATA.BIG_SHAPES`, divise per misura. Le porte si chiamano `N` `E` `S` `W` e, sulla seconda casella del muro, `N1` `E1` `S1` `W1` (`js/floorgen.js`). Una stanza a L è una 2x2 con `cut` `SW` o `SE`: la casella mancante si disegna con `~` in basso a sinistra. Il dirupo (`V`) ferma i piedi ma non colpi e vista: un controllo di movimento usa `hitCollider(x, y, r, true)`.
