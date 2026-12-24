@@ -91,7 +91,7 @@ files.forEach(function (f) {
   const m = ANIM.exec(id), anim = m && THREE.concat('cavaliere', 'bandito').indexOf(m[1]) >= 0 ? m : null;
   // 0 = numero di figure libero (strisce di animazione)
   const roll = /^eroe_roll_(davanti|lato|dietro)$/.test(id);
-  const expected = id === 'floor_sassi' ? 0 : roll ? 4 : anim ? (anim[2] === 'carica' ? 3 : anim[2].indexOf('charge_') === 0 ? 1 : 0)
+  const expected = /^amb_/.test(id) ? 1 : id === 'floor_sassi' ? 0 : roll ? 4 : anim ? (anim[2] === 'carica' ? 3 : anim[2].indexOf('charge_') === 0 ? 1 : 0)
     : EXTRA.indexOf(id) >= 0 || FLOOR.indexOf(id) >= 0 || ONE.indexOf(id) >= 0 ? 1 : THREE.indexOf(id) >= 0 ? 3 : -1;
   if (expected < 0) { console.warn('ignorato (nome non previsto): ' + f); return; }
   try {

@@ -1,6 +1,556 @@
 /* Generato da scripts/sprites.js a partire da assets/sprites/ - non modificare a mano.
    Vuoto = nessun PNG: il gioco usa i disegni a codice. */
 var SPRITE_MANIFEST = {
+ "amb_forte_arr0": {
+  "file": "assets/sprites/amb_forte_arr0.png",
+  "rects": [
+   [
+    0,
+    0,
+    92,
+    112
+   ]
+  ]
+ },
+ "amb_forte_arr1": {
+  "file": "assets/sprites/amb_forte_arr1.png",
+  "rects": [
+   [
+    0,
+    0,
+    58,
+    112
+   ]
+  ]
+ },
+ "amb_forte_arr2": {
+  "file": "assets/sprites/amb_forte_arr2.png",
+  "rects": [
+   [
+    0,
+    0,
+    110,
+    104
+   ]
+  ]
+ },
+ "amb_forte_arr3": {
+  "file": "assets/sprites/amb_forte_arr3.png",
+  "rects": [
+   [
+    0,
+    4,
+    73,
+    108
+   ]
+  ]
+ },
+ "amb_forte_parete": {
+  "file": "assets/sprites/amb_forte_parete.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    320
+   ]
+  ]
+ },
+ "amb_forte_pav_est": {
+  "file": "assets/sprites/amb_forte_pav_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
+ "amb_forte_pav_int": {
+  "file": "assets/sprites/amb_forte_pav_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
+ "amb_forte_rip0": {
+  "file": "assets/sprites/amb_forte_rip0.png",
+  "rects": [
+   [
+    0,
+    0,
+    131,
+    86
+   ]
+  ]
+ },
+ "amb_forte_rip1": {
+  "file": "assets/sprites/amb_forte_rip1.png",
+  "rects": [
+   [
+    0,
+    0,
+    127,
+    108
+   ]
+  ]
+ },
+ "amb_forte_rip2": {
+  "file": "assets/sprites/amb_forte_rip2.png",
+  "rects": [
+   [
+    0,
+    0,
+    131,
+    108
+   ]
+  ]
+ },
+ "amb_forte_rip3": {
+  "file": "assets/sprites/amb_forte_rip3.png",
+  "rects": [
+   [
+    0,
+    0,
+    132,
+    107
+   ]
+  ]
+ },
+ "amb_forte_rip4": {
+  "file": "assets/sprites/amb_forte_rip4.png",
+  "rects": [
+   [
+    0,
+    0,
+    132,
+    77
+   ]
+  ]
+ },
+ "amb_forte_seg0": {
+  "file": "assets/sprites/amb_forte_seg0.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    46
+   ]
+  ]
+ },
+ "amb_forte_seg1": {
+  "file": "assets/sprites/amb_forte_seg1.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    57
+   ]
+  ]
+ },
+ "amb_forte_seg2": {
+  "file": "assets/sprites/amb_forte_seg2.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    59
+   ]
+  ]
+ },
+ "amb_forte_seg3": {
+  "file": "assets/sprites/amb_forte_seg3.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    52
+   ]
+  ]
+ },
+ "amb_gola_arr0": {
+  "file": "assets/sprites/amb_gola_arr0.png",
+  "rects": [
+   [
+    0,
+    0,
+    59,
+    112
+   ]
+  ]
+ },
+ "amb_gola_arr1": {
+  "file": "assets/sprites/amb_gola_arr1.png",
+  "rects": [
+   [
+    0,
+    0,
+    91,
+    112
+   ]
+  ]
+ },
+ "amb_gola_arr2": {
+  "file": "assets/sprites/amb_gola_arr2.png",
+  "rects": [
+   [
+    0,
+    0,
+    110,
+    106
+   ]
+  ]
+ },
+ "amb_gola_arr3": {
+  "file": "assets/sprites/amb_gola_arr3.png",
+  "rects": [
+   [
+    0,
+    0,
+    76,
+    112
+   ]
+  ]
+ },
+ "amb_gola_parete": {
+  "file": "assets/sprites/amb_gola_parete.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    320
+   ]
+  ]
+ },
+ "amb_gola_pav_est": {
+  "file": "assets/sprites/amb_gola_pav_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
+ "amb_gola_pav_int": {
+  "file": "assets/sprites/amb_gola_pav_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
+ "amb_gola_rip0": {
+  "file": "assets/sprites/amb_gola_rip0.png",
+  "rects": [
+   [
+    0,
+    0,
+    117,
+    108
+   ]
+  ]
+ },
+ "amb_gola_rip1": {
+  "file": "assets/sprites/amb_gola_rip1.png",
+  "rects": [
+   [
+    0,
+    0,
+    132,
+    98
+   ]
+  ]
+ },
+ "amb_gola_rip2": {
+  "file": "assets/sprites/amb_gola_rip2.png",
+  "rects": [
+   [
+    0,
+    0,
+    131,
+    108
+   ]
+  ]
+ },
+ "amb_gola_rip3": {
+  "file": "assets/sprites/amb_gola_rip3.png",
+  "rects": [
+   [
+    0,
+    0,
+    114,
+    108
+   ]
+  ]
+ },
+ "amb_gola_rip4": {
+  "file": "assets/sprites/amb_gola_rip4.png",
+  "rects": [
+   [
+    0,
+    0,
+    132,
+    104
+   ]
+  ]
+ },
+ "amb_gola_seg0": {
+  "file": "assets/sprites/amb_gola_seg0.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    55
+   ]
+  ]
+ },
+ "amb_gola_seg1": {
+  "file": "assets/sprites/amb_gola_seg1.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    50
+   ]
+  ]
+ },
+ "amb_gola_seg2": {
+  "file": "assets/sprites/amb_gola_seg2.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    60
+   ]
+  ]
+ },
+ "amb_gola_seg3": {
+  "file": "assets/sprites/amb_gola_seg3.png",
+  "rects": [
+   [
+    15,
+    0,
+    71,
+    46
+   ]
+  ]
+ },
+ "amb_missione_arr0": {
+  "file": "assets/sprites/amb_missione_arr0.png",
+  "rects": [
+   [
+    0,
+    2,
+    67,
+    110
+   ]
+  ]
+ },
+ "amb_missione_arr1": {
+  "file": "assets/sprites/amb_missione_arr1.png",
+  "rects": [
+   [
+    0,
+    0,
+    72,
+    112
+   ]
+  ]
+ },
+ "amb_missione_arr2": {
+  "file": "assets/sprites/amb_missione_arr2.png",
+  "rects": [
+   [
+    0,
+    0,
+    89,
+    112
+   ]
+  ]
+ },
+ "amb_missione_arr3": {
+  "file": "assets/sprites/amb_missione_arr3.png",
+  "rects": [
+   [
+    0,
+    0,
+    81,
+    112
+   ]
+  ]
+ },
+ "amb_missione_parete": {
+  "file": "assets/sprites/amb_missione_parete.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    320
+   ]
+  ]
+ },
+ "amb_missione_pav_est": {
+  "file": "assets/sprites/amb_missione_pav_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
+ "amb_missione_pav_int": {
+  "file": "assets/sprites/amb_missione_pav_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
+ "amb_missione_rip0": {
+  "file": "assets/sprites/amb_missione_rip0.png",
+  "rects": [
+   [
+    0,
+    0,
+    103,
+    108
+   ]
+  ]
+ },
+ "amb_missione_rip1": {
+  "file": "assets/sprites/amb_missione_rip1.png",
+  "rects": [
+   [
+    0,
+    0,
+    116,
+    108
+   ]
+  ]
+ },
+ "amb_missione_rip2": {
+  "file": "assets/sprites/amb_missione_rip2.png",
+  "rects": [
+   [
+    0,
+    0,
+    132,
+    100
+   ]
+  ]
+ },
+ "amb_missione_rip3": {
+  "file": "assets/sprites/amb_missione_rip3.png",
+  "rects": [
+   [
+    0,
+    0,
+    121,
+    108
+   ]
+  ]
+ },
+ "amb_missione_rip4": {
+  "file": "assets/sprites/amb_missione_rip4.png",
+  "rects": [
+   [
+    0,
+    0,
+    86,
+    108
+   ]
+  ]
+ },
+ "amb_missione_seg0": {
+  "file": "assets/sprites/amb_missione_seg0.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    51
+   ]
+  ]
+ },
+ "amb_missione_seg1": {
+  "file": "assets/sprites/amb_missione_seg1.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    43
+   ]
+  ]
+ },
+ "amb_missione_seg2": {
+  "file": "assets/sprites/amb_missione_seg2.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    52
+   ]
+  ]
+ },
+ "amb_missione_seg3": {
+  "file": "assets/sprites/amb_missione_seg3.png",
+  "rects": [
+   [
+    0,
+    0,
+    96,
+    55
+   ]
+  ]
+ },
+ "amb_paese_pav_est": {
+  "file": "assets/sprites/amb_paese_pav_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
+ "amb_paese_pav_int": {
+  "file": "assets/sprites/amb_paese_pav_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    512,
+    512
+   ]
+  ]
+ },
  "arma_cannotto": {
   "file": "assets/sprites/arma_cannotto.png",
   "rects": [

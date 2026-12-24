@@ -20,6 +20,28 @@ var SCENERY = (function () {
   ('muro_cima_saloon muro_fronte_saloon muro_cima_strada muro_fronte_strada tenda tenda_stretta telo telo_stretto panni_camicia panni_calzoni panni_mutandoni panni_lenzuolo panni_tovaglia panni_palo porta_chiusa porta_aperta cop_casse cop_pietra cop_sacchi cop_assi cop_banco_lungo cop_banco_corto cop_panca cop_catasta porta_sottile_chiusa porta_sottile_aperta dec_orme dec_solchi dec_crepe dec_sassi dec_ciuffo dec_macchia dec_carte dec_assi dec_bossoli dec_segatura dec_tappeto').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const art = {}; // id -> canvas ritagliato
   const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
+  // ambienti dei piani (scripts/environments.py): pavimenti e pareti a file intero, il resto a grandezza di schermo
+  Object.keys(manifest).filter((id) => /^amb_/.test(id)).forEach((id) => { SPEC[id] = /_(pav_int|pav_est|parete)$/.test(id) ? {} : { native: true }; });
+  // velo scuro sui pavimenti: le texture sono chiare, cosi' personaggi e colpi staccano
+  const VEIL = {
+    paese: ['rgba(30,14,8,0.42)', 'rgba(44,24,12,0.36)'], gola: ['rgba(34,14,6,0.24)', 'rgba(40,12,8,0.30)'],
+    missione: ['rgba(34,14,10,0.30)', 'rgba(24,18,16,0.20)'], forte: ['rgba(24,16,14,0.34)', 'rgba(40,22,10,0.30)'],
+  };
+  let env = null; // ambiente dello sfondo che si sta disegnando
+  const setEnv = (e) => { env = e; };
+  // pavimento dell'ambiente, ripetuto; false se non c'e'
+  function ground(g, rand, inside, x, y, w, h) {
+    const img = env && art['amb_' + env + (inside ? '_pav_int' : '_pav_est')];
+    if (!img) return false;
+    const tw = img.width * 2, th = img.height * 2;
+    onFloor(g, x, y, w, h, (cw, ch) => {
+      const ox = Math.floor(rand() * img.width) * 2, oy = Math.floor(rand() * img.height) * 2;
+      for (let py = -oy; py < ch; py += th) for (let px = -ox; px < cw; px += tw) g.drawImage(img, px, py, tw, th);
+      g.fillStyle = VEIL[env][inside ? 0 : 1];
+      g.fillRect(0, 0, cw, ch);
+    });
+    return true;
+  }
 
   Object.keys(SPEC).forEach((id) => {
     const ent = manifest[id];
@@ -42,7 +64,7 @@ var SCENERY = (function () {
       }) : c;
       if (typeof hub !== 'undefined') hub.bg = null;
       // stanze gia' disegnate prima che pavimento, muri, arredi o facciata fossero pronti
-      if (/^(floor_|wall_|prop_|fac_|muro_|tenda|telo|panni_|porta_|cop_|dec_)/.test(id) && typeof G !== 'undefined' && G) {
+      if (/^(floor_|wall_|prop_|fac_|muro_|tenda|telo|panni_|porta_|cop_|dec_|amb_)/.test(id) && typeof G !== 'undefined' && G) {
         new Set([G.room, ...Object.values(G.rooms || {}), ...Object.values(G.secretRooms || {})])
           .forEach((r) => { if (r && r.bg) r.bg = ART.buildBackground(r); });
       }
@@ -173,7 +195,7 @@ var SCENERY = (function () {
 
   // muri: la tessera e' ancorata all'angolo (0, 0), cosi' i pezzi vicini combaciano
   function wall(g, theme, x, y, w, h) {
-    const img = art[theme === 'street' ? 'wall_strada' : 'wall_saloon'];
+    const img = (env && art['amb_' + env + '_parete']) || art[theme === 'street' ? 'wall_strada' : 'wall_saloon'];
     if (!img) return false;
     const tw = img.width * 2, th = img.height * 2, R = ART.RS;
     onFloor(g, x, y, w, h, (cw, ch) => {
@@ -336,5 +358,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { get,  nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
+  return { setEnv, ground, get,  nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

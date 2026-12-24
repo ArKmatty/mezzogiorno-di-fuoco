@@ -34,8 +34,8 @@
   }
 
   // pavimenti dai PNG (js/scenery.js); false = non ancora pronti, si disegna a codice
-  function floorArt(kind, g, rand, x, y, w, h) {
-    return typeof SCENERY !== 'undefined' && SCENERY[kind](g, rand, x, y, w, h);
+  function floorArt(kind, ...args) {
+    return typeof SCENERY !== 'undefined' && SCENERY[kind](...args);
   }
 
   function paintSaloonBoards(g, rand, spanW, spanH) {
@@ -60,7 +60,7 @@
   function paintSaloonFloor(g, rand, rw, rh, noRug) {
     rw = rw || W; rh = rh || H;
     const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
-    if (!floorArt('planks', g, rand, A.x0, A.y0, spanW, spanH)) paintSaloonBoards(g, rand, spanW, spanH);
+    if (!floorArt('ground', g, rand, true, A.x0, A.y0, spanW, spanH) && !floorArt('planks', g, rand, A.x0, A.y0, spanW, spanH)) paintSaloonBoards(g, rand, spanW, spanH);
     // ombreggiatura dei bordi (bande nette)
     rect(g, A.x0, A.y0, spanW, 6, 'rgba(10,5,4,0.40)');
     rect(g, A.x0, A.y1 - 14, spanW, 14, 'rgba(10,5,4,0.34)');
@@ -163,9 +163,10 @@
   function paintStreetFloor(g, rand, rw, rh) {
     rw = rw || W; rh = rh || H;
     const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
-    if (!floorArt('sand', g, rand, A.x0, A.y0, spanW, spanH)) paintStreetGround(g, rand, spanW, spanH);
+    const amb = floorArt('ground', g, rand, false, A.x0, A.y0, spanW, spanH);
+    if (!amb && !floorArt('sand', g, rand, A.x0, A.y0, spanW, spanH)) paintStreetGround(g, rand, spanW, spanH);
     // ciuffi d'erba secca: pochi, sui margini
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (envName && envName !== 'paese' ? 0 : 12); i++) {
       const tx = A.x0 + 14 + rand() * (spanW - 40);
       const ty = rand() < 0.6 ? (rand() < 0.5 ? A.y0 + 14 + rand() * 22 : A.y1 - 14 - rand() * 20) : A.y0 + 30 + rand() * (spanH - 60);
       const n = 3 + Math.floor(rand() * 2);
@@ -729,13 +730,16 @@
     const dx = Math.round(rw / 2) - 320;
     if (dx) { g.save(); g.translate(dx, 0); }
 
-    // finestre
-    drawWindow(g, 218, 10, trim, trimHi, trimDk, st);
-    drawWindow(g, 422, 10, trim, trimHi, trimDk, st);
-
-    // manifesti
-    drawPoster(g, 252, 15, rand);
-    drawPoster(g, 375, 15, rand);
+    const away = envName && envName !== 'paese';
+    if (!away) {
+      drawWindow(g, 218, 10, trim, trimHi, trimDk, st);
+      drawWindow(g, 422, 10, trim, trimHi, trimDk, st);
+      drawPoster(g, 252, 15, rand);
+      drawPoster(g, 375, 15, rand);
+    } else {
+      const k = Math.floor(rand() * 4);
+      [214, 426].forEach((cx, i) => facade(g, 'amb_' + envName + '_arr' + ((k + i * 2 + 1) % 4), cx, 47));
+    }
 
     // lanterne
     drawLantern(g, 272, 17);
@@ -762,7 +766,7 @@
     rect(g, 284, 1, 72, 11, '#2a140e');
     rect(g, 284, 1, 72, 1, '#d9a04a'); rect(g, 284, 11, 72, 1, '#d9a04a');
     rect(g, 286, 5, 2, 2, '#ffe2a0'); rect(g, 352, 5, 2, 2, '#ffe2a0');
-    text(g, st ? 'TIENDA' : 'SALOON', 320, 2, '#ffe08a', { align: 'center', scale: 1, shadow: '#7a3a10' });
+    text(g, away ? envName.toUpperCase() : st ? 'TIENDA' : 'SALOON', 320, 2, '#ffe08a', { align: 'center', scale: 1, shadow: '#7a3a10' });
     if (dx) g.restore();
   }
 
@@ -949,6 +953,13 @@
     const small = s.w <= 80 && s.h <= 80, low = s.h <= 40 && s.w > 80;
     if ((!small && !low) || s.h > s.w * 1.8 || typeof SCENERY === 'undefined') return false;
     const st = theme === 'street';
+    const own = envName && SCENERY.get('amb_' + envName + '_rip' + (Math.abs(Math.round(s.x * 7 + s.y * 3)) % 5));
+    if (own) {
+      const oh = s.h + 12, on = Math.max(1, Math.round(s.w / (oh * own.width / own.height))), ow = s.w / on;
+      g.save(); g.globalAlpha = 0.28; rect(g, s.x + 3, s.y + 5, s.w, s.h, '#140b07'); g.restore();
+      for (let i = 0; i < on; i++) g.drawImage(own, s.x + i * ow, s.y + s.h - oh, ow, oh);
+      return true;
+    }
     // saloon: le file diventano barricate intere, in proporzione (mai tirate)
     // le file lunghe nella meta bassa sono panca e casse, per non ripetere lo stesso bancone
     if (low && !st && s.w > 120 && s.y > (A.y0 + A.y1) / 2) {
@@ -988,7 +999,7 @@
       const left = s.x <= A.x0;
       const x = left ? 0 : s.x, w = left ? s.x + s.w : rw - s.x, h = rh - s.y;
       rect(g, x, s.y, w, h, st ? '#1e1712' : '#1b0e0a');
-      if (wallTex(g, theme, x, s.y, w, h)) rect(g, x, s.y, w, h, 'rgba(12,6,4,0.62)');
+      if (wallTex(g, theme, x, s.y, w, h)) rect(g, x, s.y, w, h, 'rgba(12,6,4,0.8)');
       const side = left ? x + w - 5 : x;
       rect(g, side, s.y, 5, s.h, '#120a08');
       rect(g, side + (left ? 0 : 1), s.y, 4, s.h, trim);
@@ -1007,7 +1018,7 @@
   function paintDecals(g, room) {
     if (typeof SCENERY === 'undefined') return;
     const rand = rng(((room.seed ^ 0x2f6b) >>> 0) || 1);
-    const ids = DECALS[room.theme] || DECALS.street;
+    const ids = envName && SCENERY.has('amb_' + envName + '_seg0') ? [0, 1, 2, 3].map((i) => 'amb_' + envName + '_seg' + i) : DECALS[room.theme] || DECALS.street;
     const want = 3 * (room.sx || 1) * (room.sy || 1) + Math.floor(rand() * 3);
     const placed = [];
     for (let t = 0; t < 90 && placed.length < want; t++) {
@@ -1085,7 +1096,13 @@
     g.restore();
   }
 
+  // ogni zona ha il suo ambiente, nell'ordine di DATA.FLOORS (paese, gola, confine, frontiera);
+  // l'ordine delle zone cambia a ogni corsa
+  const ENVS = ['paese', 'gola', 'missione', 'forte'];
+  let envName = null;
   function buildBackground(room) {
+    envName = room.floor && typeof floorAreaIndex === 'function' ? ENVS[floorAreaIndex(room.floor)] || null : null;
+    if (typeof SCENERY !== 'undefined') SCENERY.setEnv(envName);
     const rw = room.w || W, rh = room.h || H;
     const c = document.createElement('canvas');
     c.width = rw * RS; c.height = rh * RS;
@@ -1094,8 +1111,8 @@
     g.scale(RS, RS);
     const rand = rng(room.seed);
     if (room.theme === 'saloon') {
-      const rug = rugOf(room);
-      paintSaloonFloor(g, rand, rw, rh, rug !== 'runner');
+      const rug = envName && envName !== 'paese' ? 'none' : rugOf(room);
+      paintSaloonFloor(g, rand, rw, rh, rug !== 'runner' || (envName && envName !== 'paese'));
       if (rug === 'round') paintRoundRug(g);
       paintDecals(g, room);
       if (room.arena) paintArenaMark(g, room, rand);
@@ -1117,6 +1134,9 @@
       paintWalls(g, 'street', rand, rw, rh);
     }
     paintVoid(g, room.solids, room.theme, rw, rh);
+    // il menu e il rifugio restano com'erano
+    envName = null;
+    if (typeof SCENERY !== 'undefined') SCENERY.setEnv(null);
     return c;
   }
 
