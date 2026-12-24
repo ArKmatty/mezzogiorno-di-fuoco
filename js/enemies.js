@@ -169,7 +169,8 @@ function updateBullets(dt) {
             const pr = room.dyn[k];
             if (pr.state === 'broken') continue;
             if (dynGap(pr, b.x, b.y) > b.r + 2) continue;
-            if (pr.big) damageProp(pr, b.dmg, ang);
+            if (pr.kind === 'powder') { /* i banditi non fanno saltare i barili: e' un'arma del giocatore */ }
+            else if (pr.big) damageProp(pr, b.dmg, ang);
             else if (pr.kind === 'bottle') breakSmall(pr);
             else damageSmall(pr, ang, false);
             break;

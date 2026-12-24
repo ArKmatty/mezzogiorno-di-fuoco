@@ -415,5 +415,18 @@ test('il candelotto che uccide il boss non blocca il gioco con altre cariche in 
   assert.ok(g.run('boss.dead'));
 });
 
+test('il barile rosso colpito da un proiettile esplode', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); G.enemies = []; G.player.x = 60; G.player.y = 300; G.room.colliders = []; G.room.dyn = []; var k = addDynCircle(G.room, "powder", 10, Math.random, { pushable: true, kickable: true, hp: 1, maxHp: 1, fuse: -1 }); k.x = 300; k.y = 180;');
+  g.run('G.pb = [{ x: 270, y: 180, px: 270, py: 180, vx: 400, vy: 0, r: 2, dmg: 1, life: 1, pierce: 1, hit: [], hitProps: [], bounce: 0 }]; updateBullets(0.1);');
+  assert.ok(g.run('k.fuse >= 0'), 'la miccia deve partire');
+  g.run('updateDynProps(0.3);');
+  assert.ok(g.run('k.state === "broken" && G.booms.length > 0'), 'deve esplodere');
+  g.run('G.room.dyn = []; var k2 = addDynCircle(G.room, "powder", 10, Math.random, { hp: 1, maxHp: 1, fuse: -1 }); k2.x = 300; k2.y = 180;');
+  g.run('G.eb = [{ x: 270, y: 180, px: 270, py: 180, vx: 400, vy: 0, r: 3, dmg: 1, life: 1 }]; updateBullets(0.1);');
+  assert.ok(g.run('k2.state !== "broken" && !(k2.fuse >= 0) && G.eb.length === 0'), 'il colpo nemico si ferma senza accenderlo');
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');

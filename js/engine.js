@@ -268,6 +268,8 @@ function damageSmall(pr, ang, force) {
 }
 function damageProp(pr, dmg, ang) {
   if (pr.state === 'broken' || !pr.big) return;
+  // il barile rosso non si rompe: qualunque colpo ne accende la miccia
+  if (pr.kind === 'powder') { igniteKeg(pr); return; }
   if (pr.state === 'idle' && pr.pushable) {
     const k = dmg * 55;
     pr.vx += Math.cos(ang) * k; pr.vy += Math.sin(ang) * k;
