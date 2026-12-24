@@ -574,6 +574,12 @@ function doorEntryPoint(room, dir) {
   return { x: CFG.spawn.x, y: CFG.spawn.y };
 }
 
+// bottega: il banco del mercante a meta' stanza, la merce in fila davanti
+const SHOP = { x: 320, y: 206, w: 116, h: 46, rowY: 262, gap: 74 };
+function layoutShop(room) {
+  room.colliders.push({ type: 'rect', x: SHOP.x - SHOP.w / 2, y: SHOP.y - SHOP.h, w: SHOP.w, h: SHOP.h, low: true });
+  room.shop = { x: SHOP.x, y: SHOP.y, t: 0, saleT: 0, noT: 0, goods: null };
+}
 function buildRoom(cfg) {
   const isBossArena = cfg.kind === 'boss' || (cfg.kind === 'secret' && cfg.bossId === 'cuervo');
   const plain = cfg.kind === 'boss' || cfg.kind === 'secret';
@@ -606,6 +612,7 @@ function buildRoom(cfg) {
     if (isBossArena) layoutBossArena(room, rnd);
     else if (cfg.kind === 'secret') layoutSecret(room, rnd);
     else furnish(room, grid0.cells, rnd);
+    if (cfg.kind === 'shop') layoutShop(room);
     if (cfg.secret && !plain) room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY);
     if (room.hazard === 'polvere') {
       const nk = cfg.mod === 'tesoro' ? 2 : 1;
@@ -657,7 +664,7 @@ function isPreBossNode(node) {
   return G.floorPlan ? FloorGen.isPreBoss(G.floorPlan, node) : false;
 }
 function enemyCountFor(floor, kind, pnode, preBoss) {
-  if (kind === 'boss' || kind === 'secret' || kind === 'start' || kind === 'event') return 0;
+  if (kind === 'boss' || kind === 'secret' || kind === 'start' || kind === 'event' || kind === 'shop') return 0;
   if (pnode && pnode.type === 'elite') {
     let c = floor >= 2 && Math.random() < 0.5 ? 3 : 2;
     if (preBoss) c = 2;
@@ -772,7 +779,7 @@ function enterNode(floor, node, opts) {
   opts = opts || {};
   const plan = G.floorPlan, pnode = FloorGen.nodeOf(plan, node) || { type: 'combat', layer: 1, doors: {}, theme: null };
   const isEvent = FloorGen.EVENT_TYPES.indexOf(pnode.type) >= 0;
-  const kind = pnode.type === 'boss' ? 'boss' : pnode.type === 'start' ? 'start' : isEvent ? 'event' : 'combat';
+  const kind = pnode.type === 'boss' ? 'boss' : pnode.type === 'start' ? 'start' : isEvent ? 'event' : pnode.type === 'shop' ? 'shop' : 'combat';
   const isStart = !!(plan && node === plan.startId);
   if (!G.rooms) G.rooms = {};
   let room = G.rooms[node];
@@ -781,7 +788,7 @@ function enterNode(floor, node, opts) {
   const mod = pnode.type === 'treasure' ? 'tesoro' : (pnode.type === 'elite' ? 'elite' : null);
   if (!room) {
     const theme = pnode.theme || nextTheme();
-    const shapeId = pnode.shapeId || (kind === 'boss' ? 'open' : kind === 'combat' ? pickShape(theme, null) : 'atrio');
+    const shapeId = pnode.shapeId || (kind === 'boss' ? 'open' : kind === 'combat' ? pickShape(theme, null) : kind === 'shop' ? 'bottega' : 'atrio');
     // nelle stanze grandi come lo schermo sparano tutti insieme: un bandito in meno (non in quelle speciali)
     let count = enemyCountFor(floor, kind, pnode, preBoss);
     if (kind === 'combat' && !DATA.SPECIAL_SHAPES[shapeId]) count = Math.max(2, count - 1);
@@ -791,7 +798,7 @@ function enterNode(floor, node, opts) {
     const hazard = kind === 'boss' ? ((DATA.BOSSES[bossId] || {}).hazard || null) : (kind === 'combat' ? (pnode.hazard !== undefined ? pnode.hazard : pickHazard(floor, 'combat', pnode)) : null);
     const north = kind === 'boss' ? true : !!(pnode.doors && pnode.doors.N);
     for (let attempt = 0; attempt < 5 && !room; attempt++) {
-      const sid = attempt >= 3 ? 'open' : (attempt >= 1 ? pickShape(theme, attempt === 1 ? shapeId : null) : shapeId);
+      const sid = kind === 'shop' ? 'bottega' : attempt >= 3 ? 'open' : (attempt >= 1 ? pickShape(theme, attempt === 1 ? shapeId : null) : shapeId);
       room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: sid, kind: kind, count: count, chest: hasChest && attempt < 3, item: hasItem, secret: kind === 'combat' && !!pnode.secret, secretSide: pnode.secretSide, secretY: pnode.secretY, mod: mod, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
     }
     if (!room) room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: 'open', kind: kind, count: kind === 'boss' ? 0 : count, chest: hasChest, item: hasItem, secret: false, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
@@ -808,6 +815,7 @@ function enterNode(floor, node, opts) {
       room.defs.roster = roster; room.defs.eliteIdx = eliteIdx;
     }
     if (isEvent) room.ev = setupEvent(room, pnode.type);
+    if (room.shop) room.shop.goods = makeGoods();
     G.rooms[node] = room;
   }
   applyRoomBounds(room.sx, room.sy);
@@ -816,6 +824,7 @@ function enterNode(floor, node, opts) {
   G.room = room; G.theme = room.theme; G.floor = floor; G.node = node;
   G.lastTheme = room.theme; G.lastShape = room.shapeId; if (room.hazard) G.lastHazard = room.hazard;
   G.boss = null; G.inSecret = false;
+  pocketCoins();
   G.zaps = []; G.allies = []; G.train = null; if (G.player) { G.player.noon = null; G.player.clockT = 0; } G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];
   G.fires = []; G.strikes = []; G.hazardT = 1.2 + Math.random() * 0.8; G.roomHit = false; G.contractProg = null;
   G.texts = []; G.casings = []; G.hats = []; G.pickups = []; G.chests = [];
@@ -840,7 +849,7 @@ function enterNode(floor, node, opts) {
   }
   if (p.active === 'secondary' && !p.wep.secondary) p.active = 'primary';
   // stanza gia ripulita: si entra con le porte aperte e senza nemici
-  if (room.ev && room.ev.phase === 'idle') room.cleared = true;
+  if ((room.ev && room.ev.phase === 'idle') || room.shop) room.cleared = true;
   const wasCleared = !!room.cleared;
   G.door.state = wasCleared ? 'open' : 'closed'; G.door.openT = wasCleared ? 1 : 0; G.door.bumpMsg = 0;
   G.clearDelay = -1; G.bannerT = 0; G.hitstop = 0; G.slowT = 0; G.emptyFlash = 0; G.hurtFlash = 0; G.hudFlash = 0;
@@ -888,7 +897,7 @@ function enterNode(floor, node, opts) {
   // piedistallo e forziere: se erano gia apparsi ma non presi, ricompaiono
   respawnRewards(room);
   Sfx.setWind(room.hazard === 'sabbia' ? 0.17 : (room.theme === 'street' ? 0.10 : 0.035));
-  Sfx.setMusicMood(room.kind === 'boss' ? 'boss' : (wasCleared || room.kind === 'start' || room.kind === 'event' ? 'explore' : 'combat'));
+  Sfx.setMusicMood(room.kind === 'boss' ? 'boss' : (wasCleared || room.kind === 'start' || room.kind === 'event' || room.kind === 'shop' ? 'explore' : 'combat'));
   if (hasElite) Sfx.play('eliteSpawn');
   pnode.visited = true;
   G.mapOpen = false;
@@ -899,9 +908,10 @@ function enterNode(floor, node, opts) {
     G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
     if (firstVisit) G.roomsVisited = (G.roomsVisited || 0) + 1;
     let ti = null;
-    if (!wasCleared || (room.ev && !room.ev.done)) {
+    if (!wasCleared || (room.ev && !room.ev.done) || (room.shop && firstVisit)) {
       if (room.kind === 'boss') { const bc = DATA.BOSSES[room.defs.bossId] || DATA.BOSSES.jefe; ti = { main: bc.name, sub: bc.title, t: 0, life: 2.6 }; }
       else if (room.ev) ti = { main: EVENTS[room.ev.type].main, sub: EVENTS[room.ev.type].sub, t: 0, life: 2.6 };
+      else if (room.shop) ti = { main: 'LA BOTTEGA', sub: 'TUTTO HA UN PREZZO', t: 0, life: 2.4 };
       else if (room.kind === 'secret') ti = { main: 'STANZA SEGRETA', sub: 'UN TESORO NASCOSTO', t: 0, life: 2.4 };
       else if (isStart && firstVisit) ti = { main: T('PIANO') + ' ' + floor + ' - ' + T(floorAreaName(floor)), sub: T('INGRESSO - TROVA IL BOSS'), t: 0, life: 2.4 };
       else ti = { main: T(themeLabel(room.theme)) + ' - ' + T(room.shapeName), sub: T(FloorGen.TYPE_DESC[pnode.type] || 'ELIMINA I BANDITI') + (room.hazard ? ' / ' + T(DATA.HAZARDS[room.hazard].short) : ''), t: 0, life: 1.5, small: true };
@@ -912,6 +922,7 @@ function enterNode(floor, node, opts) {
 
 function enterSecretRoom() {
   const floor = G.floor, origin = G.node;
+  pocketCoins();
   G.secretFrom = origin;
   const prev = G.room;
   if (prev && prev.crack) G.secretReturn = { x: prev.crack.side === 'L' ? A.x0 + 38 : A.x1 - 38, y: prev.crack.y };

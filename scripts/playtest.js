@@ -106,22 +106,6 @@ var __BOT = {
     }
     pickLootCard(best);
   },
-  handleShop: function () {
-    if (__BOT.isolate) { if (G.state === 'shop') leaveShop(); return; }
-    for (let guard = 0; guard < 8 && G.state === 'shop'; guard++) {
-      const p = G.player, S = G.shop; if (!S) break;
-      let bought = false;
-      for (let i = 0; i < S.items.length; i++) {
-        const it = S.items[i];
-        if (it.sold || !it.avail || SAVE.credits < it.cost) continue;
-        if (it.id === 'heal' && p.hp < p.maxHp) { if (buyShopItem(i)) bought = true; }
-        else if (it.id === 'ammo' && p.wep.secondary) { const sd = DATA.WEAPONS[p.wep.secondary.id]; if (p.wep.secondary.reserve < sd.reserveMax) { if (buyShopItem(i)) bought = true; } }
-        else if (it.id === 'upgrade') { if (buyShopItem(i)) bought = true; }
-      }
-      if (!bought) break;
-    }
-    if (G.state === 'shop') leaveShop();
-  },
   play: function (opts) {
     opts = opts || {};
     const dt = opts.dt || 1 / 30;
@@ -134,7 +118,6 @@ var __BOT = {
         const st = G.state;
         if (st === 'gameover' || st === 'victory' || st === 'menu' || st === 'help') break;
         if (st === 'loot') { __BOT.handleLoot(); if (G.state === 'loot') break; continue; }
-        if (st === 'shop') { __BOT.handleShop(); continue; }
         if (st !== 'playing' && st !== 'transitionIn' && st !== 'transitionOut') break;
         const p = G.player;
         if (st === 'playing' && p && !p.dead) {
@@ -145,6 +128,7 @@ var __BOT = {
           for (let i = 0; i < G.chests.length; i++) {
             const c = G.chests[i];
             if (c.taken || c.open || (c.kind === 'item' && __BOT.isolate)) continue;
+            if (c.spec && c.spec.price && whyNotBuy(c.spec)) continue;
             const d = Math.hypot(c.x - p.x, c.y - p.y);
             if (d < cd) { cd = d; chest = c; }
           }
@@ -234,7 +218,12 @@ var __BOT = {
                 else exitRoom('N');
               } else {
                 let nxt;
-              if (floorNeedsKey()) {
+              // presa la chiave, passa dalla bottega prima del boss
+              const shop = __BOT.isolate ? null : plan.nodes.find(function (n) { return n.type === 'shop'; });
+              if (shop && cur === shop.id) m.shopFloor = G.floor;
+              const hopShop = shop && !floorNeedsKey() && m.shopFloor !== G.floor ? __BOT.pathNext(plan, cur, shop.id, plan.bossId) : null;
+              if (hopShop != null) nxt = hopShop;
+              else if (floorNeedsKey()) {
                 let best = null;
                 for (let i = 0; i < plan.nodes.length; i++) {
                   const n = plan.nodes[i];
@@ -265,6 +254,7 @@ var __BOT = {
     m.eliteKills = G.runStats.eliteKills || 0;
     m.chests = G.runStats.chests || 0;
     m.bosses = G.runStats.bosses || 0;
+    m.coins = G.coinsGot; m.spent = G.coinsGot - G.coins; m.credits = G.runCredits;
     if (p && p.wep && p.wep.secondary) m.secondary = p.wep.secondary.id;
     m.hp = p ? p.hp : 0;
     m.state = G.state;
@@ -336,7 +326,7 @@ function runSuite(name, seeds, filter) {
   for (let pi = 0; pi < profiles.length; pi++) {
     const pr = profiles[pi];
     if (filter && filter.length && filter.indexOf(pr.name) < 0) continue;
-    const row = { name: pr.name, runs: 0, wins: 0, floorSum: 0, timeSum: 0, killsSum: 0, bosses: 0, chests: 0, errors: 0 };
+    const row = { name: pr.name, runs: 0, wins: 0, floorSum: 0, timeSum: 0, killsSum: 0, bosses: 0, chests: 0, coins: 0, spent: 0, credits: 0, floors: 0, errors: 0 };
     for (let s = 0; s < seeds; s++) {
       const seed = 1000 + s * 37;
       let res;
@@ -351,6 +341,7 @@ function runSuite(name, seeds, filter) {
       row.killsSum += res.kills || 0;
       row.bosses += res.bosses || 0;
       row.chests += res.chests || 0;
+      row.coins += res.coins || 0; row.spent += res.spent || 0; row.credits += res.credits || 0; row.floors += res.floor || 1;
     }
     row.winPct = Math.round(row.wins / row.runs * 100);
     row.avgFloor = +(row.floorSum / row.runs).toFixed(2);
@@ -363,10 +354,10 @@ function runSuite(name, seeds, filter) {
 
 function printTable(title, rows) {
   console.log('\n' + title);
-  console.log('  profilo           esiti  piano  tempo  uccisi  boss  forzieri  err');
+  console.log('  profilo           esiti  piano  tempo  uccisi  boss  forzieri  err  $/piano  spesi  crediti');
   rows.forEach(function (r) {
     const name = r.name.length > 16 ? r.name.slice(0, 16) : r.name;
-    console.log('  ' + name.padEnd(16) + ' ' + (r.wins + '/' + r.runs).padEnd(6) + ' ' + String(r.avgFloor).padEnd(6) + ' ' + String(r.avgTime).padEnd(6) + ' ' + String(r.avgKills).padEnd(7) + ' ' + String(r.bosses).padEnd(5) + ' ' + String(r.chests).padEnd(9) + ' ' + r.errors);
+    console.log('  ' + name.padEnd(16) + ' ' + (r.wins + '/' + r.runs).padEnd(6) + ' ' + String(r.avgFloor).padEnd(6) + ' ' + String(r.avgTime).padEnd(6) + ' ' + String(r.avgKills).padEnd(7) + ' ' + String(r.bosses).padEnd(5) + ' ' + String(r.chests).padEnd(9) + ' ' + String(r.errors).padEnd(4) + ' ' + String(Math.round(r.coins / r.floors)).padEnd(8) + ' ' + String(Math.round(r.spent / r.floors)).padEnd(6) + ' ' + Math.round(r.credits / r.runs));
   });
 }
 

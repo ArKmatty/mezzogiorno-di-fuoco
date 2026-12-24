@@ -2119,6 +2119,50 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_bottega_banco": {
+  "file": "assets/sprites/fx_bottega_banco.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    128
+   ]
+  ]
+ },
+ "fx_bottega_retro": {
+  "file": "assets/sprites/fx_bottega_retro.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    128
+   ]
+  ]
+ },
+ "fx_bottega_tappeto": {
+  "file": "assets/sprites/fx_bottega_tappeto.png",
+  "rects": [
+   [
+    0,
+    0,
+    450,
+    78
+   ]
+  ]
+ },
+ "fx_bottega_tenda": {
+  "file": "assets/sprites/fx_bottega_tenda.png",
+  "rects": [
+   [
+    0,
+    0,
+    192,
+    128
+   ]
+  ]
+ },
  "fx_cannone": {
   "file": "assets/sprites/fx_cannone.png",
   "rects": [
@@ -2152,6 +2196,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_dollaro": {
+  "file": "assets/sprites/fx_dollaro.png",
+  "rects": [
+   [
+    0,
+    0,
+    128,
+    16
+   ]
+  ]
+ },
  "fx_dust_puff": {
   "file": "assets/sprites/fx_dust_puff.png",
   "rects": [
@@ -2160,6 +2215,17 @@ var SPRITE_MANIFEST = {
     2,
     32,
     22
+   ]
+  ]
+ },
+ "fx_espositore": {
+  "file": "assets/sprites/fx_espositore.png",
+  "rects": [
+   [
+    0,
+    0,
+    42,
+    36
    ]
   ]
  },
@@ -2204,6 +2270,17 @@ var SPRITE_MANIFEST = {
     0,
     552,
     38
+   ]
+  ]
+ },
+ "fx_mercante": {
+  "file": "assets/sprites/fx_mercante.png",
+  "rects": [
+   [
+    0,
+    0,
+    2184,
+    80
    ]
   ]
  },
@@ -2372,6 +2449,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "icon_cura": {
+  "file": "assets/sprites/icon_cura.png",
+  "rects": [
+   [
+    20,
+    5,
+    90,
+    125
+   ]
+  ]
+ },
  "icon_dado": {
   "file": "assets/sprites/icon_dado.png",
   "rects": [
@@ -2391,6 +2479,17 @@ var SPRITE_MANIFEST = {
     2,
     126,
     123
+   ]
+  ]
+ },
+ "icon_dollaro": {
+  "file": "assets/sprites/icon_dollaro.png",
+  "rects": [
+   [
+    5,
+    5,
+    125,
+    120
    ]
   ]
  },
@@ -2523,6 +2622,17 @@ var SPRITE_MANIFEST = {
     2,
     126,
     123
+   ]
+  ]
+ },
+ "icon_munizioni": {
+  "file": "assets/sprites/icon_munizioni.png",
+  "rects": [
+   [
+    5,
+    10,
+    120,
+    115
    ]
   ]
  },

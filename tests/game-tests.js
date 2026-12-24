@@ -77,6 +77,7 @@ test('imboscata: la stanza paga la pulizia una volta sola', function () {
   const before = g.run('({ flawless: G.runStats.flawless, rooms: G.roomsCleared })');
   g.run('const rnd = Math.random; Math.random = function () { return 0.01; }; openChest(G.chests[0]); Math.random = rnd;');
   assert.strictEqual(g.run('G.door.state'), 'closed', 'l\'imboscata non è scattata');
+  g.run('G.pickups = G.pickups.filter(function (p) { return p.kind !== "coin"; });');
   const credits = g.run('G.runCredits');
   g.run('G.room.reinforce.forEach(function (r) { r.done = true; }); G.enemies = [];');
   g.run('for (let i = 0; i < 60; i++) update(0.05);');
@@ -216,21 +217,55 @@ test('bottino: cambia carte e salta il bottino', function () {
   assert.strictEqual(g.run('G.player.hp'), g.run('G.player.maxHp'), 'il salto non cura 1 vita');
 });
 
-test('bottega tra i piani: si compra e si continua', function () {
+test('bottega: una per piano, si compra in dollari e solo una volta', function () {
   const g = loadGame();
   g.run(HELPERS);
-  g.run('goCombat(); settle(); G.player.hp = G.player.maxHp - 1; SAVE.credits = 100; G.floor = 1; G.trans = { kind: "door", dir: "N", target: "next" }; finishTransitionOut();');
-  assert.strictEqual(g.run('G.state'), 'shop', 'la porta del boss non apre la bottega');
-  assert.strictEqual(g.run('G.shop.items.length'), 4, 'la bottega deve avere 4 offerte');
-  assert.notStrictEqual(g.run('G.shop.items[2].upgradeId'), g.run('G.shop.items[3].upgradeId'), 'due volte lo stesso potenziamento');
-  const c0 = g.run('SAVE.credits');
-  assert.strictEqual(g.run('buyShopItem(0)'), true, 'acquisto cura non riuscito');
-  assert.strictEqual(g.run('SAVE.credits'), c0 - g.run('CFG.shop.heal'));
+  g.run('toMenu(); startRun();');
+  for (let f = 1; f <= 4; f++) for (let i = 0; i < 30; i++) {
+    assert.strictEqual(g.run('makeFloorPlan(' + f + ').nodes.filter(function (n) { return n.type === "shop"; }).length'), 1, 'botteghe al piano ' + f);
+  }
+  g.run('warp(1, null, { type: "shop" }); G.enemies.length = 0; settle();');
+  assert.strictEqual(g.run('G.room.kind'), 'shop');
+  assert.strictEqual(g.run('G.enemies.length'), 0, 'nemici nella bottega');
+  assert.strictEqual(g.run('G.door.state'), 'open', 'la bottega non deve chiudere le porte');
+  assert.strictEqual(g.run('G.chests.length'), 4, 'la bottega deve avere 4 offerte');
+  assert.notStrictEqual(g.run('G.chests[2].spec.id'), g.run('G.chests[3].spec.id'), 'due volte lo stesso oggetto');
+  // la merce si raggiunge a piedi
+  assert.ok(g.run('G.chests.every(function (c) { return !hitCollider(c.x, c.y + 16, G.player.r); })'), 'merce coperta');
+  const buy = 'G.chests.find(function (c) { return c.spec.id === "cura"; })';
+  g.run('G.coins = 0; G.player.hp = G.player.maxHp - 1; SAVE.credits = 500;');
+  assert.strictEqual(g.run('buyItem(' + buy + ')'), false, 'si compra senza dollari');
+  g.run('G.coins = 100;');
+  assert.strictEqual(g.run('buyItem(' + buy + ')'), true, 'acquisto cura non riuscito');
+  assert.strictEqual(g.run('G.coins'), 100 - g.run('CFG.shop.heal'));
+  assert.strictEqual(g.run('SAVE.credits'), 500, 'i crediti del rifugio non si toccano');
   assert.strictEqual(g.run('G.player.hp'), g.run('G.player.maxHp'), 'la cura non ha curato');
-  assert.strictEqual(g.run('buyShopItem(0)'), false, 'offerta venduta ancora acquistabile');
-  g.run('leaveShop();');
-  assert.strictEqual(g.run('G.floor'), 2, 'non si passa al piano dopo');
-  assert.notStrictEqual(g.run('G.state'), 'shop');
+  // un oggetto comprato entra tra quelli del giocatore; rientrando la merce venduta non torna
+  g.run('var it = G.chests[2], itId = it.spec.id; openChest(it); settle();');
+  assert.strictEqual(g.run('G.player.ups[itId]'), 1, 'oggetto pagato ma non preso');
+  g.run('G.chests.length = 0; respawnRewards(G.room);');
+  assert.ok(g.run('G.chests.every(function (c) { return c.spec.id !== "cura" && c.spec.id !== itId; })'), 'merce venduta di nuovo in vendita');
+});
+
+test('dollari: si raccolgono, si azzerano a ogni corsa e non toccano i crediti', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle(); var cr = SAVE.credits; G.pickups.length = 0; G.coins = 0; dropCoins(320, 200, 9);');
+  assert.strictEqual(g.run('G.pickups.reduce(function (n, p) { return n + p.value; }, 0)'), 9);
+  // uscendo dalla stanza finiscono in tasca
+  g.run('pocketCoins();');
+  assert.strictEqual(g.run('G.coins'), 9);
+  assert.strictEqual(g.run('G.pickups.length'), 0);
+  assert.strictEqual(g.run('SAVE.credits'), g.run('cr'));
+  g.run('startRun();');
+  assert.strictEqual(g.run('G.coins'), 0, 'la corsa nuova non parte da zero');
+});
+
+test('porta del boss: si passa subito al piano dopo', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); settle(); G.floor = 1; G.trans = { kind: "door", dir: "N", target: "next" }; finishTransitionOut();');
+  assert.strictEqual(g.run('G.floor'), 2);
 });
 
 test('sfida del giorno: stessa data, stessa mappa', function () {
@@ -255,7 +290,7 @@ test('tasti rimappati: il comando usa il nuovo tasto', function () {
   assert.strictEqual(g.run('isGameKey("KeyR", "reload")'), true);
 });
 
-test('interfaccia: menu, pausa, tasti, bottega e bottino si disegnano', function () {
+test('interfaccia: menu, pausa, tasti e bottino si disegnano', function () {
   const g = loadGame();
   g.run(HELPERS);
   // carica ui.js e chiama le schermate nuove con un contesto grafico finto
@@ -264,7 +299,6 @@ test('interfaccia: menu, pausa, tasti, bottega e bottino si disegnano', function
   g.run('var __g = (function () { const cache = {}; const fn = function () { return __g; }; return new Proxy(fn, { get: function (t, k) { if (k === Symbol.toPrimitive) return function () { return 0; }; if (!(k in cache)) cache[k] = __g; return cache[k]; }, apply: function () { return __g; } }); })();');
   g.run('toMenu(); drawMenu(__g, 1); G.state = "help"; drawHelp(__g, 1);');
   g.run('goCombat(); settle(); G.state = "playing"; drawPause(__g); G.state = "pausedKeys"; keyBind.sel = 1; keyBind.waiting = true; drawPausedKeys(__g); keyBind.waiting = false;');
-  g.run('openShop(); G.shop.sel = 1; drawShop(__g, 1);');
   g.run('G.state = "playing"; G.chests.length = 0; G.room.chestSpec = { kind: "gold", spawned: true, taken: false, cards: true }; spawnChest("gold"); openChest(G.chests[0]); G.loot.t = 0; drawLoot(__g, 1); lootKey("KeyR", "R"); drawLoot(__g, 1); lootKey("KeyS", "S");');
   assert.strictEqual(g.run('G.state'), 'playing', 'il bottino non si salta col tasto S');
 });
@@ -338,7 +372,7 @@ test('stanze evento: duello, prigioniero, poker e patto', function () {
   assert.strictEqual(g.run('G.chests.length'), 1);
   assert.strictEqual(g.run('G.door.state'), 'open');
   // poker: si paga e la scelta chiude la schermata
-  g.run('goEvent("poker"); SAVE.credits = 100; startEvent(); pickLootCard(0);');
+  g.run('goEvent("poker"); G.coins = 100; startEvent(); pickLootCard(0);');
   assert.strictEqual(g.run('G.state'), 'playing');
   assert.ok(g.run('G.room.ev.done'));
   // patto: rifiutare non costa niente
@@ -366,8 +400,10 @@ test('potenziamenti: fuoco, lazo, candelotto', function () {
 // stanza vuota e piatta con i nemici messi a mano, per provare gli oggetti
 const ARENA = `
   function arena(ids, foes) {
-    goCombat(); G.state = "playing"; G.enemies.length = 0;
-    G.room.colliders = []; G.room.dyn = []; G.room.pits = []; G.room.bridges = []; G.room.puddles = []; G.room.reinforce = [];
+    // i colpi si provano in una stanza grande quanto lo schermo
+    do goCombat(); while (G.room.sx !== 1 || G.room.sy !== 1);
+    G.state = "playing"; G.enemies.length = 0;
+    G.room.colliders = []; G.room.dyn = []; G.room.pits = []; G.room.bridges = []; G.room.puddles = []; G.room.reinforce = []; G.room.solids = []; G.room.visStatic = []; G.room.grid = buildWalkGrid(G.room);
     G.pb = []; G.eb = []; G.bombs = []; G.zaps = []; G.booms = [];
     const p = G.player; p.x = 200; p.y = 180; p.aim = 0; p.iframe = 0; p.fireCD = 0; p.ups = {}; p.syn = {};
     ids.forEach(function (id) { applyUpgrade(id); });

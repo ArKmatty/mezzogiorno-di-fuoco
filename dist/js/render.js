@@ -323,6 +323,41 @@ function drawCrack(g, ck, t) {
   g.restore();
   ART.star(g, x0 + dir * (5 + Math.round(Math.sin(t * 7) * 2)), y - 10 + ((t * 26 + y) % 20), 2, '#fff6d0');
 }
+// bottega: bancarella a strati col mercante in mezzo
+function drawStall(g, s, t) {
+  const y = s.y + 2;
+  ART.ell(g, s.x, y - 1, 64, 7, 'rgba(0,0,0,0.32)');
+  if (!itemFx(g, 'fx_bottega_retro', 0, s.x, y, { ay: 1 })) ART.rect(g, s.x - 58, y - 32, 116, 32, '#623524');
+  // riposo: lancia e riprende una moneta; vendita: si toglie il cilindro; rifiuto: scuote il dito
+  const f = s.saleT > 0 ? 12 + Math.min(7, Math.floor((1.1 - s.saleT) * 7.4)) : s.noT > 0 ? 20 + Math.min(5, Math.floor((0.7 - s.noT) * 8.6)) : Math.floor(s.t * 8) % 12;
+  itemFx(g, 'fx_mercante', f, s.x, y - 15, { ay: 1 });
+  itemFx(g, 'fx_bottega_banco', 0, s.x, y, { ay: 1 });
+  // chi passa dietro resta visibile attraverso la tenda
+  const p = G.player, behind = p && p.y < s.y - SHOP.h && p.y > s.y - 100 && Math.abs(p.x - s.x) < 72;
+  itemFx(g, 'fx_bottega_tenda', 0, s.x, y, { ay: 1, alpha: behind ? 0.4 : 1 });
+}
+// cartellino del prezzo sotto l'espositore: rosso se i dollari non bastano
+function drawPriceTag(g, c) {
+  const txt = String(c.spec.price), w = 21 + uiMeasure(txt, 10, 700), x = Math.round(c.x - w / 2), y = Math.round(c.y) + 12;
+  ART.rect(g, x - 1, y - 1, w + 2, 14, '#17101c');
+  ART.rect(g, x, y, w, 12, '#e8d2a4');
+  ART.rect(g, x, y, w, 1, '#f8eccc'); ART.rect(g, x, y + 11, w, 1, '#b89868');
+  drawUpIcon(g, 'dollaro', x + 7.5, y + 6, 0.72);
+  ART.uiText(g, txt, x + 15, y + 0.5, G.coins >= c.spec.price ? '#3a2014' : '#b02a24', { size: 10, weight: 700 });
+}
+// zoccolo, colonna e piano
+function drawPlinth(g, x, y) {
+  ART.rect(g, x - 12, y + 2, 24, 8, '#0d0706');
+  ART.rect(g, x - 11, y + 3, 22, 6, '#6f6258');
+  ART.rect(g, x - 11, y + 3, 22, 1, '#9a8c7c');
+  ART.rect(g, x - 8, y - 6, 16, 9, '#0d0706');
+  ART.rect(g, x - 7, y - 6, 14, 9, '#8d8072');
+  ART.rect(g, x - 7, y - 6, 3, 9, '#ac9d8b');
+  ART.rect(g, x + 4, y - 6, 3, 9, '#5d5249');
+  ART.rect(g, x - 11, y - 11, 22, 6, '#0d0706');
+  ART.rect(g, x - 10, y - 10, 20, 4, '#b3a491');
+  ART.rect(g, x - 10, y - 10, 20, 1, '#dccfba');
+}
 // piedistallo di pietra con l'oggetto che galleggia sopra
 function drawPedestal(g, c, t) {
   const x = Math.round(c.x), y = Math.round(c.y);
@@ -337,18 +372,9 @@ function drawPedestal(g, c, t) {
     ART.ell(g, x, y - 20, 25, 23, col);
     g.restore();
   }
-  // zoccolo, colonna e piano
-  ART.rect(g, x - 12, y + 2, 24, 8, '#0d0706');
-  ART.rect(g, x - 11, y + 3, 22, 6, '#6f6258');
-  ART.rect(g, x - 11, y + 3, 22, 1, '#9a8c7c');
-  ART.rect(g, x - 8, y - 6, 16, 9, '#0d0706');
-  ART.rect(g, x - 7, y - 6, 14, 9, '#8d8072');
-  ART.rect(g, x - 7, y - 6, 3, 9, '#ac9d8b');
-  ART.rect(g, x + 4, y - 6, 3, 9, '#5d5249');
-  ART.rect(g, x - 11, y - 11, 22, 6, '#0d0706');
-  ART.rect(g, x - 10, y - 10, 20, 4, '#b3a491');
-  ART.rect(g, x - 10, y - 10, 20, 1, '#dccfba');
+  if (!G.room.shop || !itemFx(g, 'fx_espositore', 0, x, y + 10, { ay: 1 })) drawPlinth(g, x, y);
   if (c.open) return;
+  if (c.spec.price) drawPriceTag(g, c);
   const bob = Math.round(Math.sin(t * 2.6 + c.x) * 2);
   g.save();
   g.globalAlpha = grow;
@@ -370,7 +396,9 @@ function drawItemCard(g, it) {
     if (own) notes.push([T('Lasci qui') + ': ' + sentence(itemDef(own.id).name), '#c9b48a']);
   }
   const h = 26 + desc.length * 10 + (syn ? 13 : 0) + (notes.length ? 3 + notes.length * 11 : 0);
-  const x = clamp(Math.round(c.x - w / 2), A.x0 + 4, A.x1 - w - 4);
+  // in bottega la scheda sta di fianco alla bancarella, cosi' il mercante si vede
+  const shop = G.room.shop;
+  const x = shop ? (c.x < shop.x ? shop.x - 70 - w : shop.x + 70) : clamp(Math.round(c.x - w / 2), A.x0 + 4, A.x1 - w - 4);
   // sopra l'oggetto; se non ci sta, sotto il personaggio
   let y = Math.round(c.y) - 62 - h;
   if (y < A.y0 + 4) y = Math.round(c.y) + 24;
@@ -465,8 +493,12 @@ function drawPickups(g, t) {
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
     const bob = pk.state === 'rest' ? Math.sin(t * 4 + pk.t) * 1.5 : 0;
-    ART.ell(g, pk.x + 1, pk.y + 3, 7, 3, 'rgba(0,0,0,0.26)');
+    ART.ell(g, pk.x + 1, pk.y + 3, pk.kind === 'coin' ? 4 : 7, pk.kind === 'coin' ? 2 : 3, 'rgba(0,0,0,0.26)');
     const y = Math.round(pk.y - 6 - pk.h + bob), x = Math.round(pk.x);
+    if (pk.kind === 'coin') {
+      if (!itemFx(g, 'fx_dollaro', fxFrame('fx_dollaro', t, pk.t * 5), x, y + 2, { scale: pk.value > 4 ? 1.2 : 0.9 })) ART.ell(g, x, y + 2, 4, 4, '#e2ecf0');
+      continue;
+    }
     if (pk.kind === 'heart') {
       g.save(); g.globalAlpha = 0.26 + 0.12 * Math.sin(t * 5 + pk.t);
       ART.ell(g, x, y + 1, 13, 12, '#ff6a6a');
@@ -1281,7 +1313,8 @@ function drawTexts(g) {
 function drawInteractPrompt(g, t) {
   const it = G.interact; if (!it) return;
   const bob = Math.round(Math.sin(t * 5) * 1.5);
-  const label = sentence(it.label || 'Apri');
+  const cost = it.type === 'chest' && it.ref.spec && it.ref.spec.price;
+  const label = sentence(it.label || 'Apri') + (cost ? '  $' + cost : '');
   const w = keyPillWidth(label);
   const x = Math.round(it.x), y = Math.round(it.y) - 20 + bob;
   const bx = clamp(x - Math.round(w / 2), A.x0 + 8, A.x1 - 8 - w);
@@ -1420,6 +1453,7 @@ function drawLighting(g, t) {
     pushLight(mx + 102, 24, 86, 0.8);
   }
   pushLight(p.x, p.y - 6, 152, 0.95);
+  if (room.shop) { pushLight(room.shop.x, room.shop.y - 34, 104, 0.85); pushLight(room.shop.x + 37, room.shop.y - 34, 46, 0.6); }
   for (let i = 0; i < G.chests.length; i++) { const c = G.chests[i]; pushLight(c.x, c.y - 4, c.open ? 34 : 52, c.open ? 0.4 : 0.62); }
   for (let i = 0; i < G.fires.length; i++) { const f = G.fires[i]; pushLight(f.x, f.y, f.r * 3.4, 0.75); }
   const lit = (G.room && G.room.puddles) || [];
@@ -1541,6 +1575,7 @@ function drawScene(g, t) {
   g.save();
   g.translate(-camX, -camY);
   g.drawImage(room.bg, 0, 0, room.w || W, room.h || H);
+  if (room.shop) itemFx(g, 'fx_bottega_tappeto', 0, room.shop.x, SHOP.rowY + 4);
   drawDoors(g, t);
   if (room.crack) drawCrack(g, room.crack, t);
   drawGroundFx(g, t);
@@ -1556,6 +1591,7 @@ function drawScene(g, t) {
   }
   for (let i = 0; i < G.chests.length; i++) items.push({ y: G.chests[i].y + 7, k: 3, ref: G.chests[i] });
   if (room.ev && !room.ev.npc.dead && room.ev.phase !== 'fight') items.push({ y: room.ev.npc.y + 5, k: 7, ref: room.ev.npc });
+  if (room.shop) items.push({ y: room.shop.y, k: 9, ref: room.shop });
   if (G.player) items.push({ y: G.player.y + (G.player.dead ? -2 : 6), k: 4, ref: G.player });
   for (let i = 0; i < G.enemies.length; i++) {
     const e = G.enemies[i];
@@ -1575,6 +1611,7 @@ function drawScene(g, t) {
     else if (it.k === 6) drawSpawnWarn(g, it.ref, t);
     else if (it.k === 8) drawTrain(g, t);
     else if (it.k === 7) drawEntity(g, it.ref, t);
+    else if (it.k === 9) drawStall(g, it.ref, t);
     else drawEntity(g, it.ref, t);
   }
   drawChamberPips(g, t);
@@ -1598,11 +1635,11 @@ function drawScene(g, t) {
   g.save(); g.translate(-camX, -camY);
   drawDoorWarns(g, t);
   g.restore();
-  const overlay = G.state === 'paused' || G.state === 'pausedKeys' || G.state === 'loot' || G.state === 'shop' || G.mapOpen;
+  const overlay = G.state === 'paused' || G.state === 'pausedKeys' || G.state === 'loot' || G.mapOpen;
   if (G.state !== 'gameover' && G.state !== 'victory' && !overlay) drawHUD(g, t);
   drawTitleCard(g, t);
   drawBanner(g, t);
-  if (G.state !== 'loot' && G.state !== 'shop') drawToast(g, t);
+  if (G.state !== 'loot') drawToast(g, t);
 }
 // avviso di comparsa nemico: anello a terra e punto esclamativo
 function drawSpawnWarn(g, e, t) {

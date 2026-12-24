@@ -244,11 +244,10 @@ function drawHUD(g, t) {
   ART.uiText(g, T('Piano') + ' ' + G.floor + '/' + DATA.FLOOR_COUNT + ' · ' + sentence(floorAreaName(G.floor)), rx, R.y + 5, '#ffd76a', { size: 10, weight: 600 });
   ART.uiText(g, T('Stanze') + ' ' + G.roomsCleared, rr, R.y + 5, '#b8a888', { size: 10, align: 'right' });
   const cflash = G.creditFlash > 0;
-  const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
-  const coinX = rr - cw - 8, coinY = R.y + 18;
-  ART.ell(g, coinX, coinY, 4.4, 4.4, '#0d0706'); ART.ell(g, coinX, coinY, 3.4, 3.4, cflash ? '#fff3c4' : '#ffd24a');
-  ART.ell(g, coinX - 1, coinY - 1, 1.3, 1.3, '#fff8dc'); ART.rect(g, coinX - 1, coinY - 1, 2, 3, '#b07a20');
-  ART.uiText(g, credText, rr, R.y + 15, cflash ? '#fff3c4' : '#ffd76a', { align: 'right', size: 11, weight: 600 });
+  const credText = String(G.coins), cw = uiMeasure(credText, 11, 600);
+  const coinX = rr - cw - 8, coinY = R.y + 19;
+  drawUpIcon(g, 'dollaro', coinX, coinY, cflash ? 0.95 : 0.8);
+  ART.uiText(g, credText, rr, R.y + 15, cflash ? '#ffffff' : '#dfe8ee', { align: 'right', size: 11, weight: 600 });
   const roomName = G.inSecret ? T('Stanza segreta') : (G.room ? sentence(themeLabel(G.room.theme)) + ' / ' + sentence(G.room.shapeName) : '');
   ART.uiText(g, uiTruncate(roomName, coinX - 12 - rx, 11, 600), rx, R.y + 15, '#f0dfbe', { size: 11, weight: 600 });
   let alive = 0;
@@ -301,8 +300,9 @@ const MINI_ICONS = {
   boss: ['.111.', '10101', '11111', '.111.', '.1.1.'],
   elite: ['1...1', '.1.1.', '..1..', '.1.1.', '1...1'],
   event: ['..1..', '..1..', '..1..', '.....', '..1..'],
+  shop: ['.1111', '1.1..', '.111.', '..1.1', '1111.'],
 };
-const MINI_COLORS = { treasure: '#ffd24a', boss: '#ff5a4a', elite: '#ff9a3a', event: '#6fc8ff' };
+const MINI_COLORS = { treasure: '#ffd24a', boss: '#ff5a4a', elite: '#ff9a3a', event: '#6fc8ff', shop: '#9be08a' };
 function minimapCells(plan, curId) {
   // note: visitate, corrente e stanze con una porta verso una visitata
   const known = {};
@@ -475,6 +475,7 @@ function drawStats(g, y0, x, w, rowH) {
     ['Tempo di gioco', pad2(Math.floor(G.runTime / 60)) + ':' + pad2(Math.floor(G.runTime % 60))],
     ['Arma secondaria', sec],
     ['Potenziamenti', String(ups)],
+    ['Dollari raccolti', '$ ' + G.coinsGot],
     ['Crediti guadagnati', '+' + (G.runCredits || 0) + '  (' + T('totale') + ' ' + SAVE.credits + ')'],
   ];
   if (unlocks) rows.push(['Nuove armi', unlocks]);
@@ -870,7 +871,7 @@ function drawHub(g, t) {
   uiHeading(g, 'Il rifugio', 18, 10, 12, { col: UI_STYLE.brassBright, shadow: null });
   {
     const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600), cx = 204 - 9 - cw;
-    ART.ell(g, cx, 18.5, 4.2, 4.2, '#0d0706'); ART.ell(g, cx, 18.5, 3.2, 3.2, '#ffd24a'); ART.ell(g, cx - 1, 17.5, 1.2, 1.2, '#fff8dc'); ART.rect(g, cx - 1, 17, 2, 3, '#b07a20');
+    drawUpIcon(g, 'moneta', cx - 1, 18.5, 0.8);
     ART.uiText(g, credText, 203, 14, '#ffd76a', { align: 'right', size: 11, weight: 600 });
   }
   flatPanel(g, 428, 6, 204, 24, '#b58645');
@@ -915,7 +916,7 @@ function drawHubArsenal(g, t) {
   {
     const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
     const cx = 532 - cw - 7, cy = 53.5;
-    ART.ell(g, cx, cy, 4.2, 4.2, '#0d0706'); ART.ell(g, cx, cy, 3.2, 3.2, '#ffd24a'); ART.ell(g, cx - 1, cy - 1, 1.2, 1.2, '#fff8dc'); ART.rect(g, cx - 1, cy - 1, 2, 3, '#b07a20');
+    drawUpIcon(g, 'moneta', cx - 1, cy + 1, 0.8);
     ART.uiText(g, credText, 532, 50, '#ffd76a', { align: 'right', size: 11, weight: 600 });
   }
   const rows = hubShopRows();
@@ -1000,7 +1001,7 @@ function drawHubTailor(g, t) {
   {
     const credText = String(SAVE.credits), cw = uiMeasure(credText, 11, 600);
     const cx = 540 - cw - 7, cy = 52;
-    ART.ell(g, cx, cy, 4.2, 4.2, '#0d0706'); ART.ell(g, cx, cy, 3.2, 3.2, '#ffd24a'); ART.ell(g, cx - 1, cy - 1, 1.2, 1.2, '#fff8dc'); ART.rect(g, cx - 1, cy - 1, 2, 3, '#b07a20');
+    drawUpIcon(g, 'moneta', cx - 1, cy + 1, 0.8);
     ART.uiText(g, credText, 540, 48.5, '#ffd76a', { align: 'right', size: 11, weight: 600 });
   }
   const rows = hubShopRows();
@@ -1268,7 +1269,7 @@ function drawHelp(g, t) {
     ['Schivata perfetta', 'Sfiora un colpo per guadagnare un proiettile.'],
     ['Chiave del boss', 'La porta si apre battendo la stanza elite.'],
     ['Sconfitta', 'Tieni i crediti e riparti dal rifugio.'],
-    ['Bottega', 'Tra un piano e l\'altro spendi i crediti.'],
+    ['Bottega', 'Una per piano: i dollari valgono solo nella corsa.'],
     ['Tasti rimappabili dalla pausa', 'Ogni comando si cambia dalla pausa.'],
   ];
   for (let i = 0; i < rules.length; i++) {
@@ -1578,7 +1579,7 @@ function drawPause(g) {
     ['Piano', G.floor + ' / ' + DATA.FLOOR_COUNT],
     ['Arma primaria', primary ? sentence(primary.name) : 'Revolver'],
     ['Secondaria', secondary ? sentence(secondary.name) : 'Nessuna'],
-    ['Crediti', String(SAVE.credits)],
+    ['Dollari', '$ ' + G.coins],
   ];
   for (let i = 0; i < rowsSummary.length; i++) {
     const ry = 62 + i * 17;
@@ -1710,93 +1711,4 @@ function drawPausedKeys(g) {
   }
   ART.rect(g, 36, 294, 568, 1, '#3a2a1e');
   ART.uiText(g, T('Invio: cambia') + '   ·   ' + T('Backspace: tasti predefiniti') + '   ·   ' + T('Esc: annulla'), 320, 305, '#d7c5a5', { align: 'center', size: 10 });
-}
-
-// ---------------- bottega tra i piani ----------------
-function shopRects() {
-  const n = G.shop ? G.shop.items.length : 3;
-  const out = [];
-  for (let i = 0; i < n; i++) out.push({ x: 64, y: 70 + i * 47, w: 512, h: 43, id: i });
-  out.push({ x: 200, y: 261, w: 240, h: 32, id: n });
-  return out;
-}
-function shopHover() {
-  const S = G.shop; if (!S) return;
-  const rects = shopRects();
-  for (let i = 0; i < rects.length; i++) {
-    const r = rects[i];
-    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) { S.sel = r.id; return; }
-  }
-}
-function shopActivate(i) {
-  const S = G.shop; if (!S) return;
-  if (i >= S.items.length) { leaveShop(); return; }
-  buyShopItem(i);
-}
-function shopKey(code, key) {
-  const S = G.shop; if (!S) return;
-  const n = S.items.length + 1;
-  if (code === 'Escape' || code === 'KeyP') { leaveShop(); return; }
-  if (code === 'ArrowUp' || code === 'KeyW') { S.sel = (S.sel + n - 1) % n; Sfx.play('switchW'); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { S.sel = (S.sel + 1) % n; Sfx.play('switchW'); }
-  else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') shopActivate(S.sel);
-  else if (code === 'Digit1' || code === 'Numpad1') shopActivate(0);
-  else if (code === 'Digit2' || code === 'Numpad2') shopActivate(1);
-  else if (code === 'Digit3' || code === 'Numpad3') shopActivate(2);
-  else if (code === 'Digit4' || code === 'Numpad4') shopActivate(3);
-}
-function shopClick() {
-  shopHover();
-  const S = G.shop; if (!S) return;
-  const rects = shopRects();
-  for (let i = 0; i < rects.length; i++) {
-    const r = rects[i];
-    if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) { S.sel = r.id; shopActivate(r.id); return; }
-  }
-}
-function shopItemDesc(it) {
-  if (it.id === 'upgrade' && DATA.UPGRADES[it.upgradeId]) return T('Ottieni:') + ' ' + sentence(DATA.UPGRADES[it.upgradeId].name);
-  if (it.id === 'ammo') {
-    const sec = G.player.wep.secondary;
-    return sec ? T('Ricarica piena') + ': ' + sentence(DATA.WEAPONS[sec.id].name) : T("Serve un'arma secondaria");
-  }
-  return T(it.desc);
-}
-function drawShop(g, t) {
-  const S = G.shop; if (!S) return;
-  g.fillStyle = 'rgba(8,5,8,0.82)'; g.fillRect(0, 0, W, H);
-  ART.vignette(g, '#000000', 1.5);
-  const x = 40, y = 24, w = 560, h = 312;
-  flatPanel(g, x, y, w, h, '#b58645');
-  uiHeading(g, T('Bottega del viaggio'), 320, 30, 21, { align: 'center', col: UI_STYLE.brassBright, shadow: '#120c09' });
-  ART.uiText(g, T('Spendi i crediti tra un piano e l\'altro'), 320, 54, '#f2dcae', { align: 'center', size: 10, weight: 600 });
-  const rects = shopRects();
-  for (let i = 0; i < S.items.length; i++) {
-    const it = S.items[i], r = rects[i], sel = S.sel === r.id;
-    const can = it.avail && !it.sold && SAVE.credits >= it.cost;
-    if (!woodButton(g, r.x, r.y, r.w, r.h, sel)) ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#3d3021' : '#241a13');
-    if (sel) ART.star(g, r.x - 10, r.y + r.h / 2, 6, UI_STYLE.brassBright);
-    ART.uiText(g, String(i + 1), r.x + 16, r.y + 15, '#bca887', { size: 10 });
-    if (!can) ART.rect(g, r.x + 3, r.y + 3, r.w - 6, r.h - 6, 'rgba(14,10,9,0.58)');
-    g.save(); if (!can) g.globalAlpha = 0.35;
-    drawUpIcon(g, it.id === 'heal' ? 'cuore' : it.id === 'ammo' ? 'ricarica' : it.upgradeId, r.x + 46, r.y + r.h / 2, 2.4);
-    g.restore();
-    ART.uiText(g, T(it.name), r.x + 72, r.y + 6, can ? '#fff0cd' : '#8a7a62', { size: 13, weight: 700 });
-    ART.uiText(g, uiTruncate(shopItemDesc(it), 300, 10, 500), r.x + 72, r.y + 25, can ? '#e0cca4' : '#8a7a62', { size: 10 });
-    const right = r.x + r.w - 20;
-    if (it.sold || !it.avail) {
-      const why = it.sold ? T('Venduto') : it.id === 'heal' ? T('Vita piena') : it.id === 'ammo' && G.player.wep.secondary ? T('Al completo') : T('Non disponibile');
-      ART.uiText(g, why, right, r.y + 16, '#a8947a', { align: 'right', size: 10 });
-    } else {
-      drawUpIcon(g, 'moneta', right - 8, r.y + r.h / 2, 1.3);
-      ART.uiText(g, String(it.cost), right - 22, r.y + 14, can ? '#ffd76a' : '#d0845a', { align: 'right', size: 13, weight: 700 });
-    }
-  }
-  const br = rects[S.items.length], bsel = S.sel === br.id;
-  if (!woodButton(g, br.x, br.y, br.w, br.h, bsel)) ART.rect(g, br.x, br.y, br.w, br.h, bsel ? '#7a1c20' : '#3d2a1c');
-  if (bsel) ART.star(g, br.x - 10, br.y + br.h / 2, 6, UI_STYLE.brassBright);
-  ART.uiText(g, T('Continua'), br.x + br.w / 2, br.y + 9, bsel ? '#fff0cd' : '#d3c0a0', { align: 'center', size: 13, weight: 700 });
-  const have = String(SAVE.credits), hw = uiMeasure(have, 13, 700);
-  drawUpIcon(g, 'moneta', 320 - hw / 2 - 6, 308, 1.4);
-  ART.uiText(g, have, 320 + 8, 302, '#ffd76a', { align: 'center', size: 13, weight: 700, shadow: '#140c09' });
 }

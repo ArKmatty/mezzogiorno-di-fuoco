@@ -283,7 +283,7 @@ test('dizionario EN: nessuna chiave duplicata', function () {
 test('dizionario EN: testi corretti dopo le correzioni', function () {
   const EN = I18N.EN;
   assert.strictEqual(EN['ORA È NEL TUO POOL PER SEMPRE'], 'NOW IN YOUR POOL FOREVER');
-  assert.strictEqual(EN["Serve un'arma secondaria"], 'Needs a secondary weapon');
+  assert.strictEqual(EN["SERVE UN'ARMA SECONDARIA"], 'NEEDS A SECONDARY WEAPON');
   assert.strictEqual(EN['CANC'], 'DEL');
   assert.strictEqual(EN['Su / giù: scegli   ·   A / D: modifica'], 'Up / down: choose   ·   A / D: change');
   assert.strictEqual(EN['Il Reverendo'], 'The Reverend');

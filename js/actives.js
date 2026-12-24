@@ -12,7 +12,7 @@ const ACTIVE = {
   trainWarn: 0.95, trainSpeed: 640, trainLen: 296, trainHalf: 26, trainDmg: 10, trainBoss: 8,
   dizzy: 4,
 };
-function itemDef(id) { return DATA.UPGRADES[id] || DATA.ACTIVES[id]; }
+function itemDef(id) { return DATA.UPGRADES[id] || DATA.ACTIVES[id] || DATA.GOODS[id]; }
 function pickActive(skip) {
   const ids = DATA.ACTIVE_IDS.filter(function (id) { return skip.indexOf(id) < 0; });
   return ids[Math.floor(Math.random() * ids.length)];
@@ -122,7 +122,7 @@ const USE = {
     recruit(e);
   },
   dado(p) {
-    const list = G.chests.filter(function (c) { return c.kind === 'item' && !c.open; });
+    const list = G.chests.filter(function (c) { return c.kind === 'item' && !c.open && !DATA.GOODS[c.spec.id]; });
     if (!list.length) return refuse(p, 'NESSUN PIEDISTALLO');
     list.forEach(function (c) {
       const old = c.spec.id;

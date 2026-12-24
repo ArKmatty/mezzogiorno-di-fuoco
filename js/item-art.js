@@ -9,6 +9,8 @@ const ITEM_FX = {
   fx_fiamma: [30, 44, 12, 14], fx_gas: [46, 38, 12, 9], fx_stella: [30, 30, 12, 14], fx_cannone: [50, 24, 8, 16],
   fx_scheggia: [16, 7, 1, 1], fx_pozza: [96, 58, 8, 6], fx_vortice: [150, 108, 10, 18], fx_scarica: [40, 40, 6, 30],
   fx_treno: [444, 140, 8, 24], fx_fumo: [44, 44, 8, 10], fx_cappello: [24, 34, 12, 14], fx_fiasca: [10, 13, 1, 1], fx_serpe: [24, 20, 8, 5], fx_scintille: [46, 52, 12, 14], fx_distintivo: [13, 13, 1, 1], fx_mirino: [42, 42, 8, 15], fx_binari: [48, 40, 1, 1],
+  fx_mercante: [84, 80, 26, 8], fx_dollaro: [16, 16, 8, 11], fx_bottega_retro: [192, 128, 1, 1], fx_bottega_banco: [192, 128, 1, 1], fx_bottega_tenda: [192, 128, 1, 1],
+  fx_bottega_tappeto: [450, 78, 1, 1], fx_espositore: [42, 36, 1, 1],
 };
 const FX_UNIT = 2 / 3; // un pixel del foglio = 2 pixel di schermo, come gli altri sprite
 // disegna un fotogramma col centro in x,y (ax, ay = punto di appoggio, 0..1). false se manca il file

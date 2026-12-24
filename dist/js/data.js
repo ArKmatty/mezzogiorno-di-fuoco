@@ -91,7 +91,7 @@ const DATA = (function () {
     sangue: { id: 'sangue', name: 'Sangue freddo', desc: 'Dopo una ferita resti intoccabile più a lungo', col: '#9be08a', plain: true },
     frenesia: { id: 'frenesia', name: 'Frenesia', desc: 'Ogni nemico abbattuto ti mette le ali per un attimo', col: '#e0433f' },
     riflesso: { id: 'riflesso', name: 'Riflessi', desc: 'Schivata perfetta: ondata e colpo extra', col: '#ffe36a' },
-    fortuna: { id: 'fortuna', name: 'Fortuna', desc: 'Più crediti, cuori e cure dai forzieri', col: '#73d68a', plain: true },
+    fortuna: { id: 'fortuna', name: 'Fortuna', desc: 'Più dollari, cuori e cure dai forzieri', col: '#73d68a', plain: true },
     rimbalzo: { id: 'rimbalzo', name: 'Rimbalzo', desc: 'Rimbalzano sui muri, cercano un bandito e fanno più male', col: '#8fd0e0' },
     ultimo: { id: 'ultimo', name: 'Ultimo colpo', desc: "L'ultimo colpo del tamburo è tremendo e trapassa la fila", col: '#ff9a4a' },
     tuffo: { id: 'tuffo', name: 'Tiro in tuffo', desc: 'Spari anche in capriola: colpi più forti, gratis', col: '#9be08a' },
@@ -122,6 +122,11 @@ const DATA = (function () {
     dado: { id: 'dado', name: 'Dado truccato', desc: 'Cambia gli oggetti sui piedistalli della stanza', col: '#f2e8d0', rooms: 4, boost: [] },
   };
   const ACTIVE_IDS = Object.keys(ACTIVES);
+  // merce della bottega che si consuma subito
+  const GOODS = {
+    cura: { id: 'cura', name: 'Cura', desc: 'Ti rimette in sesto', col: '#e0433f' },
+    munizioni: { id: 'munizioni', name: 'Munizioni', desc: 'Riempie la riserva della tua arma secondaria', col: '#8fd0e0' },
+  };
 
   // ---------------- SINERGIE ----------------
   // due oggetti diversi insieme cambiano il modo di giocare; gli effetti stanno in items.js
@@ -251,6 +256,19 @@ const DATA = (function () {
         '.............',
         '.............',
         '.b.........b.',
+      ],
+    },
+    // il banco del mercante sta al centro (world.js, layoutShop): li' resta vuoto
+    bottega: {
+      name: 'BOTTEGA',
+      grid: [
+        'cb.........bc',
+        '.............',
+        '.............',
+        '.............',
+        '.............',
+        '.............',
+        'hc.........ch',
       ],
     },
     // ---- in tutti i posti ----
@@ -621,7 +639,7 @@ const DATA = (function () {
   return {
     WEAPONS, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,
     SKINS, UPGRADES, UPGRADE_IDS, ACTIVES, ACTIVE_IDS, SYNERGIES,
-    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, SPECIAL_SHAPES,
+    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, SPECIAL_SHAPES, GOODS,
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = DATA;

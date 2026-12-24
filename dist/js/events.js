@@ -62,7 +62,7 @@ function startEvent() {
     Sfx.setMusicMood('combat');
     Sfx.play('trap');
   } else if (ev.type === 'poker') {
-    openChoice('Tavolo da poker', 'Puntare costa ' + POKER_COST + ' crediti: una carta nasconde un potenziamento, una crediti, una niente', pokerCards(), 'ALZATI');
+    openChoice('Tavolo da poker', 'Puntare costa ' + POKER_COST + ' dollari: una carta nasconde un potenziamento, una dollari, una niente', pokerCards(), 'ALZATI');
   } else {
     openChoice('Il patto', 'Scegli un prezzo, oppure rifiuta con Salta', pactCards(), 'RIFIUTA');
   }
@@ -87,20 +87,19 @@ function eventToast(name, desc, col) {
 }
 
 function pokerCards() {
-  const prizes = ['upgrade', 'credits', 'nothing'];
+  const prizes = ['upgrade', 'coins', 'nothing'];
   for (let i = prizes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = prizes[i]; prizes[i] = prizes[j]; prizes[j] = t; }
   return prizes.map(function (prize) {
     return {
-      type: 'event', icon: 'carta', title: 'Carta coperta', name: '???', desc: 'Costa ' + POKER_COST + ' crediti', col: '#9e2b2c',
+      type: 'event', icon: 'carta', title: 'Carta coperta', name: '???', desc: 'Costa ' + POKER_COST + ' dollari', col: '#9e2b2c',
       apply: function () {
-        if (SAVE.credits < POKER_COST) { Sfx.play('empty'); return eventToast('NIENTE SOLDI', 'Il mazziere scuote la testa', '#c9b48a'); }
-        SAVE.credits -= POKER_COST; saveGame();
+        if (!payCoins(POKER_COST)) { return eventToast('NIENTE SOLDI', 'Il mazziere scuote la testa', '#c9b48a'); }
         G.room.ev.done = true;
         const id = prize === 'upgrade' ? pickUpgrades(1)[0] : null;
         if (id) { Sfx.play('itemGet'); return applyUpgrade(id); }
         if (prize === 'nothing') { Sfx.play('empty'); return eventToast('CARTA BASSA', 'La casa ringrazia', '#c9b48a'); }
-        addCredits(POKER_COST * 3, null, null, true); Sfx.play('gamble');
-        return eventToast('TRIS!', '+' + POKER_COST * 3 + ' crediti');
+        addCoins(POKER_COST * 3); Sfx.play('gamble');
+        return eventToast('TRIS!', '+' + POKER_COST * 3 + ' dollari');
       },
     };
   });
@@ -127,9 +126,9 @@ function pactCards() {
     card('goccia', 'Sangue per piombo', 'Versi sangue adesso, ricevi un dono', '#e0a040',
       function () { return p.hp > 2; },
       function () { p.hp -= 2; G.hurtFlash = 0.4; const id = pickUpgrades(1)[0]; return id ? applyUpgrade(id) : eventToast('FATTO', 'Il patto è siglato'); }),
-    card('moneta', 'Oro per un cuore', 'Costa 40 crediti: guadagni un cuore', '#ffd24a',
-      function () { return SAVE.credits >= 40; },
-      function () { SAVE.credits -= 40; saveGame(); return applyUpgrade('cuore'); }),
+    card('moneta', 'Oro per un cuore', 'Costa 40 dollari: guadagni un cuore', '#ffd24a',
+      function () { return G.coins >= 40; },
+      function () { payCoins(40); return applyUpgrade('cuore'); }),
   ];
 }
 

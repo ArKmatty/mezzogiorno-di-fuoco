@@ -105,7 +105,7 @@ const CFG = {
   // vita di banditi ed elite per piano (i boss hanno la loro)
   enemyHp: [1, 1.35, 1.7, 2.1],
   pickup: { magnet: 46, collect: 13, dropChance: 0.13 },
-  shop: { heal: 25, ammo: 15, upgrade: 45 },
+  shop: { heal: 25, ammo: 15, item: 45, active: 40, activeChance: 0.35 },
 };
 
 // scala delle stanze: 1 = 640x360 (tutta in schermata), >1 = stanza piu grande con camera a scorrimento
@@ -237,6 +237,18 @@ function addCredits(n, x, y, silent) {
   G.creditFlash = 0.5;
   if (!silent && x !== undefined) addText(x, y, '+' + n + ' ' + T('CREDITI'), '#ffd24a');
 }
+// dollari: si guadagnano e si spendono solo dentro la corsa; i crediti restano per il rifugio
+function addCoins(n) {
+  if (!n || !G) return;
+  G.coins += n; G.coinsGot += n;
+  Sfx.play('coin');
+  G.creditFlash = 0.5;
+}
+function payCoins(n) {
+  if (G.coins < n) { Sfx.play('empty'); return false; }
+  G.coins -= n; G.creditFlash = 0.5;
+  return true;
+}
 
 // ============================================================
 //  INPUT (solo PC: tastiera + mouse)
@@ -314,7 +326,6 @@ window.addEventListener('keydown', function (e) {
   keys[code] = true;
   const st = G.state;
   if (st === 'pausedKeys') { keysKey(code); return; }
-  if (st === 'shop') { shopKey(code, key); return; }
   if (st === 'menu') { menuKey(code, key); return; }
   if (st === 'help') {
     if (code === 'Enter' || code === 'Escape' || code === 'Space' || code === 'Backspace') { G.state = 'menu'; Sfx.play('switchW'); }
@@ -353,7 +364,6 @@ window.addEventListener('mousemove', function (e) {
   if (G.state === 'menu' || G.state === 'help') menuHover();
   else if (G.state === 'paused') pauseHover();
   else if (G.state === 'loot') lootHover();
-  else if (G.state === 'shop') shopHover();
   else if (G.state === 'pausedKeys') keysHover();
   else if (G.state === 'hub') hubHover();
 });
@@ -371,7 +381,6 @@ canvas.addEventListener('mousedown', function (e) {
   if (st === 'paused') { pauseClick(); return; }
   if (G.mapOpen) { closeFloorMap(); return; }
   if (st === 'loot') { lootClick(); return; }
-  if (st === 'shop') { shopClick(); return; }
   if (st === 'hub') { hubClick(); return; }
   if (st === 'gameover' || st === 'victory') { if (G.overlayT > 0.6) toHub(); return; }
   mouse.down = true;
@@ -437,7 +446,7 @@ function baseState() {
     air: [], gusts: [], airAcc: 0, gustT: 2.2, tumble: null, tumbleT: 4.5, runTime: 0,
     deathT: 0, muteMsg: 0, volMsg: 0, volVal: Sfx.getVolume(), muted: Sfx.isMuted(),
     roomsCleared: 0, kills: 0, roomsVisited: 0,
-    runCredits: 0, creditFlash: 0, bossFirstReward: null, runUnlocks: [], pendingToasts: [], daily: null, shop: null,
+    runCredits: 0, coins: 0, coinsGot: 0, creditFlash: 0, bossFirstReward: null, runUnlocks: [], pendingToasts: [], daily: null,
     runStats: Contracts.emptyStats(), roomHit: false, hazardT: 0, contractDone: false, contractProg: null,
     mapOpen: false, mapT: 0,
   };
@@ -511,6 +520,7 @@ function makeFloorPlan(floor) {
       return;
     }
     if (n.type === 'start') { n.shapeId = 'atrio'; return; }
+    if (n.type === 'shop') { n.shapeId = 'bottega'; n.theme = 'saloon'; return; }
     n.hazard = pickHazard(floor, 'combat', n);
     if (FloorGen.EVENT_TYPES.indexOf(n.type) >= 0) { n.shapeId = 'atrio'; return; }
     n.shapeId = pickShape(n.theme, used.slice(-6));
@@ -606,8 +616,7 @@ function finishTransitionOut() {
         mouse.down = false; Sfx.setMusicMood('explore'); Sfx.play('victory');
         return;
       }
-      // tra un piano e l'altro si passa dalla bottega
-      openShop();
+      enterNextFloor();
       return;
     }
     if (target != null && target !== 'back') {
@@ -675,7 +684,7 @@ function warp(floor, node, opts) {
   if (node !== undefined && node !== null) nid = node;
   else if (opts.type) { let tn = G.floorPlan.nodes.find(function (n) { return n.type === opts.type; });
     // le stanze evento non ci sono in ogni mappa: se ne ricava una da una stanza normale
-    if (!tn && (opts.type === 'combat' || FloorGen.EVENT_TYPES.indexOf(opts.type) >= 0)) { tn = G.floorPlan.nodes.find(function (n) { return n.type === 'combat' && !n.secret; }) || G.floorPlan.nodes.find(function (n) { return n.type !== 'start' && n.type !== 'boss' && FloorGen.EVENT_TYPES.indexOf(n.type) < 0; }); if (tn) { tn.type = opts.type; tn.secret = false; } }
+    if (!tn && (opts.type === 'combat' || opts.type === 'shop' || FloorGen.EVENT_TYPES.indexOf(opts.type) >= 0)) { tn = G.floorPlan.nodes.find(function (n) { return n.type === 'combat' && !n.secret; }) || G.floorPlan.nodes.find(function (n) { return n.type !== 'start' && n.type !== 'boss' && FloorGen.EVENT_TYPES.indexOf(n.type) < 0; }); if (tn) { tn.type = opts.type; tn.secret = false; } }
     nid = tn ? tn.id : G.floorPlan.startId; }
   else nid = G.floorPlan.startId;
   G.node = nid;

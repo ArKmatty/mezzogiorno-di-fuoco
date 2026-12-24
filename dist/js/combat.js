@@ -184,7 +184,7 @@ function killEnemy(e, ang) {
   if (pl.combo >= 3 && pl.combo % 3 === 0) {
     Sfx.play('combo');
     addText(e.x, e.y - 36, 'COMBO x' + pl.combo, '#ffe36a', 1.2);
-    addCredits(1 + Math.floor(pl.combo / 3) + Math.floor(luck / 2), null, null, true);
+    dropCoins(e.x, e.y, 1 + Math.floor(pl.combo / 3) + Math.floor(luck / 2));
   }
   let extraDrop = e.elite ? 0.3 : 0;
   if (e.type === 'caricatore') extraDrop += 0.07;
@@ -199,8 +199,10 @@ function killEnemy(e, ang) {
     addShake(3.2, 0.22);
     for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 110; spawnSpark(e.x, e.y - 6, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 2 ? '#ffe36a' : '#fff6d0', 0.5, 2); }
     cred = 8 + Math.floor(luck * 2);
+    // un elite lascia anche qualche credito: anche una corsa finita presto porta qualcosa al rifugio
+    addCredits(10, e.x, e.y - 44);
   }
-  addCredits(cred, null, null, true);
+  dropCoins(e.x, e.y, cred);
 }
 
 function openDoor() {
@@ -217,7 +219,7 @@ function openDoor() {
   if (freshClear && room.kind !== 'start' && room.kind !== 'secret') chargeActive(G.player);
   Sfx.setMusicMood('explore');
   if (room) { room.cleared = true; room.rewarded = true; }
-  if (freshClear && room.kind !== 'boss' && room.kind !== 'start') addCredits(room.kind === 'secret' ? 25 : 5, null, null, true);
+  if (freshClear && room.kind !== 'boss' && room.kind !== 'start') addCoins(room.kind === 'secret' ? 25 : 5);
   if (freshClear && room.kind !== 'boss' && room.kind !== 'start' && !G.roomHit && G.runStats) G.runStats.flawless++;
   if (room && room.itemSpec && !room.itemSpec.spawned) {
     room.itemSpec.spawned = true;
@@ -420,7 +422,6 @@ function update(dt) {
   if (G.state === 'paused' || G.state === 'pausedHelp' || G.state === 'pausedKeys') { pauseMenu.t += dt; return; }
   if (G.mapOpen) G.mapT = (G.mapT || 0) + dt;
   if (G.state === 'loot') { if (G.loot) G.loot.t += dt; return; }
-  if (G.state === 'shop') { if (G.shop) G.shop.t += dt; return; }
   if (G.shakeT > 0) G.shakeT -= dt;
   if (G.creditFlash > 0) G.creditFlash -= dt;
   if (G.hurtFlash > 0) G.hurtFlash = Math.max(0, G.hurtFlash - dt * 1.9);
@@ -459,6 +460,7 @@ function update(dt) {
   if (G.slowT > 0) { G.slowT = Math.max(0, G.slowT - dt); dt *= 0.45; }
   updatePlayer(dt);
   updateEvent(dt);
+  updateShop(dt);
   updateWorld(dt);
   updateDynProps(dt);
   updatePickups(dt);

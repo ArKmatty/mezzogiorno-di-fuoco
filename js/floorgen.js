@@ -12,7 +12,7 @@
   if (root) root.FloorGen = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
   // intervallo del numero di stanze per piano
-  const FLOOR_ROOMS = { 1: [8, 10], 2: [10, 13], 3: [12, 15], 4: [14, 17] };
+  const FLOOR_ROOMS = { 1: [9, 11], 2: [11, 14], 3: [13, 16], 4: [15, 18] };
   const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
   const DIR_LIST = ['N', 'E', 'S', 'W'];
   const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
@@ -23,6 +23,7 @@
     start: 'PUNTO DI PARTENZA',
     combat: 'ELIMINA I BANDITI',
     treasure: 'FORZIERE GARANTITO',
+    shop: 'TUTTO HA UN PREZZO',
     elite: 'UN BANDITO ELITE',
     boss: 'IL SIGNORE DEL PIANO',
   };
@@ -165,6 +166,11 @@
     const elitePool = elitePool2.filter(function (n) { return degree(n) === 1; });
     let elite = pickFrom(elitePool.length ? elitePool : elitePool2);
     if (elite) elite.type = 'elite';
+    // bottega: una per piano, meglio in un vicolo cieco, sempre raggiungibile senza la chiave
+    const shopPool = nodes.filter(function (n) { return n.type === 'combat' && open[n.id]; });
+    const shopLeaf = shopPool.filter(function (n) { return degree(n) === 1; });
+    const shopFrom = shopLeaf.length ? shopLeaf : shopPool;
+    if (shopFrom.length) shopFrom[Math.floor(rng() * shopFrom.length)].type = 'shop';
     if (rng() < 0.35) {
       const extra = pickFrom(nodes.filter(function (n) { return n !== start && n !== boss && n.type === 'combat'; }));
       if (extra) extra.type = 'elite';

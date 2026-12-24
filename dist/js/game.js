@@ -9,7 +9,8 @@ function mapNodeLook(type, visited, isCurrent) {
   if (type === 'treasure') { body = '#8a6220'; rim = '#ffd24a'; txt = '#fff3c4'; }
   if (type === 'elite') { body = '#6a2226'; rim = '#e05a4a'; txt = '#ffd0b8'; }
   if (type === 'boss') { body = '#4e1216'; rim = '#ff5a4a'; txt = '#fff0c8'; }
-  let ch = type === 'start' ? 'S' : type === 'treasure' ? 'T' : type === 'elite' ? 'E' : type === 'boss' ? 'B' : '+';
+  if (type === 'shop') { body = '#2f5a3a'; rim = '#8fd08a'; txt = '#e6ffe0'; }
+  let ch = type === 'start' ? 'S' : type === 'treasure' ? 'T' : type === 'elite' ? 'E' : type === 'boss' ? 'B' : type === 'shop' ? '$' : '+';
   if (FloorGen.EVENT_TYPES.indexOf(type) >= 0) { body = '#2f4a6a'; rim = '#8fd0e0'; txt = '#e8f6ff'; ch = '!'; }
   let chCol = (type === 'combat' && visited) ? rim : txt;
   if (!visited) { body = '#2a2018'; rim = '#7a6a52'; txt = '#c9b48a'; ch = '?'; chCol = txt; }
@@ -146,6 +147,7 @@ function drawFloorMap(g, t) {
     { label: 'Banditi', look: mapNodeLook('combat', true, false) },
     { label: 'Tesoro', look: mapNodeLook('treasure', true, false) },
     { label: 'Elite', look: mapNodeLook('elite', true, false) },
+    { label: 'Bottega', look: mapNodeLook('shop', true, false) },
     { label: 'Evento', look: mapNodeLook('duel', true, false) },
     { label: 'Boss', look: mapNodeLook('boss', true, false) },
   ], 234);
@@ -188,7 +190,6 @@ function render(t) {
   if (G.state === 'pausedHelp') { drawHelp(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'hub') { drawHub(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'loot') { drawScene(g, t); drawLoot(g, t); drawSoundMsg(g, t); return; }
-  if (G.state === 'shop') { drawScene(g, t); drawShop(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'pausedKeys') { drawScene(g, t); drawPausedKeys(g); drawSoundMsg(g, t); return; }
   g.save();
   if (G.shakeT > 0) {
@@ -255,8 +256,8 @@ function boot() {
     pickHazard: pickHazard, igniteKeg: igniteKeg, explodeKeg: explodeKeg, igniteMolotov: igniteMolotov, boomStrike: boomStrike, updateHazards: updateHazards, shieldUp: shieldUp, trophyLines: trophyLines, spawnBomb: spawnBomb, spawnReinforcement: spawnReinforcement,
     startRun: startRun, warp: warp, toMenu: toMenu, enterNode: enterNode, makeFloorPlan: makeFloorPlan, openDoor: openDoor, exitRoom: exitRoom, doorByDir: doorByDir, doorEntryPoint: doorEntryPoint, canBreakCrack: canBreakCrack,
     finishTransitionOut: finishTransitionOut, giveSecondary: giveSecondary, applyUpgrade: applyUpgrade, pickLootCard: pickLootCard, buildLootChoices: buildLootChoices,
-    rerollLoot: rerollLoot, skipLoot: skipLoot, openShop: openShop, buyShopItem: buyShopItem, leaveShop: leaveShop, keyDown: keyDown, isGameKey: isGameKey, dailyKey: dailyKey, dailySeed: dailySeed, enterNextFloor: enterNextFloor,
-    buildShopItems: buildShopItems, pauseActivate: pauseActivate, adjustShake: adjustShake, cycleShake: cycleShake, keyBind: keyBind,
+    rerollLoot: rerollLoot, skipLoot: skipLoot, buyItem: buyItem, keyDown: keyDown, isGameKey: isGameKey, dailyKey: dailyKey, dailySeed: dailySeed, enterNextFloor: enterNextFloor,
+    addCoins: addCoins, pauseActivate: pauseActivate, adjustShake: adjustShake, cycleShake: cycleShake, keyBind: keyBind,
     spawnChest: spawnChest, spawnPedestal: spawnPedestal, openChest: openChest, floorNeedsKey: floorNeedsKey, killEnemy: killEnemy, hitEnemy: hitEnemy, startPhase: startPhase,
     startSecretTransition: startSecretTransition, flipProp: flipProp, damageProp: damageProp, breakCrack: breakCrack,
     updateInteract: updateInteract, doInteract: doInteract, updateCamera: updateCamera, updateHubWalk: updateHubWalk, chamberPipState: chamberPipState, spawnRing: spawnRing, damagePlayer: damagePlayer, killPlayer: killPlayer, collectDodge: collectDodge, startRoll: startRoll, enemyVisible: enemyVisible, losClear: losClear, inCoverAt: inCoverAt, makeEnemy: makeEnemy, computeFlowField: computeFlowField, findCoverSpot: findCoverSpot, findPeekSpot: findPeekSpot, navDir: navDir, addHeart: addHeart, heartDropChance: heartDropChance, setMouse: function (x, y) { mouse.x = x; mouse.y = y; },

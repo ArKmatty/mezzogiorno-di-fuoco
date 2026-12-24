@@ -372,7 +372,7 @@ function updateInteract() {
     const c = G.chests[i];
     if (c.open || c.spawnT > 0) continue;
     const d = Math.hypot(pl.x - c.x, pl.y - c.y);
-    if (d < 30) { const sc = d - 100; if (sc < bestScore) { bestScore = sc; best = { type: 'chest', ref: c, x: c.x, y: c.y - 2, label: c.kind === 'item' ? 'PRENDI' : 'APRI' }; } }
+    if (d < 30) { const sc = d - 100; if (sc < bestScore) { bestScore = sc; best = { type: 'chest', ref: c, x: c.x, y: c.y - 2, label: c.kind === 'item' ? (c.spec.price ? 'COMPRA' : 'PRENDI') : 'APRI' }; } }
   }
   const ck = room && room.crack;
   if (ck && (!ck.broken || secretPending()) && canBreakCrack()) {
@@ -621,14 +621,14 @@ function rerollLoot() {
   Sfx.play('switchW');
   return true;
 }
-// salta il bottino: cura 1 vita se sei ferito, altrimenti crediti
+// salta il bottino: cura 1 vita se sei ferito, altrimenti dollari
 function skipLoot() {
   const L = G.loot; if (!L || G.state !== 'loot') return false;
   if (L.event) { finishChoice(null); return true; }
   const p = G.player;
   let msg;
   if (p.hp < p.maxHp) { p.hp += 1; msg = '+1 ' + T('VITA'); Sfx.play('heal'); }
-  else { const c = 20 + 10 * (G.floor || 1); addCredits(c, null, null, true); msg = '+' + c + ' ' + T('CREDITI'); }
+  else { const c = 20 + 10 * (G.floor || 1); addCoins(c); msg = '+' + c + ' ' + T('DOLLARI'); }
   G.loot = null; G.state = 'playing'; G.fade = 0;
   clearGameplayInput();
   showToast({ kind: 'upgrade', title: 'BOTTINO SALTATO', name: msg, desc: 'Nessuna carta scelta', col: '#c9b48a', life: 2.4 });
@@ -636,46 +636,51 @@ function skipLoot() {
   return true;
 }
 // ============================================================
-//  BOTTEGA TRA I PIANI
+//  BOTTEGA: merce sui piedistalli, si paga in dollari
 // ============================================================
-function buildShopItems() {
+function makeGoods() {
+  const S = CFG.shop, own = G.player.act, ids = pickUpgrades(2, true);
+  const goods = [{ id: 'cura', price: S.heal }, { id: 'munizioni', price: S.ammo }, { id: ids[0], price: S.item }, { id: ids[1], price: S.item }];
+  if (Math.random() < S.activeChance) goods[3] = { id: pickActive(own ? [own.id] : []), price: S.active };
+  // la merce comprata non conta come forziere aperto
+  goods.forEach(function (s, i) { s.counted = true; s.taken = false; s.x = SHOP.x + (i - 1.5) * SHOP.gap; s.y = SHOP.rowY; });
+  return goods;
+}
+// perche' non si puo' comprare adesso; null se si puo'
+function whyNotBuy(s) {
   const p = G.player, sec = p.wep.secondary;
-  const items = [];
-  items.push({ id: 'heal', name: 'Cura', cost: CFG.shop.heal, sold: false, avail: p.hp < p.maxHp, desc: 'Ti rimette in sesto' });
-  const sdef = sec ? DATA.WEAPONS[sec.id] : null;
-  items.push({ id: 'ammo', name: 'Munizioni', cost: CFG.shop.ammo, sold: false, avail: !!sdef && sec.reserve < sdef.reserveMax, desc: sdef ? 'Ricarica piena: ' + sdef.name : "Serve un'arma secondaria" });
-  pickUpgrades(2, true).forEach(function (upId) {
-    items.push({ id: 'upgrade', name: 'Potenziamento', cost: CFG.shop.upgrade, sold: false, avail: true, desc: 'Ottieni: ' + DATA.UPGRADES[upId].name, upgradeId: upId });
-  });
-  return items;
+  if (s.id === 'cura' && p.hp >= p.maxHp) return 'VITA PIENA';
+  if (s.id === 'munizioni' && !sec) return "SERVE UN'ARMA SECONDARIA";
+  if (s.id === 'munizioni' && sec.reserve >= DATA.WEAPONS[sec.id].reserveMax) return 'RISERVA PIENA';
+  if (G.coins < s.price) return 'NON BASTANO I DOLLARI';
+  return null;
 }
-function openShop() {
-  G.shop = { t: 0, sel: 0, items: buildShopItems() };
-  G.state = 'shop';
-  clearGameplayInput();
-  Sfx.play('doorOpen');
-}
-function buyShopItem(i) {
-  const S = G.shop; if (!S || G.state !== 'shop') return false;
-  const it = S.items[i]; if (!it || it.sold || !it.avail) { Sfx.play('empty'); return false; }
-  if (SAVE.credits < it.cost) { Sfx.play('empty'); return false; }
-  SAVE.credits -= it.cost; saveGame();
-  const p = G.player;
-  it.sold = true;
-  if (it.id === 'heal') { p.hp = Math.min(p.maxHp, p.hp + 1); Sfx.play('heal'); }
-  else if (it.id === 'ammo') { const sec = p.wep.secondary; if (sec) sec.reserve = DATA.WEAPONS[sec.id].reserveMax; Sfx.play('ammo'); }
-  else if (it.id === 'upgrade') {
-    const toast = applyUpgrade(it.upgradeId); toast.life = 3.4;
-    G.pendingToasts = G.pendingToasts || []; G.pendingToasts.push(toast);
-    Sfx.play('itemGet');
+function buyItem(c) {
+  const s = c.spec, p = G.player, shop = G.room.shop, no = whyNotBuy(s);
+  if (no) {
+    Sfx.play('empty');
+    if (shop) shop.noT = 0.7;
+    addText(p.x, p.y - 28, no, '#e0a070');
+    return false;
   }
+  payCoins(s.price);
+  Sfx.play('coin');
+  s.price = 0;
+  if (shop) { shop.saleT = 1.1; shop.noT = 0; }
+  if (!DATA.GOODS[s.id]) { takeItem(c); return true; }
+  c.open = true; c.t = 0; s.taken = true;
+  if (s.id === 'cura') { p.hp = Math.min(p.maxHp, p.hp + 1); addText(p.x, p.y - 24, '+1 VITA', '#ff8a8a'); Sfx.play('heal'); }
+  else { const sec = p.wep.secondary; sec.reserve = DATA.WEAPONS[sec.id].reserveMax; Sfx.play('ammo'); }
   G.hudFlash = 0.4;
+  spawnRing(c.x, c.y - 14, 4, 60, 0.3, '255,230,140', 0.7);
+  for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 90; spawnSpark(c.x, c.y - 18, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 2 ? itemDef(s.id).col : '#fff6d0', 0.5, 2); }
   return true;
 }
-function leaveShop() {
-  if (G.state !== 'shop') return;
-  G.shop = null;
-  enterNextFloor();
+function updateShop(dt) {
+  const s = G.room && G.room.shop; if (!s) return;
+  s.t += dt;
+  if (s.saleT > 0) s.saleT -= dt;
+  if (s.noT > 0) s.noT -= dt;
 }
 function findChestSpot(px, py) {
   const room = G.room;
@@ -708,6 +713,7 @@ function spawnPedestal(spec) {
 }
 // entrando in una stanza tornano i premi apparsi e non ancora presi
 function respawnRewards(room) {
+  if (room.shop) room.shop.goods.forEach(function (s) { if (!s.taken) G.chests.push({ x: s.x, y: s.y, kind: 'item', spec: s, open: false, spawnT: 0, t: 0 }); });
   if (room.itemSpec && room.itemSpec.spawned && !room.itemSpec.taken) spawnPedestal(room.itemSpec);
   if (room.chestSpec && room.chestSpec.spawned && !room.chestSpec.taken) spawnChest(room.chestSpec.kind);
 }
@@ -730,8 +736,8 @@ function takeItem(c) {
   for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 90; spawnSpark(c.x, c.y - 18, Math.cos(a) * sp, Math.sin(a) * sp - 40, i % 2 ? DATA.UPGRADES[c.spec.id].col : '#fff6d0', 0.5, 2); }
   }
   if (first && room && room.mod === 'tesoro' && room.kind === 'combat' && rollAmbush(room, c.x, c.y, 0.32 + (G.floor - 1) * 0.06)) {
-    // l'imboscata si paga in crediti
-    addCredits(Math.round(25 * (1 + 0.5 * (p.ups.fortuna || 0))), c.x, c.y - 34);
+    // l'imboscata si paga
+    dropCoins(c.x, c.y, Math.round(25 * (1 + 0.5 * (p.ups.fortuna || 0))));
   }
 }
 // l'imboscata richiude le porte e fa entrare altri banditi
@@ -764,7 +770,7 @@ function updateChests(dt) {
 }
 function openChest(c) {
   if (!c || c.open) return;
-  if (c.kind === 'item') { takeItem(c); return; }
+  if (c.kind === 'item') { if (c.spec.price) buyItem(c); else takeItem(c); return; }
   c.open = true; c.t = 0;
   const room = G.room, spec = room && room.chestSpec;
   if (spec) spec.taken = true;
@@ -785,8 +791,7 @@ function openChest(c) {
     G.state = 'loot';
     clearGameplayInput();
   }
-  if (boss) addCredits(Math.round(20 * (1 + 0.35 * luck)), null, null, true);
-  else addCredits(Math.max(1, Math.round((gold ? 15 : 8) * cmul)), c.x, c.y - 34);
+  dropCoins(c.x, c.y, boss ? Math.round(20 * (1 + 0.35 * luck)) : Math.max(1, Math.round((gold ? 15 : 8) * cmul)));
   // il forziere cura se sei ferito; fortuna e forzieri d'oro aumentano le probabilita
   const healChance = 0.4 + 0.18 * luck + (gold ? 0.12 : 0);
   if (p.hp < p.maxHp && Math.random() < healChance) {
@@ -815,6 +820,21 @@ function openChest(c) {
 function addPickup(x, y) {
   const a = Math.random() * TAU, sp = 26 + Math.random() * 34;
   G.pickups.push({ kind: 'ammo2', x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, h: 5, vh: 70 + Math.random() * 30, state: 'pop', restT: 0, t: Math.random() * 6 });
+}
+// dollari a terra: al massimo sei monete, ognuna puo' valerne piu' di uno
+function dropCoins(x, y, n) {
+  for (let left = n, k = Math.min(6, n); k > 0; k--) {
+    const v = Math.ceil(left / k), a = Math.random() * TAU, sp = 30 + Math.random() * 46;
+    left -= v;
+    G.pickups.push({ kind: 'coin', value: v, x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, h: 5, vh: 70 + Math.random() * 50, state: 'pop', restT: 0, t: Math.random() * 6 });
+  }
+}
+// uscendo dalla stanza le monete rimaste a terra finiscono in tasca
+function pocketCoins() {
+  let n = 0;
+  G.pickups.forEach(function (pk) { if (pk.kind === 'coin') n += pk.value; });
+  G.pickups = G.pickups.filter(function (pk) { return pk.kind !== 'coin'; });
+  addCoins(n);
 }
 // cuore che recupera 1 punto vita (raro)
 function addHeart(x, y) {
@@ -848,16 +868,27 @@ function updatePickups(dt) {
       pk.restT += dt;
       if (!p.dead) {
         const sec = p.wep.secondary;
-        const want = pk.kind === 'heart' ? p.hp < p.maxHp : (sec && sec.reserve < DATA.WEAPONS[sec.id].reserveMax);
+        const want = pk.kind === 'coin' ? true : pk.kind === 'heart' ? p.hp < p.maxHp : (sec && sec.reserve < DATA.WEAPONS[sec.id].reserveMax);
         if (want) {
           const d = Math.hypot(p.x - pk.x, p.y - pk.y);
           let cleared = true;
           for (let k = 0; k < G.enemies.length; k++) if (!G.enemies[k].dead) { cleared = false; break; }
-          if (d < CFG.pickup.magnet || (cleared && pk.restT > 0.25)) pk.state = 'magnet';
+          if (d < CFG.pickup.magnet * (pk.kind === 'coin' ? 1.4 : 1) || (cleared && pk.restT > 0.25)) pk.state = 'magnet';
         }
       }
     } else if (pk.state === 'magnet') {
       if (p.dead) continue;
+      if (pk.kind === 'coin') {
+        const dxc = p.x - pk.x, dyc = p.y - pk.y, dc = Math.hypot(dxc, dyc) || 1, spc = Math.min(360, 160 + pk.t * 60);
+        if (dc <= spc * dt + CFG.pickup.collect) {
+          addCoins(pk.value);
+          for (let k = 0; k < 4; k++) { const aa = Math.random() * TAU; spawnSpark(pk.x, pk.y - 4, Math.cos(aa) * 40, Math.sin(aa) * 40 - 24, k % 2 ? '#dfe8ee' : '#ffffff', 0.25, 1); }
+          G.pickups.splice(i, 1);
+          continue;
+        }
+        pk.x += dxc / dc * spc * dt; pk.y += dyc / dc * spc * dt;
+        continue;
+      }
       if (pk.kind === 'heart') {
         if (p.hp >= p.maxHp) { pk.state = 'rest'; pk.restT = 0; continue; }
         const dxh = p.x - pk.x, dyh = p.y - pk.y, dh = Math.hypot(dxh, dyh) || 1;
