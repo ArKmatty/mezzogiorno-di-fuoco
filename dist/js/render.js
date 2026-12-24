@@ -881,7 +881,39 @@ function drawPlayer(g, t) {
   }
 }
 
-// pallini dei colpi rimasti nel tamburo, in arco sotto il personaggio
+// disegno scritto a pixel (una lettera = un pixel), preparato una volta su un canvas suo
+const pixelCache = new Map();
+function pixelSprite(rows, pal) {
+  let c = pixelCache.get(pal);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length;
+  const o = c.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { o.fillStyle = pal[ch]; o.fillRect(x, y, 1, 1); } }));
+  pixelCache.set(pal, c);
+  return c;
+}
+// disegno centrato in (x, y), un pixel = 2 del canvas
+function putPixels(g, img, x, y) {
+  const w = img.width * 2 / 3, h = img.height * 2 / 3;
+  g.save(); g.imageSmoothingEnabled = false;
+  g.drawImage(img, Math.round((x - w / 2) * 3) / 3, Math.round((y - h / 2) * 3) / 3, w, h);
+  g.restore();
+}
+// cartuccia in piedi: punta dorata, bossolo d'ottone, fondello piu' scuro; la tavolozza dice lo stato
+const CARTRIDGE = ['..k..', '.kTk.', 'kTTtk', 'kTTtk', 'kkkkk', 'kHBDk', 'kHBDk', 'kHBDk', 'kRRRk', 'kkkkk'];
+const CARTRIDGE_PAL = {
+  full: { k: '#2a1a12', T: '#ffe08a', t: '#d9a536', H: '#eeb96a', B: '#c07c38', D: '#8a5226', R: '#6b3d1e' },
+  load: { k: '#2a1a12', T: '#fffbe0', t: '#ffe08a', H: '#ffe0a0', B: '#eeb96a', D: '#c07c38', R: '#8a5226' },
+  flash: { k: '#2a1a12', T: '#ffffff', t: '#fff6d0', H: '#fffbe0', B: '#ffe9b0', D: '#ffd24a', R: '#d9a536' },
+  empty: { k: '#2a1a12', T: '#4a3628', t: '#3e2c20', H: '#4a3628', B: '#3e2c20', D: '#35241a', R: '#2f2017' },
+};
+// marker dei banditi elite: stella da sceriffo in ottone
+const ELITE_STAR = ['.....k.....', '....khk....', '....khk....', 'kkkkhhgkkkk', 'khhhhggggok', '.kggggggok.', '..kggggok..', '..kgggggk..', '.kggkkkook.', '.kkk...kkk.'];
+const ELITE_PAL = { k: '#2a1a12', h: '#ffe9a0', g: '#e0a93a', o: '#a8702a' };
+// altezza della stella sopra il centro del nemico: piu' su del cappello
+const ELITE_LIFT = { caricatore: 40, cavaliere: 52, cane: 22, lupo: 24 };
+
+// colpi rimasti nel tamburo, in arco sotto il personaggio
 function chamberPipState(p) {
   const rdef = DATA.WEAPONS.revolver, pri = p.wep.primary;
   const filled = clamp(pri.mag, 0, rdef.mag), reloading = !!pri.reloading;
@@ -906,12 +938,9 @@ function drawChamberPips(g, t) {
       if (i >= st.filled && i < st.filled + Math.floor(prog + 0.0001)) on = true;
       glow = i >= st.filled && i < st.filled + Math.ceil(prog);
     }
-    ART.rect(g, x - 2, y - 2, 4, 4, '#1d110b');
-    if (on) {
-      ART.rect(g, x - 1, y - 1, 2, 2, blink ? '#fff6d0' : (glow ? '#fff0a8' : (active ? '#ffd24a' : '#c9a25a')));
-    } else {
-      ART.rect(g, x - 1, y - 1, 2, 2, blink ? '#ffd24a' : '#5a4630');
-    }
+    const kind = blink ? (on ? 'flash' : 'load') : on ? (glow ? 'load' : 'full') : 'empty';
+    g.globalAlpha = (active ? 1 : 0.6) * (kind === 'empty' ? 0.6 : 1);
+    putPixels(g, pixelSprite(CARTRIDGE, CARTRIDGE_PAL[kind]), x, y);
   }
   g.restore();
 }
@@ -1190,7 +1219,7 @@ function drawEntity(g, e, t) {
     g.restore();
   }
   g.restore();
-  if (e.elite) ART.diamond(g, x, Math.round(e.y - (e.type === 'caricatore' ? 24 : 22)), 4, '#ffd24a');
+  if (e.elite) putPixels(g, pixelSprite(ELITE_STAR, ELITE_PAL), x, e.y - (ELITE_LIFT[e.type] || 34) + Math.sin(t * 3 + x * 0.05) * 1.5);
   // barra vita per nemici feriti
   if (e.maxHp > 1 && e.hp < e.maxHp && e.type !== 'boss') {
     const bw = e.elite ? 18 : 16, bx = x - bw / 2, by = Math.round(e.y - (e.type === 'caricatore' ? 18 : 16));
@@ -1202,14 +1231,6 @@ function drawEntity(g, e, t) {
 // ogiva del colpo nemico, rivolta a destra: bordo bruno, rosso vivo, arancio, nocciolo bianco-giallo
 const ENEMY_SHOT = ['......kkkkkk..', '...kkkrrrrrrk.', '.krrrooooyyork', 'krrooyyywwwyrk', '.krrrooooyyork', '...kkkrrrrrrk.', '......kkkkkk..'];
 const ENEMY_SHOT_PAL = { k: '#2a1a12', r: '#e8371f', o: '#ff8a1e', y: '#ffd84a', w: '#fffbe0' };
-let enemyShotImg = null;
-function enemyShotSprite() {
-  if (enemyShotImg) return enemyShotImg;
-  const c = document.createElement('canvas'); c.width = ENEMY_SHOT[0].length; c.height = ENEMY_SHOT.length;
-  const o = c.getContext('2d');
-  ENEMY_SHOT.forEach((row, y) => [...row].forEach((ch, x) => { if (ENEMY_SHOT_PAL[ch]) { o.fillStyle = ENEMY_SHOT_PAL[ch]; o.fillRect(x, y, 1, 1); } }));
-  return (enemyShotImg = c);
-}
 function drawBullets(g, t) {
   for (let i = 0; i < G.pb.length; i++) {
     const b = G.pb[i];
@@ -1244,7 +1265,7 @@ function drawBullets(g, t) {
     g.restore();
   }
   for (let i = 0; i < G.eb.length; i++) {
-    const b = G.eb[i], img = enemyShotSprite();
+    const b = G.eb[i], img = pixelSprite(ENEMY_SHOT, ENEMY_SHOT_PAL);
     const u = b.r * 0.33; // lato di un pixel dell'ogiva: l'altezza segue il raggio che colpisce
     g.save();
     g.imageSmoothingEnabled = false;
