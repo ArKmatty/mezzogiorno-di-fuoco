@@ -24,6 +24,10 @@ Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legen
 
 Pochi pezzi per stanza (di solito 4-6), simmetrici o a specchio, mai per riempire: le arene dei boss e le stanze segrete sono griglie in `DATA.ARENAS`. I disegni sono `assets/sprites/arr_<ruolo>_<posto>_<int|est>.png`, visti di fronte, con 1 pixel del file = 2 del canvas come muri e pavimenti e i colori del posto; se manca il più preciso vale il più generico. Si disegnano da `js/scenery.js` (`covers`, `ROLE`), sempre alla loro misura e con una sola ombra (`cast`): la sagoma intera spostata in basso a destra.
 
+Stile approvato: ombreggiato, con volume (bordo chiaro in alto a sinistra, ombra sotto), contorno bruno scuro e misure del file invariate. L'eroe ha contorno e contrasto in più. I pezzi singoli si disegnano a mano in Aseprite (plugin `aseprite-ai-artist`); le superfici grandi e ruvide (pareti) vengono peggio così: la parete del forte resta quella di prima. Ogni disegno nuovo si mostra accanto al vecchio prima di montarlo. I sorgenti stanno fuori dal progetto, in `~/.claude/noonfire-arte/stanze/`: non rilanciare `set.js ... scrivi` né `aseprite/monta.js`, sovrascrivono o ritoccano due volte i disegni attuali.
+
+Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbeveratoio, panca di missione. Ancora piatti: sassi, cactus, fieno, carrello, altare, rastrelliera, muretti di missione.
+
 ## Oggetti e sinergie
 
 Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, gli oggetti attivabili (tasto destro) in `js/actives.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.
