@@ -32,44 +32,27 @@ function staticGap(s, x, y) {
   return Math.max(0, Math.hypot(x - s.x, y - s.y) - s.r);
 }
 
-function shapeValid(solids, k) {
-  k = k || 1;
-  const cx = CFG.door.centerX, cy = Math.round((A.y0 + A.y1) / 2);
-  for (let i = 0; i < solids.length; i++) {
-    const s = solids[i];
-    if (s.x < A.x0 || s.y < A.y0 || s.x + s.w > A.x1 || s.y + s.h > A.y1) return false;
-    if (s.x < cx + 54 * k && s.x + s.w > cx - 54 * k && s.y < A.y0 + 86 * k) return false;
-    if (pointRectDist(CFG.spawn.x, CFG.spawn.y, s.x, s.y, s.w, s.h) < 44) return false;
-    if (pointRectDist(cx, A.y0 + 84 * k, s.x, s.y, s.w, s.h) < 30 * k) return false;
-    // passaggi liberi davanti alle porte laterali e in basso
-    if (pointRectDist(cx, A.y1 - 34, s.x, s.y, s.w, s.h) < 22) return false;
-    if (pointRectDist(A.x0 + 34, cy, s.x, s.y, s.w, s.h) < 22) return false;
-    if (pointRectDist(A.x1 - 34, cy, s.x, s.y, s.w, s.h) < 22) return false;
-  }
-  return true;
-}
-
-// tight: accanto a un altro arredo (scenette), con poco spazio in mezzo
-function dynPlaceOk(room, x, y, rad, small, tight) {
+// posto libero per gli oggetti messi a caso (arene dei boss, barili di polvere)
+function dynPlaceOk(room, x, y, rad, small) {
   // il margine copre il disegno (sprite piu' alti del loro ingombro)
   const near = (room.drapes || []).some(function (d) { return x + rad + 10 > d.x && x - rad - 10 < d.x + d.w && y + rad + 18 > d.y - 14 && y - rad - 18 < d.y + d.h; });
   if (near) return false;
-  const k = room.k || 1, cx = CFG.door.centerX;
+  const cx = CFG.door.centerX;
   if (x - rad < A.x0 + 14 || x + rad > A.x1 - 14 || y - rad < A.y0 + (small ? 10 : 26) || y + rad > A.y1 - 14) return false;
   if (Math.hypot(x - CFG.spawn.x, y - CFG.spawn.y) < 54 + rad) return false;
-  if (pointRectDist(x, y, cx - 36 * k, 44, 72 * k, (small ? 40 : 72) * k) < rad + (small ? 8 : 18) * k) return false;
-  if (Math.hypot(x - cx, y - (A.y0 + 84 * k)) < rad + 34) return false;
+  if (pointRectDist(x, y, cx - 36, 44, 72, small ? 40 : 72) < rad + (small ? 8 : 18)) return false;
+  if (Math.hypot(x - cx, y - (A.y0 + 84)) < rad + 34) return false;
   // niente arredi davanti alle porte laterali e a quella in basso
   const cy = (A.y0 + A.y1) / 2;
   if (Math.abs(y - cy) < 30 + rad && (x < A.x0 + 34 + rad || x > A.x1 - 34 - rad)) return false;
   if (Math.abs(x - cx) < 34 + rad && y > A.y1 - 34 - rad) return false;
   if (room.crack && Math.hypot(x - room.crack.px, y - room.crack.py) < rad + 32) return false;
-  for (let i = 0; i < room.colliders.length; i++) if (colliderDistPoint(room.colliders[i], x, y) < rad + (tight ? 4 : 13)) return false;
-  for (let i = 0; i < room.staticProps.length; i++) if (staticGap(room.staticProps[i], x, y) < rad + (tight ? 4 : 20)) return false;
+  for (let i = 0; i < room.colliders.length; i++) if (colliderDistPoint(room.colliders[i], x, y) < rad + 13) return false;
+  for (let i = 0; i < room.staticProps.length; i++) if (staticGap(room.staticProps[i], x, y) < rad + 20) return false;
   for (let i = 0; i < room.dyn.length; i++) {
     const o = room.dyn[i];
     const oc = dynCenter(o);
-    if (Math.hypot(x - oc.x, y - oc.y) < rad + dynApproxR(o) + (tight ? 2 : 20)) return false;
+    if (Math.hypot(x - oc.x, y - oc.y) < rad + dynApproxR(o) + 20) return false;
   }
   return true;
 }
@@ -98,31 +81,6 @@ function placeStatic(room, kind, spec, rnd) {
   return null;
 }
 
-// sposta un arredo appena piazzato accanto a un altro, se ci sta
-function huddle(room, p, anchor, rnd) {
-  if (!p || !anchor) return p;
-  const rad = p.rectMode ? Math.max(p.w, p.h) / 2 : p.r;
-  const ac = anchor.w ? { x: anchor.x + anchor.w / 2, y: anchor.y + anchor.h / 2 } : anchor;
-  const reach = (anchor.w ? Math.max(anchor.w, anchor.h) / 2 : anchor.r) + rad;
-  const i = room.dyn.indexOf(p), si = room.staticProps.indexOf(p);
-  // tolto dagli elenchi mentre si cerca il posto, per non scontrarsi con se stesso
-  let col = null;
-  if (i >= 0) room.dyn.splice(i, 1);
-  if (si >= 0) { room.staticProps.splice(si, 1); col = room.colliders.splice(room.colliders.findIndex(function (c) { return c.x === p.x && c.y === p.y; }), 1)[0]; }
-  const a0 = rnd() < 0.5 ? 0 : Math.PI;
-  for (let t = 0; t < 24; t++) {
-    const a = a0 + (rnd() - 0.5) * (0.6 + t * 0.25), d = reach + 4 + (t % 4) * 3;
-    const cx = Math.round(ac.x + Math.cos(a) * d), cy = Math.round(ac.y + Math.sin(a) * d * 0.8);
-    if (!dynPlaceOk(room, cx, cy, rad, false, true)) continue;
-    p.x = p.w ? Math.round(cx - p.w / 2) : cx;
-    p.y = p.h ? Math.round(cy - p.h / 2) : cy;
-    break;
-  }
-  if (i >= 0) room.dyn.splice(i, 0, p);
-  if (col) { col.x = p.x; col.y = p.y; room.staticProps.push(p); room.colliders.push(col); }
-  return p;
-}
-
 function addDynCircle(room, kind, r, rnd, extra, small) {
   for (let t = 0; t < (small ? 60 : 150); t++) {
     const x = Math.round(A.x0 + 18 + r + rnd() * (A.x1 - A.x0 - 36 - 2 * r));
@@ -130,16 +88,19 @@ function addDynCircle(room, kind, r, rnd, extra, small) {
       ? Math.round(A.y0 + 20 + r + rnd() * (A.y1 - A.y0 - 38 - 2 * r))
       : Math.round(A.y0 + 30 + r + rnd() * (A.y1 - A.y0 - 46 - 2 * r));
     if (!dynPlaceOk(room, x, y, r, !!small)) continue;
-    const p = Object.assign({
-      kind: kind, orig: kind, x: x, y: y, r: r, seed: (rnd() * 1e9) | 0, rectMode: false,
-      big: !small, blocks: !small, flippable: false, pushable: false, kickable: false,
-      state: 'idle', hp: 3, maxHp: 3, vx: 0, vy: 0, t: rnd() * 6, wob: 1, col: null, hi: null,
-    }, extra || {});
-    p.hp = p.hp || 3; p.maxHp = p.hp;
-    room.dyn.push(p);
-    return p;
+    return putCircle(room, kind, x, y, r, rnd, extra, small);
   }
   return null;
+}
+function putCircle(room, kind, x, y, r, rnd, extra, small) {
+  const p = Object.assign({
+    kind: kind, orig: kind, x: x, y: y, r: r, seed: (rnd() * 1e9) | 0, rectMode: false,
+    big: !small, blocks: !small, flippable: false, pushable: false, kickable: false,
+    state: 'idle', hp: 3, maxHp: 3, vx: 0, vy: 0, t: rnd() * 6, wob: 1, col: null, hi: null,
+  }, extra || {});
+  p.hp = p.hp || 3; p.maxHp = p.hp;
+  room.dyn.push(p);
+  return p;
 }
 function addDynRect(room, kind, w, h, rnd, extra) {
   const rad = Math.max(w, h) / 2;
@@ -147,16 +108,19 @@ function addDynRect(room, kind, w, h, rnd, extra) {
     const x = Math.round(A.x0 + 18 + rnd() * (A.x1 - A.x0 - 36 - w));
     const y = Math.round(A.y0 + 30 + rnd() * (A.y1 - A.y0 - 46 - h));
     if (!dynPlaceOk(room, x + w / 2, y + h / 2, rad)) continue;
-    const p = Object.assign({
-      kind: kind, orig: kind, x: x, y: y, w: w, h: h, seed: (rnd() * 1e9) | 0, rectMode: true,
-      big: true, blocks: true, tall: kind === 'counter' || kind === 'wagon', flippable: false, pushable: false, kickable: false,
-      state: 'idle', hp: 4, maxHp: 4, vx: 0, vy: 0, t: rnd() * 6, wob: 1,
-    }, extra || {});
-    p.hp = p.hp || 4; p.maxHp = p.hp;
-    room.dyn.push(p);
-    return p;
+    return putRect(room, kind, x, y, w, h, rnd, extra);
   }
   return null;
+}
+function putRect(room, kind, x, y, w, h, rnd, extra) {
+  const p = Object.assign({
+    kind: kind, orig: kind, x: x, y: y, w: w, h: h, seed: (rnd() * 1e9) | 0, rectMode: true,
+    big: true, blocks: true, tall: kind === 'counter' || kind === 'wagon', flippable: false, pushable: false, kickable: false,
+    state: 'idle', hp: 4, maxHp: 4, vx: 0, vy: 0, t: rnd() * 6, wob: 1,
+  }, extra || {});
+  p.hp = p.hp || 4; p.maxHp = p.hp;
+  room.dyn.push(p);
+  return p;
 }
 function addSmallAt(room, kind, r, tx, ty, rnd, extra) {
   for (let t = 0; t < 20; t++) {
@@ -183,17 +147,92 @@ function addSmallAt(room, kind, r, tx, ty, rnd, extra) {
   return null;
 }
 
-// dettagli che riempiono le stanze grandi: piccoli, non bloccano e si possono calciare
-function dressRoom(room, rnd) {
-  if (room.kind !== 'combat' && room.kind !== 'event') return;
-  if (room.theme === 'saloon') {
-    for (let i = 0; i < 3; i++) addDynCircle(room, 'stool', 6, rnd, { kickable: true, hp: 1 }, true);
-    for (let i = 0; i < 3; i++) addDynCircle(room, 'bottle', 4, rnd, { kickable: true, hp: 1 }, true);
-    addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-  } else {
-    addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-    addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
-    for (let i = 0; i < 3; i++) addDynCircle(room, 'bottle', 4, rnd, { kickable: true, hp: 1 }, true);
+const CELL_W = 608 / 13, CELL_H = 42;
+
+// espande la griglia di una forma: specchia, sceglie i '?', toglie l'angolo delle stanze a L
+function buildCells(def, rnd) {
+  const picks = {};
+  const out = def.grid.map(function (row, r) {
+    let line = '';
+    for (let c = 0; c < row.length; c++) {
+      let ch = row[c];
+      if (ch === '?') {
+        const key = r + ',' + (def.mirror ? c : Math.min(c, row.length - 1 - c));
+        if (!picks[key]) { const v = rnd(); picks[key] = v < 0.35 ? 'b' : v < 0.6 ? 'c' : '.'; }
+        ch = picks[key];
+      }
+      line += ch;
+    }
+    if (def.mirror) line += line.split('').reverse().join('');
+    return line.split('');
+  });
+  if (def.mirror === 'xy') for (let r = def.grid.length - 1; r >= 0; r--) out.push(out[r].slice());
+  if (def.cut) for (let r = 9; r < out.length; r++) for (let c = 0; c < 11; c++) out[r][c] = '~';
+  const flip = rnd() < 0.5;
+  if (flip) out.forEach(function (line) { line.reverse(); });
+  return { cells: out, flip: flip };
+}
+
+// muri della stanza: coperture grandi e piccole, piu l'angolo mancante delle stanze a L
+function cellSolids(cells) {
+  const out = [];
+  let cut = null;
+  for (let r = 0; r < cells.length; r++) {
+    for (let c = 0; c < cells[r].length; c++) {
+      const t = cells[r][c];
+      const x0 = Math.round(A.x0 + c * CELL_W), x1 = Math.round(A.x0 + (c + 1) * CELL_W), y0 = A.y0 + r * CELL_H;
+      if (t === '#') {
+        const below = r + 1 < cells.length && cells[r + 1][c] === '#';
+        out.push({ x: x0, y: y0 + 4, w: x1 - x0, h: below ? CELL_H : CELL_H - 8, kind: 'wall' });
+      } else if (t === 'o') {
+        out.push({ x: Math.round((x0 + x1) / 2) - 15, y: y0 + 8, w: 30, h: 26, kind: 'pillar' });
+      } else if (t === '~') {
+        if (!cut) cut = { x: x0, y: y0, x1: x1 };
+        cut.x = Math.min(cut.x, x0); cut.x1 = Math.max(cut.x1, x1);
+      }
+    }
+  }
+  if (cut) out.push({ x: cut.x, y: cut.y, w: cut.x1 - cut.x, h: A.y1 - cut.y, kind: 'void' });
+  return out;
+}
+
+// arredi della stanza: ognuno al centro della sua cella
+function furnish(room, cells, rnd) {
+  const saloon = room.theme === 'saloon';
+  const barrel = { pushable: true, kickable: true, hp: 3, maxHp: 3 };
+  const crate = { pushable: true, kickable: true, hp: 2, maxHp: 2 };
+  const fixed = function (kind, x, y, w, h) {
+    const s = { kind: kind, x: x, y: y, w: w, h: h, seed: (rnd() * 1e9) | 0, tall: kind === 'piano' };
+    room.staticProps.push(s);
+    room.colliders.push({ type: 'rect', x: x, y: y, w: w, h: h });
+  };
+  const round = function (kind, x, y, r) {
+    room.staticProps.push({ kind: kind, x: x, y: y, r: r, seed: (rnd() * 1e9) | 0 });
+    room.colliders.push({ type: 'circle', x: x, y: y, r: r });
+  };
+  for (let r = 0; r < cells.length; r++) {
+    for (let c = 0; c < cells[r].length; c++) {
+      const t = cells[r][c];
+      const x = Math.round(A.x0 + (c + 0.5) * CELL_W), y = Math.round(A.y0 + (r + 0.5) * CELL_H);
+      if (t === 'b' || (t === 'r' && saloon)) putCircle(room, 'barrel', x, y, 10, rnd, barrel);
+      else if (t === 'c' || (t === 'h' && saloon)) putRect(room, 'crate', x - 11, y - 11, 22, 22, rnd, crate);
+      else if (t === 'T' && saloon) {
+        const tb = putCircle(room, 'table', x, y, 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
+        const a = rnd() < 0.5 ? 0 : Math.PI;
+        const n = 1 + (rnd() < 0.5 ? 1 : 0);
+        for (let i = 0; i < n; i++) addSmallAt(room, rnd() < 0.5 ? 'chair' : 'stool', 6, tb.x + Math.cos(a + i * Math.PI) * 26, tb.y + 4, rnd);
+      } else if (t === 'T') putRect(room, 'wagon', x - 32, y - 15, 64, 30, rnd, { flippable: true, hp: 12, maxHp: 12 });
+      else if (t === 'K' && saloon) {
+        const bar = putRect(room, 'counter', x - 17, y - 20, 34, 116, rnd, { flippable: true, hp: 10, maxHp: 10, side: 'right' });
+        const sx = x < CFG.door.centerX ? bar.x + bar.w + 9 : bar.x - 9;
+        for (let sy = bar.y + 14; sy < bar.y + bar.h - 8; sy += 30) addSmallAt(room, 'stool', 5.5, sx, sy, rnd);
+      } else if (t === 'K') fixed('fence', x - 27, y - 6, 54, 12);
+      else if (t === 'p') { if (saloon) fixed('piano', x - 23, y - 13, 46, 26); else fixed('trough', x - 22, y - 9, 44, 18); }
+      else if (t === 'h') fixed('hay', x - 13, y - 8, 26, 17);
+      else if (t === 'r') round('rock', x, y, 11);
+      else if (t === 'x') { if (saloon) addSmallAt(room, 'chair', 6, x, y, rnd); else round('cactus', x, y, 10); }
+      else if (t === 's') addSmallAt(room, saloon ? 'stool' : 'bottle', saloon ? 5.5 : 4, x, y, rnd);
+    }
   }
 }
 
@@ -228,69 +267,11 @@ function layoutBossArena(room, rnd) {
   if (rnd() < 0.6) addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
 }
 
-function layoutRoom(room, rnd) {
-  const theme = room.theme, kind = room.kind;
-  if (kind === 'secret') {
-    addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-    addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-    addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-    addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
-    return;
-  }
-  if (theme === 'saloon') {
-    if (rnd() < 0.55) placeStatic(room, 'piano', { rect: true, w: 46, h: 26 }, rnd);
-    let counter = null;
-    if (rnd() < 0.62) {
-      const ch = 102 + Math.floor(rnd() * 28);
-      counter = addDynRect(room, 'counter', 34, ch, rnd, { flippable: true, hp: 10, maxHp: 10, side: 'right' });
-      if (counter) {
-        const leftSide = counter.x + counter.w / 2 < CFG.door.centerX;
-        const sx = leftSide ? counter.x + counter.w + 9 : counter.x - 9;
-        for (let sy = counter.y + 14; sy < counter.y + counter.h - 8; sy += 30) addSmallAt(room, 'stool', 5.5, sx, sy, rnd);
-      }
-    }
-    const tables = counter ? 1 + (rnd() < 0.5 ? 1 : 0) : 2;
-    for (let i = 0; i < tables; i++) {
-      const tb = addDynCircle(room, 'table', 15 + Math.round(rnd() * 2), rnd, { flippable: true, hp: 8, maxHp: 8 });
-      if (!tb) continue;
-      const nc = 1 + Math.floor(rnd() * 2);
-      for (let k = 0; k < nc; k++) {
-        const a = rnd() * TAU;
-        addSmallAt(room, rnd() < 0.5 ? 'chair' : 'stool', rnd() < 0.5 ? 6 : 5.5, tb.x + Math.cos(a) * (tb.r + 10), tb.y + Math.sin(a) * (tb.r + 10), rnd);
-      }
-    }
-    // scorte: botti e cassa stanno insieme
-    const nbar = 1 + (rnd() < 0.55 ? 1 : 0);
-    let stock = null;
-    for (let i = 0; i < nbar; i++) { const b = huddle(room, addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 }), stock, rnd); stock = stock || b; }
-    if (rnd() < 0.45) huddle(room, addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 }), stock, rnd);
-    const nb = 2 + Math.floor(rnd() * 3);
-    const cols = [['#3f7a4a', '#9fdc9a'], ['#9a5a24', '#f0c070'], ['#6a4a8a', '#c9a0e0'], ['#2f6a8c', '#8fd0e0']];
-    for (let i = 0; i < nb; i++) {
-      const cc = cols[Math.floor(rnd() * cols.length)];
-      addSmallAt(room, 'bottle', 4, A.x0 + 40 + rnd() * (A.x1 - A.x0 - 80), A.y0 + 70 + rnd() * (A.y1 - A.y0 - 110), rnd, { col: cc[0], hi: cc[1], kickable: false });
-    }
-  } else {
-    let load = rnd() < 0.62 ? addDynRect(room, 'wagon', 64, 30, rnd, { flippable: true, hp: 12, maxHp: 12 }) : null;
-    const ncr = 2 + Math.floor(rnd() * 2);
-    for (let i = 0; i < ncr; i++) { const c = huddle(room, addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 }), load, rnd); load = load || c; }
-    let pair = null;
-    for (let i = 0; i < 2; i++) { const b = huddle(room, addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 }), pair, rnd); pair = pair || b; }
-    const nc = 1 + (rnd() < 0.6 ? 1 : 0);
-    let plant = null;
-    for (let i = 0; i < nc; i++) plant = placeStatic(room, 'cactus', { circle: true, rMin: 9, rMax: 12 }, rnd) || plant;
-    const nr = 1 + Math.floor(rnd() * 2);
-    for (let i = 0; i < nr; i++) huddle(room, placeStatic(room, 'rock', { circle: true, rMin: 9, rMax: 13 }, rnd), plant, rnd);
-    const deco = rnd();
-    if (deco < 0.35) placeStatic(room, 'trough', { rect: true, w: 44, h: 18 }, rnd);
-    else if (deco < 0.65) placeStatic(room, 'hay', { rect: true, w: 26, h: 17 }, rnd);
-    else placeStatic(room, 'fence', { rect: true, w: 54, h: 12 }, rnd);
-    if (rnd() < 0.5) {
-      const cols = [['#3f7a4a', '#9fdc9a'], ['#9a5a24', '#f0c070']];
-      const cc = cols[Math.floor(rnd() * cols.length)];
-      addSmallAt(room, 'bottle', 4, A.x0 + 50 + rnd() * (A.x1 - A.x0 - 100), A.y0 + 80 + rnd() * (A.y1 - A.y0 - 120), rnd, { col: cc[0], hi: cc[1], kickable: false });
-    }
-  }
+function layoutSecret(room, rnd) {
+  addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
+  addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
+  addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
+  addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
 }
 
 function buildWalkGrid(room) {
@@ -417,17 +398,17 @@ function inCoverAt(room, x, y, px, py) {
   if (!losClear(room, x, y - 2, px, py - 1)) return true;
   return dynCoverBlocks(room, x, y, px, py);
 }
-function placeCrackCandidate(room, side, y, k) {
-  k = k || 1;
+function placeCrackCandidate(room, side, y) {
   const sides = [side === 'R' ? 'R' : 'L', side === 'R' ? 'L' : 'R'];
-  const ys = [(y || 208) * k, 208 * k, 152 * k, 266 * k, 180 * k, 240 * k, 120 * k, 296 * k];
+  const ys = [y || 208, 208, 152, 266, 180, 240, 120, 296];
   for (let si = 0; si < sides.length; si++) {
     for (let yi = 0; yi < ys.length; yi++) {
-      const sy = Math.round(44 + (ys[yi] - 44) * k);
+      const sy = Math.round(44 + (ys[yi] - 44) * (room.sy || 1));
       if (sy < A.y0 + 56 || sy > A.y1 - 38) continue;
       const px = sides[si] === 'L' ? A.x0 + 30 : A.x1 - 30;
       let ok = true;
       for (let k = 0; k < room.colliders.length && ok; k++) if (colliderDistPoint(room.colliders[k], px, sy) < 15) ok = false;
+      for (let k = 0; k < room.dyn.length && ok; k++) if (room.dyn[k].big && dynGap(room.dyn[k], px, sy) < 15) ok = false;
       if (ok) return { side: sides[si], y: sy, broken: false, px: sides[si] === 'L' ? A.x0 + 9 : A.x1 - 9, py: sy };
     }
   }
@@ -483,7 +464,8 @@ function rebuildRoomNav(room) {
     if (e.peekDest && !spotWalkable(room, e.peekDest.x, e.peekDest.y, 10)) e.peekDest = null;
   }
 }
-function pickSpawns(room, grid, reach, count, rnd) {
+function pickSpawns(room, grid, reach, count, rnd, from) {
+  const src = from || CFG.spawn, minD = from ? 150 : 105;
   const hidden = [], open = [];
   let tries = 0;
   const pool = count * 5 + 10;
@@ -491,14 +473,14 @@ function pickSpawns(room, grid, reach, count, rnd) {
     tries++;
     const x = A.x0 + 26 + rnd() * (A.x1 - A.x0 - 52);
     const y = A.y0 + 70 + rnd() * (A.y1 - A.y0 - 92);
-    const k = room.k || 1, cy = (A.y0 + A.y1) / 2;
-    if (Math.hypot(x - CFG.spawn.x, y - CFG.spawn.y) < 105) continue;
-    if (Math.abs(x - CFG.door.centerX) < 54 * k && (y < A.y0 + 100 * k || y > A.y1 - 72)) continue;
+    const cy = (A.y0 + A.y1) / 2;
+    if (Math.hypot(x - src.x, y - src.y) < minD) continue;
+    if (Math.abs(x - CFG.door.centerX) < 54 && (y < A.y0 + 100 || y > A.y1 - 72)) continue;
     if (Math.abs(y - cy) < 58 && (x < A.x0 + 64 || x > A.x1 - 64)) continue;
     if (!spotWalkable(room, x, y, 11)) continue;
     const cell = cellAt(grid, x, y);
     if (!reach[cell]) continue;
-    const seen = losClear(room, CFG.spawn.x, CFG.spawn.y - 4, x, y - 2);
+    const seen = losClear(room, src.x, src.y - 4, x, y - 2);
     const list = seen ? open : hidden;
     let ok = true;
     for (let k = 0; k < list.length; k++) if (Math.hypot(list[k].x - x, list[k].y - y) < 46) { ok = false; break; }
@@ -550,36 +532,34 @@ function doorEntryPoint(room, dir) {
 }
 
 function buildRoom(cfg) {
-  const shapeDef = DATA.SHAPES[cfg.shapeId] || DATA.SHAPES.open;
-  const k = (cfg.kind === 'boss' || cfg.kind === 'secret') ? 1 : (cfg.scale || 1);
   const isBossArena = cfg.kind === 'boss' || (cfg.kind === 'secret' && cfg.bossId === 'cuervo');
-  applyRoomBounds(k);
+  const plain = cfg.kind === 'boss' || cfg.kind === 'secret';
+  const def = (!plain && DATA.SHAPES[cfg.shapeId]) || DATA.SHAPES.open;
+  const sx = def.mirror ? 2 : 1, sy = def.mirror === 'xy' ? 2 : 1;
+  applyRoomBounds(sx, sy);
   const roomW = A.x1 + 16, roomH = A.y1 + 22;
   for (let attempt = 0; attempt < 90; attempt++) {
     const seed = (((Math.random() * 0xffffffff) ^ ((cfg.node + 1) * 2654435761) ^ (attempt * 40503)) >>> 0) || 1;
     const rnd = ART.rng(seed);
-    const solids = scaleShapeList(shapeDef.build(rnd), k);
-    if (!shapeValid(solids, k)) continue;
-    const noDrapes = cfg.kind === 'boss' || cfg.kind === 'secret';
-    const drapes = (noDrapes ? [] : scaleShapeList(shapeDef.drapes ? shapeDef.drapes(rnd) : [], k)).filter(function (d) {
-      // i capi possono appoggiarsi a un muro, il mezzo no
-      const ex = d.w > d.h ? d.w * 0.2 : 0, ey = d.h > d.w ? d.h * 0.2 : 0;
-      return !solids.some(function (s) { return d.x + ex < s.x + s.w && d.x + d.w - ex > s.x && d.y + ey < s.y + s.h && d.y + d.h - ey > s.y; });
+    const grid0 = buildCells(def, rnd);
+    const solids = cellSolids(grid0.cells);
+    const drapes = (def.drapes || []).map(function (d) {
+      return { x: grid0.flip ? roomW - d.x - d.w : d.x, y: d.y, w: d.w, h: d.h, kind: d.kind };
     });
     const room = {
-      floor: cfg.floor, node: cfg.node, theme: cfg.theme, shapeId: cfg.shapeId, shapeName: shapeDef.name,
+      floor: cfg.floor, node: cfg.node, theme: cfg.theme, shapeId: cfg.shapeId, shapeName: def.name,
       kind: cfg.kind, mod: cfg.mod || null, seed: seed, solids: solids, drapes: drapes, staticProps: [], colliders: [], dyn: [],
       hazard: cfg.hazard || null, bossId: cfg.bossId || null, arena: isBossArena ? (cfg.kind === 'boss' ? (cfg.arena || 'duelo') : 'tesoro') : null,
       spawnPoints: [], enemyCount: cfg.count || 0, bg: null, chestSpec: null, crack: null,
       grid: null, reach: null, navDirty: false, navCD: 0, visStatic: null, doors: [], reinforce: [], reinforceDone: false,
       north: cfg.north !== false, cleared: false, rewarded: false, defs: null,
-      k: k, w: roomW, h: roomH,
+      sx: sx, sy: sy, w: roomW, h: roomH,
     };
     for (let i = 0; i < solids.length; i++) room.colliders.push({ type: 'rect', x: solids[i].x, y: solids[i].y, w: solids[i].w, h: solids[i].h, solid: true });
-    if (cfg.secret && cfg.kind !== 'secret' && cfg.kind !== 'boss') {
-      room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY, k);
-    }
-    if (isBossArena) layoutBossArena(room, rnd); else { layoutRoom(room, rnd); dressRoom(room, rnd); }
+    if (isBossArena) layoutBossArena(room, rnd);
+    else if (cfg.kind === 'secret') layoutSecret(room, rnd);
+    else furnish(room, grid0.cells, rnd);
+    if (cfg.secret && !plain) room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY);
     if (room.hazard === 'polvere') {
       const nk = cfg.mod === 'tesoro' ? 4 : 3;
       for (let i = 0; i < nk; i++) addDynCircle(room, 'powder', 10, rnd, { pushable: true, kickable: true, hp: 1, maxHp: 1, fuse: -1 });
@@ -591,7 +571,8 @@ function buildRoom(cfg) {
     const reach = bfsReach(grid, startCell);
     room.reach = reach;
     if (!reach[startCell]) continue;
-    if (!reach[cellAt(grid, CFG.door.centerX, A.y0 + 34)]) continue;
+    // tutte le porte devono essere raggiungibili
+    if (['N', 'S', 'W', 'E'].some(function (dir) { const e = doorEntryPoint(room, dir); return !reach[cellAt(grid, e.x, e.y)]; })) continue;
     // la mappa promette una stanza segreta: se la crepa manca o non si raggiunge, si ritenta
     if (cfg.secret && cfg.kind !== 'secret' && cfg.kind !== 'boss') {
       if (!room.crack) continue;
@@ -741,18 +722,19 @@ function enterNode(floor, node, opts) {
   const mod = pnode.type === 'treasure' ? 'tesoro' : (pnode.type === 'elite' ? 'elite' : null);
   if (!room) {
     const theme = pnode.theme || nextTheme();
-    const shapeId = pnode.shapeId || (kind === 'boss' ? 'open' : pickShape(theme, null));
-    const scale = pnode.scale || (kind === 'boss' ? 1 : 1.4);
-    const count = enemyCountFor(floor, kind, pnode, preBoss);
+    const shapeId = pnode.shapeId || (kind === 'boss' ? 'open' : kind === 'combat' ? pickShape(theme, null) : 'atrio');
+    // nelle stanze grandi come lo schermo sparano tutti insieme: un bandito in meno (non in quelle speciali)
+    let count = enemyCountFor(floor, kind, pnode, preBoss);
+    if (kind === 'combat' && !DATA.SPECIAL_SHAPES[shapeId]) count = Math.max(2, count - 1);
     const hasChest = mod === 'tesoro' || (kind === 'combat' && !!pnode.chest);
     const bossId = kind === 'boss' ? (pnode.bossId || floorBossId(floor)) : null;
     const hazard = kind === 'boss' ? ((DATA.BOSSES[bossId] || {}).hazard || null) : (kind === 'combat' ? (pnode.hazard !== undefined ? pnode.hazard : pickHazard(floor, 'combat', pnode)) : null);
     const north = kind === 'boss' ? true : !!(pnode.doors && pnode.doors.N);
     for (let attempt = 0; attempt < 5 && !room; attempt++) {
       const sid = attempt >= 3 ? 'open' : (attempt >= 1 ? pickShape(theme, attempt === 1 ? shapeId : null) : shapeId);
-      room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: sid, kind: kind, count: count, chest: hasChest && attempt < 3, secret: kind === 'combat' && !!pnode.secret, secretSide: pnode.secretSide, secretY: pnode.secretY, mod: mod, scale: scale, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
+      room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: sid, kind: kind, count: count, chest: hasChest && attempt < 3, secret: kind === 'combat' && !!pnode.secret, secretSide: pnode.secretSide, secretY: pnode.secretY, mod: mod, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
     }
-    if (!room) room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: 'open', kind: kind, count: kind === 'boss' ? 0 : count, chest: hasChest, secret: false, scale: scale, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
+    if (!room) room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: 'open', kind: kind, count: kind === 'boss' ? 0 : count, chest: hasChest, secret: false, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
     room.defs = { preBoss: preBoss, roster: [], eliteIdx: -1, bossId: bossId };
     if (kind === 'combat') {
       const roster = rosterFor(floor, count, preBoss, pnode);
@@ -768,7 +750,7 @@ function enterNode(floor, node, opts) {
     if (isEvent) room.ev = setupEvent(room, pnode.type);
     G.rooms[node] = room;
   }
-  applyRoomBounds(room.k);
+  applyRoomBounds(room.sx, room.sy);
   room.doors = makeRoomDoors(pnode, room.kind);
   G.room = room; G.theme = room.theme; G.floor = floor; G.node = node;
   G.lastTheme = room.theme; G.lastShape = room.shapeId; if (room.hazard) G.lastHazard = room.hazard;
@@ -816,8 +798,10 @@ function enterNode(floor, node, opts) {
       G.enemies.push(b); G.boss = b;
     } else if (room.kind === 'combat') {
       const roster = room.defs.roster, eliteIdx = room.defs.eliteIdx;
-      for (let i = 0; i < roster.length && i < room.spawnPoints.length; i++) {
-        const pt = room.spawnPoints[i];
+      // si entra da qualunque porta: i banditi stanno lontani da quella
+      const pts = pickSpawns(room, room.grid, room.reach, roster.length, Math.random, sp) || room.spawnPoints;
+      for (let i = 0; i < roster.length && i < pts.length; i++) {
+        const pt = pts[i];
         const el = i === eliteIdx;
         G.enemies.push(makeEnemy(roster[i], Math.floor(Math.random() * 3) % 3, pt.x, pt.y, Math.random, el));
         if (el) hasElite = true;
@@ -881,7 +865,7 @@ function enterSecretRoom() {
     room.defs = { sb: sb };
     G.secretRooms[origin] = room;
   }
-  applyRoomBounds(room.k);
+  applyRoomBounds(room.sx, room.sy);
   room.doors = makeRoomDoors(null, 'secret');
   G.room = room; G.theme = room.theme; G.inSecret = true; G.lastTheme = room.theme; G.lastShape = room.shapeId; G.boss = null;
   G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];

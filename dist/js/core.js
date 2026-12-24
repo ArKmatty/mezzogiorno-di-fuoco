@@ -108,8 +108,8 @@ const CFG = {
 
 // scala delle stanze: 1 = 640x360 (tutta in schermata), >1 = stanza piu grande con camera a scorrimento
 const view = { x: 0, y: 0 }; // angolo in alto a sinistra della camera, in coordinate mondo
-function applyRoomBounds(k) {
-  A.x1 = Math.round(16 + 608 * k); A.y1 = Math.round(44 + 294 * k);
+function applyRoomBounds(sx, sy) {
+  A.x1 = 16 + 608 * (sx || 1); A.y1 = 44 + 294 * (sy || 1);
   CFG.door.centerX = Math.round((A.x0 + A.x1) / 2);
   CFG.spawn.x = CFG.door.centerX;
   CFG.spawn.y = Math.round(A.y1 - 36);
@@ -120,21 +120,6 @@ function updateCamera() {
   view.x = r.w > W ? Math.round(clamp(p.x - W / 2, 0, r.w - W)) : 0;
   view.y = r.h > H ? Math.round(clamp(p.y - 10 - H / 2, 0, r.h - H)) : 0;
 }
-function scaleShapeList(list, k) {
-  const out = [];
-  for (let i = 0; i < list.length; i++) {
-    const s = list[i], o = {};
-    for (const key in s) o[key] = s[key];
-    o.x = Math.round(16 + (s.x - 16) * k);
-    o.y = Math.round(44 + (s.y - 44) * k);
-    if (s.w !== undefined) o.w = Math.max(4, Math.round(s.w * k));
-    if (s.h !== undefined) o.h = Math.max(4, Math.round(s.h * k));
-    if (s.r !== undefined) o.r = Math.max(3, Math.round(s.r * k));
-    out.push(o);
-  }
-  return out;
-}
-
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function angDiff(a, b) {
   let d = (a - b) % TAU;
@@ -518,17 +503,31 @@ function floorBossId(floor) {
 function makeFloorPlan(floor) {
   // mappa fissa del piano: stanze su griglia collegate da porte (stile Isaac)
   const plan = FloorGen.generate(floor, Math.random);
+  const used = [], fights = [];
   plan.nodes.forEach(function (n) {
     if (n.type === 'boss') {
-      n.bossId = floorBossId(floor); n.shapeId = 'open'; n.scale = 1;
-    } else if (n.type === 'start') {
-      n.shapeId = 'open'; n.scale = 1.4;
-    } else {
-      n.shapeId = pickShape(n.theme, null);
-      n.scale = Math.random() < 0.5 ? 1.4 : 1.62;
-      n.hazard = pickHazard(floor, 'combat', n);
+      n.bossId = floorBossId(floor); n.shapeId = 'open';
+      return;
     }
+    if (n.type === 'start') { n.shapeId = 'atrio'; return; }
+    n.hazard = pickHazard(floor, 'combat', n);
+    if (FloorGen.EVENT_TYPES.indexOf(n.type) >= 0) { n.shapeId = 'atrio'; return; }
+    n.shapeId = pickShape(n.theme, used.slice(-6));
+    used.push(n.shapeId);
+    fights.push(n);
   });
+  // una stanza speciale per piano, a volte due, a volte nessuna
+  let nBig = (Math.random() < 0.75 ? 1 : 0) + (Math.random() < 0.25 ? 1 : 0);
+  const spare = fights.slice();
+  while (nBig-- > 0 && spare.length) {
+    const n = spare.splice(Math.floor(Math.random() * spare.length), 1)[0];
+    let r = Math.random();
+    for (const id in DATA.SPECIAL_SHAPES) {
+      n.shapeId = id;
+      r -= DATA.SPECIAL_SHAPES[id];
+      if (r <= 0) break;
+    }
+  }
   const mod = G.runMod ? G.runMod.id : null;
   const valid = plan.nodes.filter(function (n) { return n.type === 'combat' || n.type === 'elite'; });
   // forzieri extra nelle stanze: VENA D ORO ne mette due, altrimenti a volte uno
@@ -564,13 +563,10 @@ function pickHazard(floor, kind, pnode) {
 function nextTheme() { return G.lastTheme === 'saloon' ? 'street' : 'saloon'; }
 
 function pickShape(theme, avoid) {
-  let pool = DATA.THEME_SHAPES[theme].slice();
-  if (pool.length > 1 && avoid) pool = pool.filter(function (s) { return s !== avoid; });
-  let tot = 0;
-  const ws = pool.map(function (id) { const w = id === 'open' ? 0.7 : 1.55; tot += w; return w; });
-  let r = Math.random() * tot;
-  for (let i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) return pool[i]; }
-  return pool[pool.length - 1];
+  const skip = [].concat(avoid || []);
+  let pool = DATA.THEME_SHAPES[theme].filter(function (id) { return skip.indexOf(id) < 0; });
+  if (!pool.length) pool = DATA.THEME_SHAPES[theme];
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 // mappa del piano: velo sopra il gioco, non mette in pausa

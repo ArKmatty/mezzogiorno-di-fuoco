@@ -378,5 +378,22 @@ test('arredi: la botte calciata stordisce e il whisky brucia solo i banditi', fu
   assert.strictEqual(g.run('G.player.hp'), hp, 'il fuoco non fa male al giocatore');
 });
 
+test('stanze: ogni disposizione si genera e tutte le porte si raggiungono', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  const bad = g.run('(function () { const bad = []; for (const id in DATA.SHAPES) for (let i = 0; i < 24; i++) { const room = buildRoom({ floor: 2, node: i, theme: i % 2 ? "saloon" : "street", shapeId: id, kind: "combat", count: 6, secret: i % 3 === 0, secretSide: i % 2 ? "L" : "R", north: true }); if (!room) { bad.push(id + ": non si genera"); break; } if (room.spawnPoints.length !== 6) bad.push(id + ": pochi posti"); if (i % 3 === 0 && !room.crack) bad.push(id + ": senza crepa"); } return bad.join(", "); })()');
+  assert.strictEqual(bad, '');
+});
+
+test('mappa del piano: ogni volta diversa, con qualche stanza speciale', function () {
+  const g = loadGame();
+  g.run(SEED);
+  g.run('startRun();');
+  const r = JSON.parse(g.run('(function () { const maps = new Set(); let big = 0; for (let i = 0; i < 40; i++) { const p = makeFloorPlan(1); maps.add(p.nodes.map(function (n) { return n.gx + ":" + n.gy + ":" + n.shapeId; }).join()); big += p.nodes.filter(function (n) { return DATA.SPECIAL_SHAPES[n.shapeId]; }).length; } return JSON.stringify({ maps: maps.size, big: big }); })()'));
+  assert.strictEqual(r.maps, 40);
+  assert.ok(r.big > 15 && r.big < 70, 'stanze speciali su 40 piani: ' + r.big);
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');

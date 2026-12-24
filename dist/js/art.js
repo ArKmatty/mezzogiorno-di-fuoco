@@ -2089,7 +2089,27 @@ const ART = (function () {
   function paintSolids(g, solids, theme, rand) {
     if (!solids || !solids.length) return;
     const sorted = solids.slice().sort(function (a, b) { return a.y - b.y; });
-    for (const s of sorted) if (!paintCoverSprite(g, s, theme) && !paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
+    for (const s of sorted) if (s.kind !== 'void' && !paintCoverSprite(g, s, theme) && !paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
+  }
+
+  // angolo mancante delle stanze a L: fuori dalla stanza, stesso buio e stessa cornice dei muri
+  function paintVoid(g, solids, theme, rw, rh) {
+    const st = theme === 'street';
+    const trim = st ? '#94794a' : '#9a6234', trimHi = st ? '#d4b074' : '#e6aa5c';
+    for (const s of solids) {
+      if (s.kind !== 'void') continue;
+      const left = s.x <= A.x0;
+      const x = left ? 0 : s.x, w = left ? s.x + s.w : rw - s.x, h = rh - s.y;
+      rect(g, x, s.y, w, h, st ? '#1e1712' : '#1b0e0a');
+      if (wallTex(g, theme, x, s.y, w, h)) rect(g, x, s.y, w, h, 'rgba(12,6,4,0.62)');
+      const side = left ? x + w - 5 : x;
+      rect(g, side, s.y, 5, s.h, '#120a08');
+      rect(g, side + (left ? 0 : 1), s.y, 4, s.h, trim);
+      rect(g, side + 2, s.y, 1, s.h, trimHi);
+      rect(g, x, s.y, w, 5, '#120a08');
+      rect(g, x, s.y + 1, w, 3, trim);
+      rect(g, x, s.y + 2, w, 1, trimHi);
+    }
   }
 
   function paintArenaMark(g, room, rand) {
@@ -2158,6 +2178,7 @@ const ART = (function () {
       if (room.north === false) paintNorthWall(g, 'street', rand, rw);
       paintWalls(g, 'street', rand, rw, rh);
     }
+    paintVoid(g, room.solids, room.theme, rw, rh);
     return c;
   }
 

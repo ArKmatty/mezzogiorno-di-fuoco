@@ -198,161 +198,292 @@ const DATA = (function () {
   };
   const BOSS_BY_FLOOR = { 1: 'jefe', 2: 'toro', 3: 'reverendo', 4: 'verdugo' };
 
-  // ---------------- FORME DELLE STANZE ----------------
-  // A = area calpestabile {x0:16,y0:44,x1:624,y1:338}. Porta in alto al centro, uscita in basso al centro.
-  // solids = muri/pilastri/strutture (bloccano passaggio, proiettili e vista)
-  // drapes = tende e panni stesi (bloccano solo la vista, si attraversano)
-  function W(x, y, w, h) { return { x: x, y: y, w: w, h: h, kind: 'wall' }; }
-  function P(x, y, s) { return { x: x, y: y, w: s || 24, h: s || 24, kind: 'pillar' }; }
+  // ---------------- DISPOSIZIONI DELLE STANZE ----------------
+  // Ogni stanza e una griglia disegnata a mano: 13x7 celle riempiono esattamente lo schermo.
+  //   #  copertura grande (casse nel saloon, rocce in strada): blocca passaggio, colpi e vista
+  //   o  copertura piccola
+  //   b  barile        c  cassa          T  tavolo / carretto     K  bancone / staccionata
+  //   p  piano / abbeveratoio            h  cassa / fieno         r  barile / sasso
+  //   x  sedia / cactus                  s  sgabello / bottiglia
+  //   ?  a caso: barile, cassa o niente (uguale nelle due meta)
+  // mirror 'x': si scrive la meta sinistra (stanza lunga); 'xy': un quarto (stanza doppia).
+  // cut: a una stanza doppia si toglie un angolo in basso (stanza a L).
+  // Porte al centro dei quattro lati: restano libere la colonna centrale vicino alle porte in alto e in
+  // basso, l'ingresso in basso (celle 5-7 delle ultime due righe) e le due celle davanti a quelle laterali.
   function D(x, y, w, h, kind) { return { x: x, y: y, w: w, h: h, kind: kind || 'curtain' }; }
-  function mirrorX(list) {
-    return list.map(function (s) { return Object.assign({}, s, { x: 640 - s.x - s.w }); });
-  }
 
   const SHAPES = {
     open: {
       name: 'SALA GRANDE',
-      build: function () { return []; },
-      drapes: function () { return [D(186, 148, 10, 86), D(444, 148, 10, 86)]; },
+      grid: ['.............', '.............', '.............', '.............', '.............', '.............', '.............'],
+    },
+    atrio: {
+      name: 'ATRIO',
+      grid: [
+        '.b.........b.',
+        '.c.........c.',
+        '.............',
+        '..T.......T..',
+        '.............',
+        '.............',
+        '.b.........b.',
+      ],
     },
     pillars: {
       name: 'PILASTRI',
-      build: function (rand) {
-        if (rand() < 0.5) return [P(158, 142), P(458, 142), P(158, 252), P(458, 252)];
-        return [P(120, 110, 26), P(494, 110, 26), P(120, 266, 26), P(494, 266, 26), P(306, 176, 28)];
-      },
-      drapes: function (rand) {
-        if (rand() < 0.5) return [D(258, 192, 124, 10)];
-        return [D(170, 196, 8, 72), D(462, 196, 8, 72)];
-      },
+      grid: [
+        '?...........?',
+        '.............',
+        '...o.....o...',
+        '.............',
+        '...o.....o...',
+        '.............',
+        '?...........?',
+      ],
     },
-    lshape: {
-      name: 'ALA A L',
-      build: function (rand) {
-        const v = Math.floor(rand() * 4);
-        if (v === 0) return [W(16, 240, 150, 98)];
-        if (v === 1) return [W(474, 240, 150, 98)];
-        if (v === 2) return [W(16, 44, 126, 98)];
-        return [W(498, 44, 126, 98)];
-      },
-      drapes: function (rand) {
-        const v = Math.floor(rand() * 4);
-        if (v === 0) return [D(172, 150, 8, 66)];
-        if (v === 1) return [D(460, 150, 8, 66)];
-        if (v === 2) return [D(118, 148, 70, 8)];
-        return [D(452, 148, 70, 8)];
-      },
+    quattro: {
+      name: 'QUATTRO ANGOLI',
+      grid: [
+        '.............',
+        '..##.....##..',
+        '..#.......#..',
+        '.....?.?.....',
+        '..#.......#..',
+        '..##.....##..',
+        '.............',
+      ],
     },
-    corner: {
-      name: 'ANGOLO CIECO',
-      build: function (rand) {
-        const v = Math.floor(rand() * 4);
-        if (v === 0) return [W(16, 44, 124, 64), W(16, 108, 66, 58)];
-        if (v === 1) return [W(500, 44, 124, 64), W(542, 108, 82, 58)];
-        if (v === 2) return [W(16, 276, 112, 62), W(16, 222, 60, 54)];
-        return [W(512, 276, 112, 62), W(548, 222, 76, 54)];
-      },
-      drapes: function (rand) {
-        const v = Math.floor(rand() * 4);
-        if (v === 0) return [D(92, 120, 8, 62)];
-        if (v === 1) return [D(540, 120, 8, 62)];
-        if (v === 2) return [D(82, 226, 8, 62)];
-        return [D(550, 226, 8, 62)];
-      },
+    ring: {
+      name: 'CERCHIO',
+      grid: [
+        '.............',
+        '....o...o....',
+        '...o.....o...',
+        '.....b.b.....',
+        '...o.....o...',
+        '....o...o....',
+        '.............',
+      ],
     },
     corridor: {
       name: 'CORRIDOIO',
-      build: function (rand) {
-        const base = [W(246, 44, 18, 156), W(376, 128, 18, 202), W(16, 150, 118, 16), W(506, 150, 118, 16)];
-        return rand() < 0.5 ? base : mirrorX(base);
-      },
-      drapes: function (rand) {
-        const base = [D(264, 100, 112, 10), D(452, 166, 8, 64)];
-        return rand() < 0.5 ? base : mirrorX(base);
-      },
+      grid: [
+        '.............',
+        '.............',
+        '..###...###..',
+        '.....?.?.....',
+        '..###...###..',
+        '.............',
+        '.............',
+      ],
     },
-    balcony: {
-      name: 'SOPPALCO',
-      build: function (rand) {
-        if (rand() < 0.5) {
-          return [{ x: 16, y: 44, w: 118, h: 76, kind: 'balcony' }, W(134, 44, 16, 92)];
-        }
-        return [{ x: 506, y: 44, w: 118, h: 76, kind: 'balcony' }, W(490, 44, 16, 92)];
-      },
-      drapes: function (rand) {
-        if (rand() < 0.5) return [D(130, 150, 72, 8)];
-        return [D(438, 150, 72, 8)];
-      },
-    },
-    stage: {
-      name: 'PALCO',
-      build: function (rand) {
-        if (rand() < 0.5) return [{ x: 486, y: 240, w: 138, h: 98, kind: 'stage' }, W(470, 196, 16, 62)];
-        return [{ x: 16, y: 240, w: 138, h: 98, kind: 'stage' }, W(154, 196, 16, 62)];
-      },
-      drapes: function (rand) {
-        if (rand() < 0.5) return [D(486, 232, 138, 8)];
-        return [D(16, 232, 138, 8)];
-      },
-    },
-    porch: {
-      name: 'PORTICO',
-      build: function (rand) {
-        if (rand() < 0.5) return [{ x: 486, y: 240, w: 138, h: 98, kind: 'porch' }, W(470, 196, 16, 62)];
-        return [{ x: 16, y: 240, w: 138, h: 98, kind: 'porch' }, W(154, 196, 16, 62)];
-      },
-      drapes: function (rand) {
-        if (rand() < 0.5) return [D(500, 180, 8, 60)];
-        return [D(132, 180, 8, 60)];
-      },
-    },
-    split: {
-      name: 'TRAMEZZI',
-      build: function () {
-        return [W(16, 138, 250, 16), W(374, 214, 250, 16), P(120, 236, 22), P(498, 86, 22)];
-      },
-      drapes: function () {
-        return [D(540, 160, 8, 48), D(388, 84, 96, 10)];
-      },
-    },
-    booths: {
-      name: 'STANZETTE',
-      build: function () {
-        return [
-          W(16, 118, 124, 14), W(16, 226, 124, 14), W(140, 118, 16, 36), W(140, 194, 16, 46),
-          W(500, 118, 124, 14), W(500, 226, 124, 14), W(484, 118, 16, 36), W(484, 194, 16, 46),
-          P(242, 164, 24), P(374, 164, 24),
-        ];
-      },
-      drapes: function () { return [D(132, 152, 8, 44), D(500, 152, 8, 44)]; },
+    corners: {
+      name: 'ANGOLI CIECHI',
+      grid: [
+        '##.........##',
+        '#...........#',
+        '....?...?....',
+        '......o......',
+        '....?...?....',
+        '#...........#',
+        '##.........##',
+      ],
     },
     cross: {
       name: 'INCROCIO',
-      build: function () {
-        return [
-          W(16, 44, 196, 106), W(428, 44, 196, 106), W(16, 242, 196, 96), W(428, 242, 196, 96),
-          P(242, 178, 22), P(376, 178, 22),
-        ];
-      },
-      drapes: function () { return [D(272, 108, 96, 10), D(272, 264, 96, 10)]; },
+      grid: [
+        '.?.........?.',
+        '.............',
+        '......#......',
+        '....##c##....',
+        '......#......',
+        '.............',
+        '.?.........?.',
+      ],
+    },
+    barricades: {
+      name: 'BARRICATE',
+      grid: [
+        '.............',
+        '..##.....##..',
+        '.............',
+        '.....###.....',
+        '.............',
+        '..##.....##..',
+        '.............',
+      ],
+    },
+    checker: {
+      name: 'SCACCHIERA',
+      grid: [
+        '.............',
+        '..o.o...o.o..',
+        '.............',
+        '...o.?.?.o...',
+        '.............',
+        '..o.o...o.o..',
+        '.............',
+      ],
+    },
+    fort: {
+      name: 'FORTINO',
+      grid: [
+        '.............',
+        '.b.........b.',
+        '....##.##....',
+        '....#...#....',
+        '....##.##....',
+        '.b.........b.',
+        '.............',
+      ],
+    },
+    wings: {
+      name: 'ALI',
+      grid: [
+        '.............',
+        '.##.......##.',
+        '...#.....#...',
+        '.....?.?.....',
+        '...#.....#...',
+        '.##.......##.',
+        '.............',
+      ],
+    },
+    counter: {
+      name: 'BANCONE',
+      grid: [
+        '.p.........b.',
+        '.............',
+        '..K...T...K..',
+        '.............',
+        '.............',
+        '.?.........?.',
+        '.............',
+      ],
+    },
+    tables: {
+      name: 'TAVOLATA',
+      grid: [
+        '.b.........b.',
+        '..T.......T..',
+        '.............',
+        '....T...T....',
+        '.............',
+        '..T.......T..',
+        '.............',
+      ],
+    },
+    curtains: {
+      name: 'SALOTTINO',
+      grid: [
+        '.p.........?.',
+        '..T.......T..',
+        '.............',
+        '....o...o....',
+        '.............',
+        '..T.......T..',
+        '.?.........?.',
+      ],
+      drapes: [D(128, 156, 10, 70), D(502, 156, 10, 70)],
+    },
+    stable: {
+      name: 'STALLA',
+      grid: [
+        '.h.........h.',
+        '..K.?...?.K..',
+        '.............',
+        '....##.##....',
+        '.............',
+        '..K.......K..',
+        '.p.........p.',
+      ],
+    },
+    caravan: {
+      name: 'CAROVANA',
+      grid: [
+        '.............',
+        '..T.......T..',
+        '..c.......c..',
+        '.....c.c.....',
+        '.............',
+        '..T.......T..',
+        '.............',
+      ],
+    },
+    canyon: {
+      name: 'PIETRAIA',
+      grid: [
+        '.x.........x.',
+        '...##...##...',
+        '.r.........r.',
+        '.....#.#.....',
+        '.r.........r.',
+        '...##...##...',
+        '.x.........x.',
+      ],
     },
     alley: {
       name: 'VICOLO',
-      build: function () {
-        return [W(16, 44, 240, 120), W(384, 44, 240, 120), W(16, 232, 240, 106), W(372, 214, 252, 124)];
-      },
-      drapes: function () { return [D(256, 96, 128, 10, 'laundry'), D(256, 286, 116, 10, 'laundry')]; },
+      grid: [
+        '###.......###',
+        '##...?.?...##',
+        '.............',
+        '....b...b....',
+        '.............',
+        '##.........##',
+        '###.......###',
+      ],
+      drapes: [D(126, 166, 100, 10, 'laundry'), D(414, 254, 100, 10, 'laundry')],
+    },
+    long: {
+      name: 'VIA LUNGA', mirror: 'x',
+      grid: [
+        '.............',
+        '..##....o....',
+        '.......?.....',
+        '....##.....b.',
+        '.......?.....',
+        '..##....o....',
+        '.............',
+      ],
+    },
+    double: {
+      name: 'PIAZZA GRANDE', mirror: 'xy',
+      grid: [
+        '.............',
+        '..##.......?.',
+        '..#......o...',
+        '....b........',
+        '........##...',
+        '....o...#....',
+        '..........c..',
+      ],
+    },
+    elle: {
+      name: 'GOMITO', mirror: 'xy', cut: true,
+      grid: [
+        '.............',
+        '..##......?..',
+        '..#.....o....',
+        '.....b.......',
+        '........##...',
+        '...o.........',
+        '..........c..',
+      ],
     },
   };
+  const COMMON_SHAPES = ['pillars', 'quattro', 'ring', 'corridor', 'corners', 'cross', 'barricades', 'checker', 'fort', 'wings'];
   const THEME_SHAPES = {
-    saloon: ['open', 'pillars', 'lshape', 'corner', 'balcony', 'stage', 'split', 'booths'],
-    street: ['open', 'pillars', 'lshape', 'corner', 'corridor', 'porch', 'cross', 'alley', 'booths'],
+    saloon: COMMON_SHAPES.concat(['counter', 'tables', 'curtains']),
+    street: COMMON_SHAPES.concat(['stable', 'caravan', 'canyon', 'alley']),
   };
+  // forme speciali: rare, piu grandi dello schermo (peso di scelta)
+  const SPECIAL_SHAPES = { long: 0.45, elle: 0.3, double: 0.25 };
 
   return {
     WEAPONS, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,
     SKINS, UPGRADES, UPGRADE_IDS, SYNERGIES,
-    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES,
+    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, SPECIAL_SHAPES,
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = DATA;

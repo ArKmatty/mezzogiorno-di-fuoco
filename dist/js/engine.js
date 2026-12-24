@@ -659,11 +659,13 @@ function leaveShop() {
 }
 function findChestSpot(px, py) {
   const room = G.room;
-  const k = (room && room.k) || 1, cx = CFG.door.centerX, sy = CFG.spawn.y;
-  const cands = [[px || cx, py || (sy - 150)], [cx - 70 * k, sy - 146], [cx + 70 * k, sy - 146], [cx, sy - 112], [cx - 130 * k, sy - 162], [cx + 130 * k, sy - 162], [cx, sy - 170]];
+  const cx = CFG.door.centerX, sy = CFG.spawn.y;
+  const cands = [[px || cx, py || (sy - 150)], [cx - 70, sy - 146], [cx + 70, sy - 146], [cx, sy - 112], [cx - 130, sy - 162], [cx + 130, sy - 162], [cx, sy - 170]];
+  // se le coperture occupano tutti i posti soliti, si allarga a cerchi
+  for (let d = 40; d <= 200; d += 40) for (let a = 0; a < 8; a++) cands.push([cx + Math.cos(a * TAU / 8) * d, sy - 150 + Math.sin(a * TAU / 8) * d * 0.6]);
   for (let i = 0; i < cands.length; i++) {
     const x = cands[i][0], y = cands[i][1];
-    let ok = true;
+    let ok = x > A.x0 + 24 && x < A.x1 - 24 && y > A.y0 + 24 && y < A.y1 - 16;
     for (let k = 0; k < room.colliders.length && ok; k++) if (colliderDistPoint(room.colliders[k], x, y) < 22) ok = false;
     for (let k = 0; k < room.dyn.length && ok; k++) { const pr = room.dyn[k]; if (pr.big && dynGap(pr, x, y) < 20) ok = false; }
     if (ok && Math.hypot(x - G.player.x, y - G.player.y) > 28) return { x: x, y: y };

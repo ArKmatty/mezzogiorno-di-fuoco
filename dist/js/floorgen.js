@@ -38,7 +38,7 @@
     return {
       id: id, gx: gx, gy: gy, type: 'combat', theme: theme, layer: 0,
       visited: false, chest: false, secret: false, secretSide: 'L', secretY: 208,
-      hazard: null, shapeId: null, scale: 1,
+      hazard: null, shapeId: null,
       doors: { N: null, E: null, S: null, W: null },
     };
   }
