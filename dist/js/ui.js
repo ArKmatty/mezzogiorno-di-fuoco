@@ -1787,9 +1787,12 @@ function drawShop(g, t) {
     if (!woodButton(g, r.x, r.y, r.w, r.h, sel)) ART.rect(g, r.x, r.y, r.w, r.h, sel ? '#3d3021' : '#241a13');
     if (sel) ART.star(g, r.x - 10, r.y + r.h / 2, 6, UI_STYLE.brassBright);
     ART.uiText(g, String(i + 1), r.x + 16, r.y + 18, '#bca887', { size: 10 });
+    if (!can) ART.rect(g, r.x + 3, r.y + 3, r.w - 6, r.h - 6, 'rgba(14,10,9,0.58)');
+    g.save(); if (!can) g.globalAlpha = 0.35;
     drawUpIcon(g, it.id === 'heal' ? 'cuore' : it.id === 'ammo' ? 'ricarica' : it.upgradeId, r.x + 46, r.y + r.h / 2, 2.4);
-    ART.uiText(g, T(it.name), r.x + 72, r.y + 9, it.sold ? '#8a7a62' : '#fff0cd', { size: 13, weight: 700 });
-    ART.uiText(g, uiTruncate(shopItemDesc(it), 300, 10, 500), r.x + 72, r.y + 29, it.sold ? '#8a7a62' : '#e0cca4', { size: 10 });
+    g.restore();
+    ART.uiText(g, T(it.name), r.x + 72, r.y + 9, can ? '#fff0cd' : '#8a7a62', { size: 13, weight: 700 });
+    ART.uiText(g, uiTruncate(shopItemDesc(it), 300, 10, 500), r.x + 72, r.y + 29, can ? '#e0cca4' : '#8a7a62', { size: 10 });
     const right = r.x + r.w - 20;
     if (it.sold || !it.avail) {
       const why = it.sold ? T('Venduto') : it.id === 'heal' ? T('Vita piena') : it.id === 'ammo' && G.player.wep.secondary ? T('Al completo') : T('Non disponibile');

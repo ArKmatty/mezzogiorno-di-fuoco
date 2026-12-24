@@ -683,8 +683,9 @@
   }
 
   function drawLantern(g, x, y) {
-    g.save(); g.globalAlpha = 0.16; ell(g, x, y + 12, 16, 14, '#ffd27a'); g.restore();
-    g.save(); g.globalAlpha = 0.11; ell(g, x, y + 12, 25, 20, '#ffb84a'); g.restore();
+    const halo = g.createRadialGradient(x, y + 12, 2, x, y + 12, 24);
+    halo.addColorStop(0, 'rgba(255,200,100,0.24)'); halo.addColorStop(1, 'rgba(255,184,74,0)');
+    g.fillStyle = halo; g.fillRect(x - 24, y - 12, 48, 48);
     if (facade(g, 'fac_lanterna', x - 2, y + 23)) return;
     rect(g, x - 12, y, 12, 2, '#120a08');
     rect(g, x - 12, y, 11, 1, '#c9913c');

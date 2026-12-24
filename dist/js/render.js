@@ -415,12 +415,18 @@ function drawPickups(g, t) {
   }
 }
 
+// ripassa il tracciato corrente con un bordo scuro sotto il colore: si legge sul legno
+function hazardStroke(g) {
+  const col = g.strokeStyle, lw = g.lineWidth;
+  g.strokeStyle = '#140604'; g.lineWidth = lw + 2; g.stroke();
+  g.strokeStyle = col; g.lineWidth = lw; g.stroke();
+}
 function drawTelegraphLine(g, x0, y0, ang, len, col, t, width) {
   g.save();
-  g.globalAlpha = 0.5 + 0.15 * Math.sin(t * 18);
+  g.globalAlpha = 0.75 + 0.2 * Math.sin(t * 18);
   g.strokeStyle = col; g.lineWidth = width || 1;
   g.setLineDash([5, 5]); g.lineDashOffset = -((t * 40) % 10);
-  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len); g.stroke();
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len); hazardStroke(g);
   g.restore();
 }
 function drawTelegraphs(g, t) {
@@ -434,10 +440,10 @@ function drawTelegraphs(g, t) {
       const len = Math.max(0, (e.laserEnd || 520) - cdef.muzzleDist);
       const k = e.state === 'burst' ? 0.95 : 1 - clamp(e.stateT / cdef.aimTime, 0, 1);
       g.save();
-      g.globalAlpha = 0.25 + 0.5 * k;
+      g.globalAlpha = 0.45 + 0.5 * k;
       g.strokeStyle = '#ff4a3a'; g.lineWidth = 1 + (k > 0.7 ? 1 : 0);
       g.setLineDash([3, 3]);
-      g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(e.aim) * len, my + Math.sin(e.aim) * len); g.stroke();
+      g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(e.aim) * len, my + Math.sin(e.aim) * len); hazardStroke(g);
       g.setLineDash([]);
       g.restore();
       ART.rect(g, Math.round(mx + Math.cos(e.aim) * len) - 2, Math.round(my + Math.sin(e.aim) * len) - 2, 4, 4, '#ff4a3a');
@@ -467,8 +473,8 @@ function drawTelegraphs(g, t) {
         for (let k = 0; k < n; k++) { const a = e.aim + (n > 1 ? (k / (n - 1) - 0.5) * 0.56 : 0); drawTelegraphLine(g, e.x, e.y - 4, a, 150, '#ff7a4a', t, 1.5); }
       } else if (e.bp === 'ring') {
         const k = clamp(1 - e.bpT / 0.55, 0, 1);
-        g.save(); g.globalAlpha = 0.4 + 0.3 * Math.sin(t * 20); g.strokeStyle = '#ff7a4a'; g.lineWidth = 2; g.setLineDash([6, 6]); g.lineDashOffset = -((t * 30) % 12);
-        g.beginPath(); g.arc(e.x, e.y, 26 + 16 * Math.sin(clamp(k, 0, 1) * Math.PI), 0, TAU); g.stroke(); g.setLineDash([]); g.restore();
+        g.save(); g.globalAlpha = 0.75 + 0.2 * Math.sin(t * 20); g.strokeStyle = '#ff7a4a'; g.lineWidth = 2; g.setLineDash([6, 6]); g.lineDashOffset = -((t * 30) % 12);
+        g.beginPath(); g.arc(e.x, e.y, 26 + 16 * Math.sin(clamp(k, 0, 1) * Math.PI), 0, TAU); hazardStroke(g); g.setLineDash([]); g.restore();
       } else if (e.bp === 'bombs') {
         g.save(); g.globalAlpha = 0.16 + 0.14 * Math.sin(t * 22); ART.ell(g, e.x, e.y, 30, 22, '#ff7a4a'); g.restore();
       } else if (e.bp === 'charge' || e.bp === 'bcharge') {
@@ -479,13 +485,13 @@ function drawTelegraphs(g, t) {
       } else if (e.bp === 'blink') {
         const k = 1 - clamp(e.bpT / 0.62, 0, 1);
         g.save(); g.globalAlpha = 0.3 + 0.3 * Math.sin(t * 26); g.strokeStyle = '#c9a0e0'; g.lineWidth = 2;
-        g.beginPath(); g.arc(e.x, e.y, 18 + k * 46, 0, TAU); g.stroke(); g.restore();
+        g.beginPath(); g.arc(e.x, e.y, 18 + k * 46, 0, TAU); hazardStroke(g); g.restore();
       } else if (e.bp === 'summon') {
         g.save(); g.globalAlpha = 0.16 + 0.14 * Math.sin(t * 22); ART.ell(g, e.x, e.y, 34, 24, '#ffd24a'); g.restore();
       } else if (e.bp === 'trans') {
         const k = 1 - clamp(e.transT / 1.35, 0, 1);
         g.save(); g.globalAlpha = 0.35 + 0.3 * Math.sin(t * 24); g.strokeStyle = '#ffd24a'; g.lineWidth = 2;
-        g.beginPath(); g.arc(e.x, e.y, 20 + k * 70, 0, TAU); g.stroke(); g.restore();
+        g.beginPath(); g.arc(e.x, e.y, 20 + k * 70, 0, TAU); hazardStroke(g); g.restore();
       }
     }
   }
@@ -494,9 +500,9 @@ function drawTelegraphs(g, t) {
     const k = clamp(b.t / b.T, 0, 1);
     g.save();
     const tcol = b.kind === 'molotov' ? '#ffb04a' : '#ff7a4a';
-    g.globalAlpha = 0.35 + 0.3 * Math.sin(t * 22);
+    g.globalAlpha = 0.75 + 0.2 * Math.sin(t * 22);
     g.strokeStyle = tcol; g.lineWidth = 2; g.setLineDash([4, 4]); g.lineDashOffset = -((t * 30) % 8);
-    g.beginPath(); g.arc(b.tx, b.ty, b.r * (0.55 + 0.45 * k), 0, TAU); g.stroke();
+    g.beginPath(); g.arc(b.tx, b.ty, b.r * (0.55 + 0.45 * k), 0, TAU); hazardStroke(g);
     g.setLineDash([]);
     g.globalAlpha = 0.1 + 0.18 * k;
     ART.ell(g, b.tx, b.ty, b.r * (0.55 + 0.45 * k), b.r * (0.55 + 0.45 * k) * 0.8, tcol);
@@ -771,12 +777,12 @@ function drawEntity(g, e, t) {
     g.restore();
     return;
   }
-  ART.ell(g, x + 1, y + 7, e.r + 4, Math.max(5, e.r * 0.7), 'rgba(0,0,0,0.36)');
-  ART.ell(g, x, y + 1, e.r + 7, e.r + 6, 'rgba(16,7,10,0.14)');
+  ART.ell(g, x, y + 6, e.r + 9, (e.r + 9) * 0.55, 'rgba(255,206,140,0.13)');
+  ART.ell(g, x + 1, y + 7, e.r + 4, Math.max(5, e.r * 0.7), 'rgba(0,0,0,0.55)');
   // anello a terra: legge subito il nemico
   {
     const ringCol = e.type === 'boss' ? (e.phase === 1 ? '#ffd24a' : e.phase === 2 ? '#ff8a3c' : '#ff5a4a') : (e.elite ? '#ffd24a' : '#e0433f');
-    g.save(); g.globalAlpha = (e.state === 'spawn' ? 0.15 : 0.26);
+    g.save(); g.globalAlpha = (e.state === 'spawn' ? 0.25 : 0.7);
     g.strokeStyle = ringCol; g.lineWidth = 1;
     g.beginPath(); g.ellipse(x, y + 7, e.r + 4, (e.r + 4) * 0.42, 0, 0, TAU); g.stroke();
     g.restore();
@@ -1022,7 +1028,9 @@ function drawBullets(g, t) {
     const b = G.eb[i];
     // alone del colpo nemico: si legge subito anche sullo sfondo chiaro
     const halo = b.r + 3.2 + 0.6 * Math.sin(t * 12 + i);
-    ART.ell(g, b.x, b.y, halo, halo, 'rgba(255,96,64,0.20)');
+    ART.ell(g, b.x, b.y, halo + 1, halo + 1, 'rgba(255,70,50,0.38)');
+    ART.ell(g, b.x, b.y, b.r + 1.6, b.r + 1.6, '#140604');
+    g.strokeStyle = '#ff5a3c'; g.lineWidth = 1; g.beginPath(); g.arc(b.x, b.y, b.r + 2.2, 0, TAU); g.stroke();
     const tail = b.kind === 'heavy' ? 0.05 : b.kind === 'boss' ? 0.035 : 0.026;
     const tx = b.x - b.vx * tail, ty = b.y - b.vy * tail;
     if (SCENERY.shot(g, 'proj_enemy', b.x, b.y, Math.atan2(b.vy, b.vx), b.r * (b.kind === 'bullet' || !b.kind ? 4.6 : 4.2), 0.72)) continue;
@@ -1050,6 +1058,7 @@ function drawBombs(g, t) {
     const b = G.bombs[i];
     ART.ell(g, b.x, b.y + 4, 5, 2.5, 'rgba(0,0,0,0.28)');
     const y = Math.round(b.y - b.h), x = Math.round(b.x);
+    ART.ell(g, x, y - 2, 9, 9, 'rgba(255,214,120,0.34)');
     if (b.kind === 'molotov' && drawSpun(g, 'item_molotov', x, y - 2, b.t * 9)) continue;
     if (b.kind === 'dinamite' && drawSpun(g, 'item_dinamite', x, y - 2, b.t * 9)) continue;
     if (b.kind === 'molotov') {
@@ -1213,9 +1222,9 @@ function drawStrikes(g, t) {
     const s = G.strikes[i];
     const u = clamp(s.t / s.T, 0, 1);
     g.save();
-    g.globalAlpha = 0.25 + 0.35 * u + 0.1 * Math.sin(t * 26);
+    g.globalAlpha = 0.65 + 0.3 * u;
     g.strokeStyle = '#ff5a3c'; g.lineWidth = 2; g.setLineDash([5, 4]);
-    g.beginPath(); g.arc(s.x, s.y, s.r * (0.35 + 0.65 * u), 0, TAU); g.stroke();
+    g.beginPath(); g.arc(s.x, s.y, s.r * (0.35 + 0.65 * u), 0, TAU); hazardStroke(g);
     g.setLineDash([]);
     g.globalAlpha = 0.35 + 0.25 * u;
     ART.ell(g, s.x, s.y, s.r * 0.35, s.r * 0.25, '#ff5a3c');
