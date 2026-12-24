@@ -6,9 +6,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    4,
     92,
-    112
+    108
    ]
   ]
  },
@@ -39,9 +39,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    4,
+    8,
     73,
-    108
+    104
    ]
   ]
  },
@@ -78,105 +78,6 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
- "amb_forte_rip0": {
-  "file": "assets/sprites/amb_forte_rip0.png",
-  "rects": [
-   [
-    0,
-    0,
-    131,
-    86
-   ]
-  ]
- },
- "amb_forte_rip1": {
-  "file": "assets/sprites/amb_forte_rip1.png",
-  "rects": [
-   [
-    0,
-    0,
-    127,
-    108
-   ]
-  ]
- },
- "amb_forte_rip2": {
-  "file": "assets/sprites/amb_forte_rip2.png",
-  "rects": [
-   [
-    0,
-    0,
-    131,
-    108
-   ]
-  ]
- },
- "amb_forte_rip3": {
-  "file": "assets/sprites/amb_forte_rip3.png",
-  "rects": [
-   [
-    0,
-    0,
-    132,
-    107
-   ]
-  ]
- },
- "amb_forte_rip4": {
-  "file": "assets/sprites/amb_forte_rip4.png",
-  "rects": [
-   [
-    0,
-    0,
-    132,
-    77
-   ]
-  ]
- },
- "amb_forte_seg0": {
-  "file": "assets/sprites/amb_forte_seg0.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    46
-   ]
-  ]
- },
- "amb_forte_seg1": {
-  "file": "assets/sprites/amb_forte_seg1.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    57
-   ]
-  ]
- },
- "amb_forte_seg2": {
-  "file": "assets/sprites/amb_forte_seg2.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    59
-   ]
-  ]
- },
- "amb_forte_seg3": {
-  "file": "assets/sprites/amb_forte_seg3.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    52
-   ]
-  ]
- },
  "amb_gola_arr0": {
   "file": "assets/sprites/amb_gola_arr0.png",
   "rects": [
@@ -204,9 +105,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
+    10,
     110,
-    106
+    96
    ]
   ]
  },
@@ -251,105 +152,6 @@ var SPRITE_MANIFEST = {
     0,
     512,
     512
-   ]
-  ]
- },
- "amb_gola_rip0": {
-  "file": "assets/sprites/amb_gola_rip0.png",
-  "rects": [
-   [
-    0,
-    0,
-    117,
-    108
-   ]
-  ]
- },
- "amb_gola_rip1": {
-  "file": "assets/sprites/amb_gola_rip1.png",
-  "rects": [
-   [
-    0,
-    0,
-    132,
-    98
-   ]
-  ]
- },
- "amb_gola_rip2": {
-  "file": "assets/sprites/amb_gola_rip2.png",
-  "rects": [
-   [
-    0,
-    0,
-    131,
-    108
-   ]
-  ]
- },
- "amb_gola_rip3": {
-  "file": "assets/sprites/amb_gola_rip3.png",
-  "rects": [
-   [
-    0,
-    0,
-    114,
-    108
-   ]
-  ]
- },
- "amb_gola_rip4": {
-  "file": "assets/sprites/amb_gola_rip4.png",
-  "rects": [
-   [
-    0,
-    0,
-    132,
-    104
-   ]
-  ]
- },
- "amb_gola_seg0": {
-  "file": "assets/sprites/amb_gola_seg0.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    55
-   ]
-  ]
- },
- "amb_gola_seg1": {
-  "file": "assets/sprites/amb_gola_seg1.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    50
-   ]
-  ]
- },
- "amb_gola_seg2": {
-  "file": "assets/sprites/amb_gola_seg2.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    60
-   ]
-  ]
- },
- "amb_gola_seg3": {
-  "file": "assets/sprites/amb_gola_seg3.png",
-  "rects": [
-   [
-    15,
-    0,
-    71,
-    46
    ]
   ]
  },
@@ -427,105 +229,6 @@ var SPRITE_MANIFEST = {
     0,
     512,
     512
-   ]
-  ]
- },
- "amb_missione_rip0": {
-  "file": "assets/sprites/amb_missione_rip0.png",
-  "rects": [
-   [
-    0,
-    0,
-    103,
-    108
-   ]
-  ]
- },
- "amb_missione_rip1": {
-  "file": "assets/sprites/amb_missione_rip1.png",
-  "rects": [
-   [
-    0,
-    0,
-    116,
-    108
-   ]
-  ]
- },
- "amb_missione_rip2": {
-  "file": "assets/sprites/amb_missione_rip2.png",
-  "rects": [
-   [
-    0,
-    0,
-    132,
-    100
-   ]
-  ]
- },
- "amb_missione_rip3": {
-  "file": "assets/sprites/amb_missione_rip3.png",
-  "rects": [
-   [
-    0,
-    0,
-    121,
-    108
-   ]
-  ]
- },
- "amb_missione_rip4": {
-  "file": "assets/sprites/amb_missione_rip4.png",
-  "rects": [
-   [
-    0,
-    0,
-    86,
-    108
-   ]
-  ]
- },
- "amb_missione_seg0": {
-  "file": "assets/sprites/amb_missione_seg0.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    51
-   ]
-  ]
- },
- "amb_missione_seg1": {
-  "file": "assets/sprites/amb_missione_seg1.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    43
-   ]
-  ]
- },
- "amb_missione_seg2": {
-  "file": "assets/sprites/amb_missione_seg2.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    52
-   ]
-  ]
- },
- "amb_missione_seg3": {
-  "file": "assets/sprites/amb_missione_seg3.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    55
    ]
   ]
  },
@@ -614,6 +317,391 @@ var SPRITE_MANIFEST = {
     0,
     73,
     17
+   ]
+  ]
+ },
+ "arr_abbeveratoio": {
+  "file": "assets/sprites/arr_abbeveratoio.png",
+  "rects": [
+   [
+    0,
+    0,
+    70,
+    38
+   ]
+  ]
+ },
+ "arr_bancone_v": {
+  "file": "assets/sprites/arr_bancone_v.png",
+  "rects": [
+   [
+    0,
+    0,
+    54,
+    204
+   ]
+  ]
+ },
+ "arr_barile": {
+  "file": "assets/sprites/arr_barile.png",
+  "rects": [
+   [
+    0,
+    0,
+    36,
+    48
+   ]
+  ]
+ },
+ "arr_cactus": {
+  "file": "assets/sprites/arr_cactus.png",
+  "rects": [
+   [
+    0,
+    0,
+    43,
+    62
+   ]
+  ]
+ },
+ "arr_cassa": {
+  "file": "assets/sprites/arr_cassa.png",
+  "rects": [
+   [
+    0,
+    0,
+    38,
+    44
+   ]
+  ]
+ },
+ "arr_doppio_forte_est": {
+  "file": "assets/sprites/arr_doppio_forte_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    138,
+    60
+   ]
+  ]
+ },
+ "arr_doppio_forte_int": {
+  "file": "assets/sprites/arr_doppio_forte_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    140,
+    64
+   ]
+  ]
+ },
+ "arr_doppio_gola": {
+  "file": "assets/sprites/arr_doppio_gola.png",
+  "rects": [
+   [
+    0,
+    0,
+    140,
+    48
+   ]
+  ]
+ },
+ "arr_doppio_missione_est": {
+  "file": "assets/sprites/arr_doppio_missione_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    138,
+    56
+   ]
+  ]
+ },
+ "arr_doppio_missione_int": {
+  "file": "assets/sprites/arr_doppio_missione_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    138,
+    50
+   ]
+  ]
+ },
+ "arr_doppio_paese_est": {
+  "file": "assets/sprites/arr_doppio_paese_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    140,
+    64
+   ]
+  ]
+ },
+ "arr_doppio_paese_int": {
+  "file": "assets/sprites/arr_doppio_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    140,
+    49
+   ]
+  ]
+ },
+ "arr_fieno": {
+  "file": "assets/sprites/arr_fieno.png",
+  "rects": [
+   [
+    0,
+    0,
+    50,
+    43
+   ]
+  ]
+ },
+ "arr_piano_forte": {
+  "file": "assets/sprites/arr_piano_forte.png",
+  "rects": [
+   [
+    0,
+    0,
+    74,
+    58
+   ]
+  ]
+ },
+ "arr_piano_gola": {
+  "file": "assets/sprites/arr_piano_gola.png",
+  "rects": [
+   [
+    0,
+    0,
+    74,
+    58
+   ]
+  ]
+ },
+ "arr_piano_missione": {
+  "file": "assets/sprites/arr_piano_missione.png",
+  "rects": [
+   [
+    0,
+    0,
+    74,
+    62
+   ]
+  ]
+ },
+ "arr_piano_paese": {
+  "file": "assets/sprites/arr_piano_paese.png",
+  "rects": [
+   [
+    0,
+    0,
+    74,
+    74
+   ]
+  ]
+ },
+ "arr_piccolo_forte_est": {
+  "file": "assets/sprites/arr_piccolo_forte_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    60,
+    60
+   ]
+  ]
+ },
+ "arr_piccolo_forte_int": {
+  "file": "assets/sprites/arr_piccolo_forte_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    62,
+    51
+   ]
+  ]
+ },
+ "arr_piccolo_gola": {
+  "file": "assets/sprites/arr_piccolo_gola.png",
+  "rects": [
+   [
+    0,
+    0,
+    60,
+    46
+   ]
+  ]
+ },
+ "arr_piccolo_missione_est": {
+  "file": "assets/sprites/arr_piccolo_missione_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    52,
+    57
+   ]
+  ]
+ },
+ "arr_piccolo_missione_int": {
+  "file": "assets/sprites/arr_piccolo_missione_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    58,
+    57
+   ]
+  ]
+ },
+ "arr_piccolo_paese_est": {
+  "file": "assets/sprites/arr_piccolo_paese_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    56,
+    65
+   ]
+  ]
+ },
+ "arr_piccolo_paese_int": {
+  "file": "assets/sprites/arr_piccolo_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    62,
+    61
+   ]
+  ]
+ },
+ "arr_polvere": {
+  "file": "assets/sprites/arr_polvere.png",
+  "rects": [
+   [
+    0,
+    0,
+    36,
+    48
+   ]
+  ]
+ },
+ "arr_sasso": {
+  "file": "assets/sprites/arr_sasso.png",
+  "rects": [
+   [
+    0,
+    0,
+    40,
+    33
+   ]
+  ]
+ },
+ "arr_sasso_gola": {
+  "file": "assets/sprites/arr_sasso_gola.png",
+  "rects": [
+   [
+    0,
+    0,
+    40,
+    33
+   ]
+  ]
+ },
+ "arr_singolo_forte_est": {
+  "file": "assets/sprites/arr_singolo_forte_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    68,
+    60
+   ]
+  ]
+ },
+ "arr_singolo_forte_int": {
+  "file": "assets/sprites/arr_singolo_forte_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    84,
+    39
+   ]
+  ]
+ },
+ "arr_singolo_gola": {
+  "file": "assets/sprites/arr_singolo_gola.png",
+  "rects": [
+   [
+    0,
+    0,
+    71,
+    48
+   ]
+  ]
+ },
+ "arr_singolo_missione": {
+  "file": "assets/sprites/arr_singolo_missione.png",
+  "rects": [
+   [
+    0,
+    0,
+    68,
+    56
+   ]
+  ]
+ },
+ "arr_singolo_paese_est": {
+  "file": "assets/sprites/arr_singolo_paese_est.png",
+  "rects": [
+   [
+    0,
+    0,
+    84,
+    39
+   ]
+  ]
+ },
+ "arr_singolo_paese_int": {
+  "file": "assets/sprites/arr_singolo_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    76,
+    47
+   ]
+  ]
+ },
+ "arr_tavolino": {
+  "file": "assets/sprites/arr_tavolino.png",
+  "rects": [
+   [
+    0,
+    0,
+    66,
+    61
+   ]
+  ]
+ },
+ "arr_tavolo": {
+  "file": "assets/sprites/arr_tavolo.png",
+  "rects": [
+   [
+    0,
+    0,
+    66,
+    56
    ]
   ]
  },
@@ -1903,94 +1991,6 @@ var SPRITE_MANIFEST = {
   "base": "cecchino",
   "anim": "walk"
  },
- "cop_assi": {
-  "file": "assets/sprites/cop_assi.png",
-  "rects": [
-   [
-    0,
-    0,
-    226,
-    101
-   ]
-  ]
- },
- "cop_banco_corto": {
-  "file": "assets/sprites/cop_banco_corto.png",
-  "rects": [
-   [
-    0,
-    0,
-    282,
-    160
-   ]
-  ]
- },
- "cop_banco_lungo": {
-  "file": "assets/sprites/cop_banco_lungo.png",
-  "rects": [
-   [
-    0,
-    0,
-    420,
-    159
-   ]
-  ]
- },
- "cop_casse": {
-  "file": "assets/sprites/cop_casse.png",
-  "rects": [
-   [
-    0,
-    0,
-    108,
-    106
-   ]
-  ]
- },
- "cop_catasta": {
-  "file": "assets/sprites/cop_catasta.png",
-  "rects": [
-   [
-    0,
-    0,
-    282,
-    171
-   ]
-  ]
- },
- "cop_panca": {
-  "file": "assets/sprites/cop_panca.png",
-  "rects": [
-   [
-    0,
-    0,
-    282,
-    139
-   ]
-  ]
- },
- "cop_pietra": {
-  "file": "assets/sprites/cop_pietra.png",
-  "rects": [
-   [
-    0,
-    0,
-    96,
-    112
-   ]
-  ]
- },
- "cop_sacchi": {
-  "file": "assets/sprites/cop_sacchi.png",
-  "rects": [
-   [
-    0,
-    0,
-    215,
-    97
-   ]
-  ]
- },
  "cuervo": {
   "file": "assets/sprites/cuervo.png",
   "rects": [
@@ -2044,127 +2044,6 @@ var SPRITE_MANIFEST = {
   ],
   "base": "cuervo",
   "anim": "walk"
- },
- "dec_assi": {
-  "file": "assets/sprites/dec_assi.png",
-  "rects": [
-   [
-    0,
-    0,
-    126,
-    62
-   ]
-  ]
- },
- "dec_bossoli": {
-  "file": "assets/sprites/dec_bossoli.png",
-  "rects": [
-   [
-    0,
-    0,
-    60,
-    34
-   ]
-  ]
- },
- "dec_carte": {
-  "file": "assets/sprites/dec_carte.png",
-  "rects": [
-   [
-    0,
-    0,
-    132,
-    72
-   ]
-  ]
- },
- "dec_ciuffo": {
-  "file": "assets/sprites/dec_ciuffo.png",
-  "rects": [
-   [
-    1,
-    0,
-    83,
-    50
-   ]
-  ]
- },
- "dec_crepe": {
-  "file": "assets/sprites/dec_crepe.png",
-  "rects": [
-   [
-    0,
-    0,
-    168,
-    78
-   ]
-  ]
- },
- "dec_macchia": {
-  "file": "assets/sprites/dec_macchia.png",
-  "rects": [
-   [
-    14,
-    0,
-    94,
-    50
-   ]
-  ]
- },
- "dec_orme": {
-  "file": "assets/sprites/dec_orme.png",
-  "rects": [
-   [
-    8,
-    6,
-    133,
-    109
-   ]
-  ]
- },
- "dec_sassi": {
-  "file": "assets/sprites/dec_sassi.png",
-  "rects": [
-   [
-    1,
-    1,
-    106,
-    53
-   ]
-  ]
- },
- "dec_segatura": {
-  "file": "assets/sprites/dec_segatura.png",
-  "rects": [
-   [
-    17,
-    1,
-    121,
-    61
-   ]
-  ]
- },
- "dec_solchi": {
-  "file": "assets/sprites/dec_solchi.png",
-  "rects": [
-   [
-    17,
-    6,
-    181,
-    110
-   ]
-  ]
- },
- "dec_tappeto": {
-  "file": "assets/sprites/dec_tappeto.png",
-  "rects": [
-   [
-    0,
-    0,
-    288,
-    154
-   ]
-  ]
  },
  "dinamitardo": {
   "file": "assets/sprites/dinamitardo.png",
@@ -2620,9 +2499,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
+    1,
     38,
-    69
+    70
    ]
   ]
  },
@@ -2631,9 +2510,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
-    45,
-    57
+    1,
+    46,
+    58
    ]
   ]
  },
@@ -4584,9 +4463,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
+    1,
     138,
-    145
+    146
    ]
   ]
  },
@@ -4595,9 +4474,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
+    3,
     288,
-    173
+    172
    ]
   ]
  },
@@ -4607,7 +4486,7 @@ var SPRITE_MANIFEST = {
    [
     2,
     2,
-    55,
+    56,
     390
    ]
   ]
@@ -4628,9 +4507,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
+    1,
     252,
-    161
+    162
    ]
   ]
  },
@@ -4651,7 +4530,7 @@ var SPRITE_MANIFEST = {
    [
     2,
     2,
-    108,
+    106,
     86
    ]
   ]
@@ -4661,9 +4540,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
+    1,
     150,
-    151
+    152
    ]
   ]
  },
@@ -4694,9 +4573,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
+    1,
     168,
-    63
+    64
    ]
   ]
  },
@@ -4749,9 +4628,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     2,
-    2,
+    1,
     414,
-    353
+    354
    ]
   ]
  },

@@ -40,7 +40,7 @@ function loadGame() {
       setItem: function (k, v) { store[k] = String(v); },
     },
   };
-  const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { warn: function () {} } }));
+  const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, SCENERY: { get: function () { return null; }, has: function () { return false; } }, Sfx: dummy(), console: { warn: function () {} } }));
   vm.runInContext('var window = this;', ctx);
   ['i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'actives', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');

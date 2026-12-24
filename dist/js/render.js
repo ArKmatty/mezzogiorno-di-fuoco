@@ -143,17 +143,14 @@ function entityProc(g, e, t) {
 function drawCoverProp(g, pr, t) {
   const cx = Math.round(pr.x + pr.w / 2), cy = Math.round(pr.y + pr.h / 2);
   const hor = pr.w >= pr.h;
-  ART.rect(g, pr.x + 2, pr.y + pr.h - 1, pr.w, 3, 'rgba(0,0,0,0.28)');
-  // fuori dal paese tavoli e banconi rovesciati restano roba del posto
-  const away = (pr.orig === 'table' || pr.orig === 'counter') && SCENERY.local(pr.orig);
-  if (away) { SCENERY.stack(g, away, pr); drawCoverBar(g, pr, cx); return; }
   // tavolo e carro rovesciati hanno lo sprite; il bancone resta a codice
   const id = pr.orig === 'wagon' ? 'prop_carro_giu' : pr.orig === 'table' ? (hor ? 'prop_tavolo_giu' : 'prop_tavolo_taglio') : null;
   if (id && SCENERY.has(id)) {
-    SCENERY.stand(g, id, cx, pr.y + pr.h + 1, pr.orig === 'wagon' ? Math.max(pr.w, pr.h) + 8 : 0);
+    SCENERY.shaded(g, id, cx, pr.y + pr.h + 1, pr.orig === 'wagon' ? Math.max(pr.w, pr.h) + 8 : 0);
     drawCoverBar(g, pr, cx);
     return;
   }
+  ART.rect(g, pr.x + 3, pr.y + 2, pr.w + 2, pr.h + 2, 'rgba(28,11,8,0.38)');
   if (pr.orig === 'wagon') {
     ART.rect(g, pr.x - 2, pr.y - 2, pr.w + 4, pr.h + 4, '#120a08');
     ART.rect(g, pr.x, pr.y, pr.w, pr.h, '#a06a38');
@@ -249,12 +246,14 @@ function drawDamage(g, pr) {
 function drawPlank(g, pr) {
   const H = 20, x = Math.round(pr.x + (pr.wob > 0 ? Math.sin(pr.t * 42) * pr.wob * 1.4 : 0));
   const y = Math.round(pr.y), w = Math.round(pr.w), h = Math.round(pr.h), fy = y + h - H;
-  ART.rect(g, x + 2, y + h, w, 3, 'rgba(0,0,0,0.28)');
+  // l'ombra non si somma dove i pezzi si toccano
+  const up = pr.low ? 0 : H, sy = pr.ju && !pr.low ? y + 2 : y - up + 2;
+  ART.rect(g, x + 3, sy, pr.jr ? w - 3 : w, y + h + 2 - sy, 'rgba(28,11,8,0.38)');
   // bordo scuro solo dove la parete finisce: i pezzi vicini si leggono come uno solo
   const l = pr.jl ? x : x + 1, r = pr.jr ? x + w : x + w - 1;
-  ART.rect(g, x, y - H, w, h + H, '#1d110b');
+  ART.rect(g, x, y - up, w, h + up, '#1d110b');
   // la venatura segue la stanza, non il singolo pezzo
-  if (!(h > w ? SCENERY.strip(g, 'muro_assi_taglio', x + 1, y - H + 1, w - 2, h - 1, 0, y) : SCENERY.strip(g, 'muro_assi_cima', l, y - H + 1, r - l, h - 1, l, 0))) ART.rect(g, l, y - H + 1, r - l, h - 1, '#a9713f');
+  if (!(h > w ? SCENERY.strip(g, 'muro_assi_taglio', x + 1, y - up + 1, w - 2, h - H + up - 1, 0, y) : SCENERY.strip(g, 'muro_assi_cima', l, y - H + 1, r - l, h - 1, l, 0))) ART.rect(g, l, y - H + 1, r - l, h - 1, '#a9713f');
   if (!SCENERY.strip(g, 'muro_assi', l, fy, r - l, H - 1, l, 0)) ART.rect(g, l, fy + 1, r - l, H - 2, '#7a4a2a');
   if (pr.hp < pr.maxHp) drawDamage(g, { big: true, rectMode: true, x: x, y: fy, w: w, h: H, hp: pr.hp, maxHp: pr.maxHp, seed: pr.seed });
 }

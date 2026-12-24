@@ -20,6 +20,10 @@ node scripts/build.js --check
 
 Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legenda delle lettere è sopra l'elenco. Davanti alle porte deve restare libero. Ogni 13x7 celle è una casella della mappa con le sue porte (colonne 6 e 19, righe 3 e 10): le stanze grandi stanno in `DATA.BIG_SHAPES`, divise per misura. Le porte si chiamano `N` `E` `S` `W` e, sulla seconda casella del muro, `N1` `E1` `S1` `W1` (`js/floorgen.js`). Una stanza a L è una 2x2 con `cut` `SW` o `SE`: la casella mancante si disegna con `~` in basso a sinistra. Il dirupo (`V`) ferma i piedi ma non colpi e vista: un controllo di movimento usa `hitCollider(x, y, r, true)`.
 
+## Arredi
+
+Pochi pezzi per stanza (di solito 4-6), simmetrici o a specchio, mai per riempire: le arene dei boss e le stanze segrete sono griglie in `DATA.ARENAS`. I disegni sono `assets/sprites/arr_<ruolo>_<posto>_<int|est>.png`, visti di fronte, con 1 pixel del file = 2 del canvas come muri e pavimenti e i colori del posto; se manca il più preciso vale il più generico. Si disegnano da `js/scenery.js` (`covers`, `ROLE`), sempre alla loro misura e con una sola ombra (`cast`): la sagoma intera spostata in basso a destra.
+
 ## Oggetti e sinergie
 
 Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, gli oggetti attivabili (tasto destro) in `js/actives.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.

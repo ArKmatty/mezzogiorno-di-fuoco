@@ -37,11 +37,13 @@ var SCENERY = (function () {
   ('item_dinamite item_molotov item_rotolante item_cuore item_munizioni forziere_legno forziere_legno_aperto forziere_oro forziere_oro_aperto forziere_boss forziere_boss_aperto prop_sedia prop_sgabello prop_bottiglia prop_abbeveratoio prop_fieno prop_bancone_v prop_tavolo_giu prop_tavolo_taglio prop_carro_giu fac_finestra fac_lanterna fac_manifesto hub_rastrelliera trofeo_sombrero trofeo_corna trofeo_libro trofeo_ascia trofeo_piuma').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   ('icon_barile icon_whisky icon_treno icon_orologio icon_mezzogiorno icon_tonico icon_taglia icon_dado icon_cuore icon_grilletto icon_ricarica icon_stivali icon_schivata icon_calibro icon_perforante icon_mira icon_sangue icon_frenesia icon_riflesso icon_fortuna icon_rimbalzo icon_ultimo icon_tuffo icon_fuoco icon_lazo icon_dinamite icon_doppia icon_ferro icon_calamita icon_punte icon_serpente icon_telegrafo icon_fiaschetta icon_stella icon_carta icon_goccia icon_moneta icon_dollaro icon_cura icon_munizioni ui_bg ui_bg_eroe ui_logo ui_panel ui_button ui_button_sel ui_ribbon').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const UNIT = 2 / 3; // un pixel vero = 2 pixel del canvas = 2/3 di unita' di gioco
-  ('muro_cima_saloon muro_fronte_saloon muro_cima_strada muro_fronte_strada tenda tenda_stretta telo telo_stretto panni_camicia panni_calzoni panni_mutandoni panni_lenzuolo panni_tovaglia panni_palo porta_chiusa porta_aperta cop_casse cop_pietra cop_sacchi cop_assi cop_banco_lungo cop_banco_corto cop_panca cop_catasta porta_sottile_chiusa porta_sottile_aperta dec_orme dec_solchi dec_crepe dec_sassi dec_ciuffo dec_macchia dec_carte dec_assi dec_bossoli dec_segatura dec_tappeto').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
+  ('muro_cima_saloon muro_fronte_saloon muro_cima_strada muro_fronte_strada tenda tenda_stretta telo telo_stretto panni_camicia panni_calzoni panni_mutandoni panni_lenzuolo panni_tovaglia panni_palo porta_chiusa porta_aperta porta_sottile_chiusa porta_sottile_aperta').split(' ').forEach((id) => { SPEC[id] = { native: true }; });
   const art = {}; // id -> canvas ritagliato
   const manifest = typeof SPRITE_MANIFEST !== 'undefined' ? SPRITE_MANIFEST : {};
   // ambienti dei piani (scripts/environments.py): pavimenti e pareti a file intero, il resto a grandezza di schermo
   Object.keys(manifest).filter((id) => /^amb_/.test(id)).forEach((id) => { SPEC[id] = /_(pav_int|pav_est|parete)$/.test(id) ? {} : { native: true }; });
+  // arredi delle stanze: un pixel del file = 2 del canvas, come muri e pavimenti
+  Object.keys(manifest).filter((id) => /^arr_/.test(id)).forEach((id) => { SPEC[id] = {}; });
   // velo scuro sui pavimenti: le texture sono chiare, cosi' personaggi e colpi staccano
   const VEIL = {
     paese: ['rgba(30,14,8,0.42)', 'rgba(44,24,12,0.36)'], gola: ['rgba(34,14,6,0.24)', 'rgba(40,12,8,0.30)'],
@@ -84,7 +86,7 @@ var SCENERY = (function () {
       }) : c;
       if (typeof hub !== 'undefined') hub.bg = null;
       // stanze gia' disegnate prima che pavimento, muri, arredi o facciata fossero pronti
-      if (/^(floor_|wall_|prop_|fac_|muro_|tenda|telo|panni_|porta_|cop_|dec_|amb_)/.test(id) && typeof G !== 'undefined' && G) {
+      if (/^(floor_|wall_|prop_|fac_|muro_|tenda|telo|panni_|porta_|amb_|arr_)/.test(id) && typeof G !== 'undefined' && G) {
         new Set([G.room, ...Object.values(G.rooms || {}), ...Object.values(G.secretRooms || {})])
           .forEach((r) => { if (r && r.bg) r.bg = ART.buildBackground(r); });
       }
@@ -256,107 +258,93 @@ var SCENERY = (function () {
     return true;
   }
 
-  // carro e staccionata sostituiscono i disegni a codice (il carro rovesciato resta a codice)
-  const wagon = ART.PROP_PAINTERS.wagon, fence = ART.PROP_PAINTERS.fence;
-  ART.PROP_PAINTERS.wagon = function (g, p) {
-    if (!art.prop_carro) return wagon.apply(this, arguments);
-    const cx = p.x + p.w / 2, by = p.y + p.h + 3;
-    ART.ell(g, cx, by - 3, 40, 6, 'rgba(0,0,0,0.26)');
-    stand(g, 'prop_carro', cx, by);
-  };
-  ART.PROP_PAINTERS.fence = function (g, p) {
-    if (!art.prop_staccionata) return fence.apply(this, arguments);
-    const cx = p.x + p.w / 2, by = p.y + p.h + 1;
-    ART.ell(g, cx, by - 1, p.w / 2 + 1, 3.5, 'rgba(0,0,0,0.24)');
-    stand(g, 'prop_staccionata', cx, by);
-  };
+  // ---- arredi: ogni ruolo ha un disegno per posto (arr_<ruolo>_<posto>_<int|est>, con il meno preciso di riserva) ----
+  function furniture(role, street) {
+    const room = typeof G !== 'undefined' && G ? G.room : null;
+    const place = env || (room && room.floor && typeof floorAreaIndex === 'function' ? ['paese', 'gola', 'missione', 'forte'][floorAreaIndex(room.floor)] : 'paese');
+    const st = street === undefined ? !!room && room.theme === 'street' : street;
+    for (const id of [role + '_' + place + (st ? '_est' : '_int'), role + '_' + place, role]) if (art['arr_' + id]) return art['arr_' + id];
+    return null;
+  }
+  // una luce sola, in alto a sinistra: l'ombra e' la sagoma intera spostata in basso a destra
+  const shadows = new WeakMap();
+  const SHADE = { x: 8 / 3, y: 2, a: 0.38 };
+  function cast(g, img, x, y, w, h) {
+    let sil = shadows.get(img);
+    if (!sil) {
+      sil = document.createElement('canvas'); sil.width = img.width; sil.height = img.height;
+      const c = sil.getContext('2d');
+      c.drawImage(img, 0, 0);
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = '#1c0b08'; c.fillRect(0, 0, sil.width, sil.height);
+      shadows.set(img, sil);
+    }
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.globalAlpha = SHADE.a;
+    g.drawImage(sil, x + SHADE.x, y + SHADE.y, w, h);
+    g.restore();
+  }
+  // un arredo con la base centrata in (cx, by), sempre alla sua misura; only = 'ombra' o 'disegno' per farne meta'
+  function put(g, img, cx, by, only) {
+    const w = img.width * UNIT, h = img.height * UNIT;
+    const x = Math.round((cx - w / 2) * 3) / 3, y = Math.round((by - h) * 3) / 3;
+    if (only !== 'disegno') cast(g, img, x, y, w, h);
+    if (only === 'ombra') return;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, x, y, w, h);
+    g.restore();
+  }
+  // ripari fissi: un pezzo ogni due celle, uno singolo per la cella che avanza
+  function covers(g, list, street, only) {
+    for (const s of list) {
+      const by = s.y + s.h, one = furniture('singolo', street), two = furniture('doppio', street);
+      if (s.kind === 'pillar') { put(g, furniture('piccolo', street), s.x + s.w / 2, by + 2, only); continue; }
+      const n = Math.max(1, Math.round(s.w / 46.77)), cell = s.w / n;
+      for (let i = 0; i < n; i += 2) put(g, i + 1 < n ? two : one, s.x + (i + (i + 1 < n ? 1 : 0.5)) * cell, by, only);
+    }
+  }
+  const coversReady = (street) => !!(furniture('piccolo', street) && furniture('singolo', street) && furniture('doppio', street));
 
-  // tavolino e pianoforte delle arene (il tavolo rovesciato resta a codice)
-  const table = ART.PROP_PAINTERS.table, piano = ART.PROP_PAINTERS.piano;
-  ART.PROP_PAINTERS.table = function (g, p) {
-    if (!art.prop_tavolino) return table.apply(this, arguments);
-    ART.ell(g, p.x + 1, p.y + p.r * 0.6, p.r + 2, p.r * 0.45, 'rgba(0,0,0,0.26)');
-    stand(g, 'prop_tavolino', p.x, p.y + p.r * 0.85, p.r * 2.6);
-  };
-  ART.PROP_PAINTERS.piano = function (g, p) {
-    if (!art.prop_pianoforte) return piano.apply(this, arguments);
-    const cx = p.x + p.w / 2, by = p.y + p.h + 2;
-    ART.ell(g, cx + 1, by - 2, p.w / 2 + 4, 5, 'rgba(0,0,0,0.3)');
-    stand(g, 'prop_pianoforte', cx, by, p.w + 4);
-  };
-
-  // sedie, sgabelli, bottiglie
-  [['chair', 'prop_sedia', 6], ['stool', 'prop_sgabello', 5.5], ['bottle', 'prop_bottiglia', 4]].forEach(([kind, id, rad]) => {
+  // [ruolo, quanto la base scende sotto l'ingombro]
+  const ROLE = { barrel: ['barile', 3], powder: ['polvere', 3], crate: ['cassa', 2], table: ['tavolo', 3], piano: ['piano', 2], trough: ['abbeveratoio', 2], hay: ['fieno', 2], rock: ['sasso', 2], cactus: ['cactus', 2] };
+  Object.keys(ROLE).forEach((kind) => {
+    const code = ART.PROP_PAINTERS[kind], [role, drop] = ROLE[kind];
+    ART.PROP_PAINTERS[kind] = function (g, p) {
+      const img = furniture(role);
+      if (!img || (p.w && p.h > p.w * 1.2)) return code.apply(this, arguments);
+      put(g, img, p.w ? p.x + p.w / 2 : p.x, (p.w ? p.y + p.h : p.y + p.r) + drop);
+    };
+  });
+  // carro, staccionata, sedie, sgabelli e bottiglie hanno gia' il file alla grandezza di schermo
+  [['wagon', 'prop_carro', 3], ['fence', 'prop_staccionata', 1], ['chair', 'prop_sedia', 1], ['stool', 'prop_sgabello', 1], ['bottle', 'prop_bottiglia', 1]].forEach(([kind, id, drop]) => {
     const code = ART.PROP_PAINTERS[kind];
     ART.PROP_PAINTERS[kind] = function (g, p) {
       if (!art[id]) return code.apply(this, arguments);
-      const r = p.r || rad;
-      ART.ell(g, p.x + 1, p.y + r * 0.7, r + 1, r * 0.5, 'rgba(0,0,0,0.24)');
-      stand(g, id, p.x, p.y + r);
+      shaded(g, id, p.w ? p.x + p.w / 2 : p.x, (p.w ? p.y + p.h : p.y + (p.r || 5)) + drop);
     };
   });
-  // abbeveratoio e fieno: i file sono orizzontali, quelli verticali restano a codice
-  [['trough', 'prop_abbeveratoio'], ['hay', 'prop_fieno']].forEach(([kind, id]) => {
-    const code = ART.PROP_PAINTERS[kind];
-    ART.PROP_PAINTERS[kind] = function (g, p) {
-      if (!art[id] || p.h > p.w) return code.apply(this, arguments);
-      ART.ell(g, p.x + p.w / 2 + 2, p.y + p.h, p.w / 2 + 3, 5, 'rgba(0,0,0,0.25)');
-      stand(g, id, p.x + p.w / 2, p.y + p.h + 3, p.w + 8);
-    };
-  });
-  // bancone verticale: stirato sull'ingombro, sgabelli dal lato del cliente
+  // come stand, ma con l'ombra
+  function shaded(g, id, cx, by, w) {
+    const [dw, dh] = size(id, w);
+    cast(g, art[id], Math.round(cx * 3) / 3 - dw / 2, Math.round(by * 3) / 3 - dh, dw, dh);
+    stand(g, id, cx, by, w);
+  }
+  // bancone verticale: il piano si accorcia, la facciata in fondo resta intera
   const counter = ART.PROP_PAINTERS.counter;
   ART.PROP_PAINTERS.counter = function (g, p) {
-    const img = art.prop_bancone_v;
+    const img = furniture('bancone_v');
     if (!img || p.w > p.h) return counter.apply(this, arguments);
-    const right = (p.side || 'right') === 'right';
-    ART.rect(g, p.x + 2, p.y + p.h, p.w, 4, 'rgba(0,0,0,0.25)');
-    for (let sy = p.y + 16; sy < p.y + p.h - 8; sy += 28) ART.PROP_PAINTERS.stool(g, { x: right ? p.x + p.w + 7 : p.x - 7, y: sy, r: 5.5 });
+    const w = img.width * UNIT, x = Math.round(p.x + p.w / 2 - w / 2), y = Math.round(p.y - 6), h = p.h + 8, foot = 29, rows = Math.min(img.height - foot, Math.round(h / UNIT) - foot);
     g.save();
     g.imageSmoothingEnabled = false;
-    g.translate(p.x + p.w / 2, p.y - 4);
-    if (!right) g.scale(-1, 1);
-    g.drawImage(img, -p.w / 2 - 2, 0, p.w + 4, p.h + 8);
+    g.globalAlpha = SHADE.a; g.fillStyle = '#1c0b08'; g.fillRect(x + SHADE.x, y + SHADE.y, w, (rows + foot) * UNIT);
+    g.globalAlpha = 1;
+    g.drawImage(img, 0, 0, img.width, rows, x, y, w, rows * UNIT);
+    g.drawImage(img, 0, img.height - foot, img.width, foot, x, y + rows * UNIT, w, foot * UNIT);
     g.restore();
   };
-
-  // fuori dal paese i mobili del saloon diventano roba del posto: stesso ingombro, altro disegno
-  const FURNITURE = {
-    gola: { table: 'rip2', counter: 'rip2', piano: 'rip0', seat: 'rip1' },
-    missione: { table: 'rip4', counter: 'rip3', piano: 'rip1', seat: 'arr3' },
-    forte: { table: 'rip3', counter: 'rip0', piano: 'rip4', seat: 'rip3' },
-  };
-  function local(kind) {
-    if (typeof floorAreaIndex !== 'function' || !G.room || !G.room.floor) return null;
-    const name = ['paese', 'gola', 'missione', 'forte'][floorAreaIndex(G.room.floor)];
-    return (FURNITURE[name] && art['amb_' + name + '_' + FURNITURE[name][kind]]) || null;
-  }
-  // in proporzione, dentro maxW x maxH, appoggiato in baseY
-  function place(g, img, cx, baseY, maxW, maxH) {
-    const k = Math.min(maxW / img.width, maxH / img.height), w = img.width * k, h = img.height * k;
-    ART.ell(g, cx + 2, baseY - 2, w * 0.5, Math.min(7, h * 0.18), 'rgba(28,11,8,0.3)');
-    g.save();
-    g.imageSmoothingEnabled = false;
-    g.drawImage(img, cx - w / 2, baseY - h, w, h);
-    g.restore();
-  }
-  const stack = (g, img, p) => {
-    const w = Math.min(p.w, p.h) + 10, h = w * img.height / img.width;
-    if (p.w > p.h) { const n = Math.max(1, Math.round(p.w / w)); for (let i = 0; i < n; i++) place(g, img, p.x + (i + 0.5) * p.w / n, p.y + p.h + 2, w, h); return; }
-    const n = Math.max(2, Math.ceil(p.h / (h * 0.7)));
-    for (let i = 0; i < n; i++) place(g, img, p.x + p.w / 2, p.y + h * 0.7 + (p.h - h * 0.7) * i / (n - 1), w, h);
-  };
-  [['table', 'table'], ['piano', 'piano'], ['chair', 'seat'], ['stool', 'seat'], ['counter', 'counter']].forEach(([kind, as]) => {
-    const saloon = ART.PROP_PAINTERS[kind];
-    ART.PROP_PAINTERS[kind] = function (g, p) {
-      const img = local(as);
-      if (!img) return saloon.apply(this, arguments);
-      if (kind === 'counter') return stack(g, img, p);
-      if (kind === 'piano') return place(g, img, p.x + p.w / 2, p.y + p.h + 3, p.w + 8, p.h + 16);
-      const r = p.r || 6;
-      place(g, img, p.x, p.y + r * 0.9, r * (kind === 'table' ? 2.7 : 2.6), r * (kind === 'table' ? 2.5 : 2.8));
-    };
-  });
 
   // cappello caduto: mappa di pixel colorata con la palette di chi lo portava
   const HAT = [
@@ -434,5 +422,5 @@ var SCENERY = (function () {
 
   const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
-  return { strip, setEnv, ground, local, stack, get,  nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
+  return { strip, setEnv, ground, furniture, covers, coversReady, shaded, get, nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

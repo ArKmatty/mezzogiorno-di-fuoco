@@ -59,29 +59,6 @@ function dynPlaceOk(room, x, y, rad, small) {
   return true;
 }
 
-function placeStatic(room, kind, spec, rnd) {
-  for (let t = 0; t < 120; t++) {
-    if (spec.circle) {
-      const r = Math.round(spec.rMin + rnd() * (spec.rMax - spec.rMin));
-      const x = Math.round(A.x0 + 20 + r + rnd() * (A.x1 - A.x0 - 40 - 2 * r));
-      const y = Math.round(A.y0 + 30 + r + rnd() * (A.y1 - A.y0 - 46 - 2 * r));
-      if (!dynPlaceOk(room, x, y, r)) continue;
-      const s = { kind: kind, x: x, y: y, r: r, seed: (rnd() * 1e9) | 0 };
-      room.staticProps.push(s);
-      room.colliders.push({ type: 'circle', x: x, y: y, r: r });
-      return s;
-    }
-    const w = spec.w, h = spec.h;
-    const x = Math.round(A.x0 + 20 + rnd() * (A.x1 - A.x0 - 40 - w));
-    const y = Math.round(A.y0 + 30 + rnd() * (A.y1 - A.y0 - 46 - h));
-    if (!dynPlaceOk(room, x + w / 2, y + h / 2, Math.max(w, h) / 2)) continue;
-    const s = { kind: kind, x: x, y: y, w: w, h: h, seed: (rnd() * 1e9) | 0, tall: kind === 'piano' };
-    room.staticProps.push(s);
-    room.colliders.push({ type: 'rect', x: x, y: y, w: w, h: h });
-    return s;
-  }
-  return null;
-}
 
 function addDynCircle(room, kind, r, rnd, extra, small) {
   for (let t = 0; t < (small ? 60 : 150); t++) {
@@ -103,16 +80,6 @@ function putCircle(room, kind, x, y, r, rnd, extra, small) {
   p.hp = p.hp || 3; p.maxHp = p.hp;
   room.dyn.push(p);
   return p;
-}
-function addDynRect(room, kind, w, h, rnd, extra) {
-  const rad = Math.max(w, h) / 2;
-  for (let t = 0; t < 150; t++) {
-    const x = Math.round(A.x0 + 18 + rnd() * (A.x1 - A.x0 - 36 - w));
-    const y = Math.round(A.y0 + 30 + rnd() * (A.y1 - A.y0 - 46 - h));
-    if (!dynPlaceOk(room, x + w / 2, y + h / 2, rad)) continue;
-    return putRect(room, kind, x, y, w, h, rnd, extra);
-  }
-  return null;
 }
 function putRect(room, kind, x, y, w, h, rnd, extra) {
   const p = Object.assign({
@@ -230,7 +197,7 @@ function putPlank(room, cells, r, c, rnd) {
   // di taglio: si allunga fino a toccare la parete di fronte che sta sopra o sotto
   const top = at(r - 1, c) && flat(r - 1, c) ? cy - CELL_H + 7 : y0;
   const bottom = at(r + 1, c) && flat(r + 1, c) ? cy + CELL_H - 7 : y0 + CELL_H;
-  return putRect(room, 'plank', Math.round((x0 + x1) / 2) - 6, top, 12, bottom - top, rnd, wood);
+  return putRect(room, 'plank', Math.round((x0 + x1) / 2) - 6, top, 12, bottom - top, rnd, Object.assign({ ju: at(r - 1, c), low: r === 0 || (at(r - 1, c) && flat(r - 1, c)) }, wood));
 }
 
 // arredi della stanza: ognuno al centro della sua cella
@@ -257,60 +224,21 @@ function furnish(room, cells, rnd) {
       else if (t === 'c' || (t === 'h' && saloon)) putRect(room, 'crate', x - 11, y - 11, 22, 22, rnd, crate);
       else if (t === 'T' && saloon) {
         const tb = putCircle(room, 'table', x, y, 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-        const a = rnd() < 0.5 ? 0 : Math.PI;
-        const n = 1 + (rnd() < 0.5 ? 1 : 0);
-        for (let i = 0; i < n; i++) addSmallAt(room, rnd() < 0.5 ? 'chair' : 'stool', 6, tb.x + Math.cos(a + i * Math.PI) * 26, tb.y + 4, rnd);
+        // una sedia sola, dalla parte del muro
+        addSmallAt(room, 'chair', 6, tb.x + (x < CFG.door.centerX ? -26 : 26), tb.y + 4, rnd);
       } else if (t === 'T') putRect(room, 'wagon', x - 32, y - 15, 64, 30, rnd, { flippable: true, hp: 12, maxHp: 12 });
       else if (t === 'K' && saloon) {
         const bar = putRect(room, 'counter', x - 17, y - 20, 34, 116, rnd, { flippable: true, hp: 10, maxHp: 10, side: 'right' });
         const sx = x < CFG.door.centerX ? bar.x + bar.w + 9 : bar.x - 9;
         for (let sy = bar.y + 14; sy < bar.y + bar.h - 8; sy += 30) addSmallAt(room, 'stool', 5.5, sx, sy, rnd);
       } else if (t === 'K') fixed('fence', x - 27, y - 6, 54, 12);
-      else if (t === 'p') { if (saloon) fixed('piano', x - 23, y - 13, 46, 26); else fixed('trough', x - 22, y - 9, 44, 18); }
+      else if (t === 'p') { if (saloon) fixed('piano', x - 23, y - 5, 46, 26); else fixed('trough', x - 22, y - 9, 44, 18); }
       else if (t === 'h') fixed('hay', x - 13, y - 8, 26, 17);
       else if (t === 'r') round('rock', x, y, 11);
       else if (t === 'x') { if (saloon) addSmallAt(room, 'chair', 6, x, y, rnd); else round('cactus', x, y, 10); }
       else if (t === 's') addSmallAt(room, saloon ? 'stool' : 'bottle', saloon ? 5.5 : 4, x, y, rnd);
     }
   }
-}
-
-// arene dedicate dei boss: arredi pochi e leggibili, spazio per schivare i pattern
-function layoutBossArena(room, rnd) {
-  const arena = room.arena || 'duelo';
-  if (arena === 'gola') {
-    for (let i = 0; i < 3; i++) placeStatic(room, 'rock', { circle: true, rMin: 10, rMax: 14 }, rnd);
-    for (let i = 0; i < 2; i++) addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-    if (rnd() < 0.7) addDynRect(room, 'wagon', 64, 30, rnd, { flippable: true, hp: 12, maxHp: 12 });
-    return;
-  }
-  if (arena === 'confine') {
-    addDynRect(room, 'counter', 34, 90 + Math.floor(rnd() * 26), rnd, { flippable: true, hp: 10, maxHp: 10, side: 'right' });
-    addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
-    addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-    addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-    if (rnd() < 0.6) placeStatic(room, 'candelabra', { circle: true, rMin: 8, rMax: 10 }, rnd);
-    return;
-  }
-  if (arena === 'tesoro') {
-    addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-    addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-    addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
-    return;
-  }
-  // duello: il saloon del paese
-  addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-  addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-  addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-  addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-  if (rnd() < 0.6) addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
-}
-
-function layoutSecret(room, rnd) {
-  addDynCircle(room, 'table', 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
-  addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-  addDynCircle(room, 'barrel', 10, rnd, { pushable: true, kickable: true, hp: 3, maxHp: 3 });
-  addDynRect(room, 'crate', 22, 22, rnd, { pushable: true, kickable: true, hp: 2, maxHp: 2 });
 }
 
 function buildWalkGrid(room) {
@@ -609,9 +537,8 @@ function buildRoom(cfg) {
     for (let i = 0; i < solids.length; i++) room.colliders.push({ type: 'rect', x: solids[i].x, y: solids[i].y, w: solids[i].w, h: solids[i].h, solid: true });
     // il dirupo ferma i piedi ma non i colpi ne la vista
     room.pits.forEach(function (p) { room.colliders.push({ type: 'rect', x: p.x, y: p.y, w: p.w, h: p.h, low: true }); });
-    if (isBossArena) layoutBossArena(room, rnd);
-    else if (cfg.kind === 'secret') layoutSecret(room, rnd);
-    else furnish(room, grid0.cells, rnd);
+    const plan = isBossArena ? DATA.ARENAS[room.arena] || DATA.ARENAS.duelo : cfg.kind === 'secret' ? DATA.ARENAS.segreta : null;
+    furnish(room, plan ? plan.map(function (row) { return row.split(''); }) : grid0.cells, rnd);
     if (cfg.kind === 'shop') layoutShop(room);
     if (cfg.secret && !plain) room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY, cfg.doors);
     if (room.hazard === 'polvere') {

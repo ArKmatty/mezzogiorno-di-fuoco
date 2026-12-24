@@ -748,7 +748,7 @@
       drawPoster(g, 375, 15, rand);
     } else {
       const k = Math.floor(rand() * 4);
-      [214, 426].forEach((cx, i) => facade(g, 'amb_' + envName + '_arr' + ((k + i * 2 + 1) % 4), cx, 47));
+      [214, 426].forEach((cx) => facade(g, 'amb_' + envName + '_arr' + k, cx, 47));
     }
 
     // lanterne
@@ -965,88 +965,18 @@
     return true;
   }
 
-  // blocchi piccoli o bassi: coperture vere invece di un pezzo di muro
-  // ombra a terra con la forma dell'oggetto: la sagoma schiacciata alla base, spostata in basso a destra
-  const silhouettes = new Map();
-  function castShadow(g, img, x, baseY, w, h) {
-    let sil = silhouettes.get(img);
-    if (!sil) {
-      sil = document.createElement('canvas'); sil.width = img.width; sil.height = img.height;
-      const c = sil.getContext('2d');
-      c.drawImage(img, 0, 0);
-      c.globalCompositeOperation = 'source-in';
-      c.fillStyle = '#1c0b08';
-      c.fillRect(0, 0, sil.width, sil.height);
-      silhouettes.set(img, sil);
-    }
-    g.save(); g.globalAlpha = 0.34;
-    g.drawImage(sil, x + 4, baseY + 4 - h * 0.6, w, h * 0.6);
-    g.restore();
-  }
-
-  // misura di un riparo in una cella larga cell: le proporzioni del disegno non si toccano
-  function coverFit(img, cell, oh) {
-    const ratio = img.width / img.height;
-    let w = cell * 1.06, h = w / ratio;
-    if (h > oh * 1.5) { h = oh * 1.5; w = h * ratio; }
-    return [w, h];
-  }
-  function paintCoverSprite(g, s, theme) {
-    const small = s.w <= 80 && s.h <= 80, low = s.h <= 40 && s.w > 80;
-    if (typeof SCENERY === 'undefined') return false;
-    const away = envName && envName !== 'paese';
-    const column = away && s.w <= 48 && s.h > s.w * 1.8; // le file verticali (tende nel paese) diventano una pila
-    if (!column && ((!small && !low) || s.h > s.w * 1.8)) return false;
-    const st = theme === 'street';
-    const own = envName && SCENERY.get('amb_' + envName + '_rip' + (Math.abs(Math.round(s.x * 7 + s.y * 3)) % 5));
-    if (own) {
-      const spots = []; // [x, base, w, h]
-      if (column) {
-        const [w, h] = coverFit(own, s.w + 8, s.w + 16), n = Math.max(2, Math.ceil(s.h / (h * 0.7)));
-        for (let i = 0; i < n; i++) spots.push([s.x + s.w / 2 - w / 2, s.y + h * 0.7 + (s.h - h * 0.7) * i / (n - 1), w, h]);
-      } else {
-        const oh = s.h + 12, on = Math.max(1, Math.round(s.w / (oh * own.width / own.height))), cell = s.w / on;
-        const [w, h] = coverFit(own, cell, oh);
-        for (let i = 0; i < on; i++) spots.push([s.x + i * cell + (cell - w) / 2, s.y + s.h, w, h]);
-      }
-      for (const [x, by, w, h] of spots) { castShadow(g, own, x, by, w, h); g.drawImage(own, x, by - h, w, h); }
-      return true;
-    }
-    // saloon: le file diventano barricate intere, in proporzione (mai tirate)
-    // le file lunghe nella meta bassa sono panca e casse, per non ripetere lo stesso bancone
-    if (low && !st && s.w > 120 && s.y > (A.y0 + A.y1) / 2) {
-      const bench = Math.round(s.w * 2 / 3);
-      return paintCoverSprite(g, { x: s.x, y: s.y, w: bench, h: s.h }, theme) && paintCoverSprite(g, { x: s.x + bench, y: s.y, w: s.w - bench, h: s.h }, theme);
-    }
-    if (low && !st) {
-      const bar = SCENERY.get(s.w > 120 ? 'cop_banco_lungo' : ['cop_banco_corto', 'cop_panca', 'cop_catasta'][Math.floor((s.y - A.y0) / 42) % 3]);
-      if (bar) {
-        const bh = s.w * bar.height / bar.width;
-        castShadow(g, bar, s.x, s.y + s.h, s.w, bh);
-        g.drawImage(bar, s.x, s.y + s.h - bh, s.w, bh);
-        return true;
-      }
-    }
-    const id = small ? (st ? 'cop_pietra' : 'cop_casse') : (st && Math.round(s.x + s.y) % 2 ? 'cop_sacchi' : 'cop_assi');
-    const img = SCENERY.get(id);
-    if (!img) return false;
-    const oh = s.h + 12, n = Math.max(1, Math.round(s.w / (oh * img.width / img.height))), cell = s.w / n;
-    const [w, h] = coverFit(img, cell, oh);
-    for (let i = 0; i < n; i++) {
-      const x = s.x + i * cell + (cell - w) / 2;
-      castShadow(g, img, x, s.y + s.h, w, h);
-      g.drawImage(img, x, s.y + s.h - h, w, h);
-    }
-    return true;
-  }
-
+  // ripari: prima tutte le ombre, poi i disegni, cosi' nessuna ombra cade sopra un vicino
   function paintSolids(g, solids, theme, rand) {
     if (!solids || !solids.length) return;
-    const sorted = solids.slice().sort(function (a, b) { return a.y - b.y; });
-    for (const s of sorted) if (s.kind !== 'void' && s.kind !== 'mass' && !paintCoverSprite(g, s, theme) && !paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
+    const list = solids.filter(function (s) { return s.kind !== 'void' && s.kind !== 'mass'; }).sort(function (a, b) { return a.y - b.y; });
+    const st = theme === 'street';
+    if (typeof SCENERY !== 'undefined' && SCENERY.coversReady(st)) {
+      SCENERY.covers(g, list, st, 'ombra'); SCENERY.covers(g, list, st, 'disegno');
+      return;
+    }
+    for (const s of list) if (!paintWallSprite(g, s, theme)) paintSolidBlock(g, s, theme, rand);
   }
 
-  // angolo mancante delle stanze a L: fuori dalla stanza, stesso buio e stessa cornice dei muri
   function paintVoid(g, solids, theme, rw, rh) {
     const st = theme === 'street';
     const trim = st ? '#94794a' : '#9a6234', trimHi = st ? '#d4b074' : '#e6aa5c';
@@ -1142,51 +1072,14 @@
     }
   }
 
-  // segni a terra: pochi, sparsi, sotto a tutto
-  const DECALS = {
-    saloon: ['dec_macchia', 'dec_carte', 'dec_assi', 'dec_bossoli', 'dec_segatura', 'dec_orme'],
-    street: ['dec_orme', 'dec_solchi', 'dec_crepe', 'dec_sassi', 'dec_ciuffo', 'dec_bossoli'],
-  };
-  function paintDecals(g, room) {
-    if (typeof SCENERY === 'undefined') return;
-    const rand = rng(((room.seed ^ 0x2f6b) >>> 0) || 1);
-    const ids = envName && SCENERY.has('amb_' + envName + '_seg0') ? [0, 1, 2, 3].map((i) => 'amb_' + envName + '_seg' + i) : DECALS[room.theme] || DECALS.street;
-    const want = 3 * (room.sx || 1) * (room.sy || 1) + Math.floor(rand() * 3);
-    const placed = [];
-    for (let t = 0; t < 90 && placed.length < want; t++) {
-      const id = ids[Math.floor(rand() * ids.length)];
-      const x = A.x0 + 40 + rand() * (A.x1 - A.x0 - 80), y = A.y0 + 30 + rand() * (A.y1 - A.y0 - 56);
-      const mirror = rand() < 0.5;
-      if (placed.some(function (p) { return Math.hypot(p.x - x, p.y - y) < 90; })) continue;
-      if (room.solids.concat(room.pits || []).some(function (s) { return x > s.x - 26 && x < s.x + s.w + 26 && y > s.y - 16 && y < s.y + s.h + 16; })) continue;
-      placed.push({ x: x, y: y });
-      const img = SCENERY.get(id);
-      if (!img) continue;
-      const w = img.width / 3, h = img.height / 3;
-      g.save();
-      g.globalAlpha = 0.9;
-      g.translate(Math.round(x), Math.round(y));
-      if (mirror) g.scale(-1, 1);
-      g.drawImage(img, -w / 2, -h / 2, w, h);
-      if (id === 'dec_orme') g.drawImage(img, -w / 2, -h / 2, w, h); // le orme sono tenui: due passate
-      g.restore();
-    }
-  }
-
-  // tappeto del saloon: passatoia, tondo al centro o niente, cosi le stanze non sembrano tutte uguali
+  // tappeto del saloon: la passatoia o niente
   function rugOf(room) {
     if (room.arena) return 'runner';
     const r = rng(((room.seed ^ 0x77) >>> 0) || 1);
     r();
     const v = r();
     if (v < 0.3 && (room.sx || 1) === 1 && (room.sy || 1) === 1) return 'runner';
-    return v < 0.65 ? 'round' : 'none';
-  }
-  function paintRoundRug(g) {
-    const img = typeof SCENERY !== 'undefined' && SCENERY.get('dec_tappeto');
-    if (!img) return;
-    const w = img.width / 3, h = img.height / 3;
-    g.drawImage(img, Math.round((A.x0 + A.x1 - w) / 2), Math.round((A.y0 + A.y1 - h) / 2), w, h);
+    return 'none';
   }
 
   function paintArenaMark(g, room, rand) {
@@ -1245,8 +1138,6 @@
     if (room.theme === 'saloon') {
       const rug = envName && envName !== 'paese' ? 'none' : rugOf(room);
       paintSaloonFloor(g, rand, rw, rh, rug !== 'runner' || (envName && envName !== 'paese'));
-      if (rug === 'round') paintRoundRug(g);
-      paintDecals(g, room);
       paintPits(g, room);
       if (room.arena) paintArenaMark(g, room, rand);
       paintSolids(g, room.solids, 'saloon', rand);
@@ -1257,7 +1148,6 @@
       paintWalls(g, 'saloon', rand, rw, rh);
     } else {
       paintStreetFloor(g, rand, rw, rh);
-      paintDecals(g, room);
       paintPits(g, room);
       if (room.arena) paintArenaMark(g, room, rand);
       paintSolids(g, room.solids, 'street', rand);
