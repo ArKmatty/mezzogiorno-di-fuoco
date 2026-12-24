@@ -10,7 +10,7 @@ var SCENERY = (function () {
     eroe_roll_davanti: { strip: true }, eroe_roll_lato: { strip: true }, eroe_roll_dietro: { strip: true },
     proj_player: {}, proj_enemy: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
     floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
-    wall_saloon: {}, wall_strada: {}, door_leaf: {},
+    wall_saloon: {}, wall_strada: {}, door_leaf: {}, fx_boom: {},
     bandito_walk: { strip: true },
   };
   // questi file sono gia' alla grandezza di schermo: 3 pixel per unita' di gioco

@@ -949,6 +949,24 @@
   }
 
   // blocchi piccoli o bassi: coperture vere invece di un pezzo di muro
+  // ombra a terra con la forma dell'oggetto: la sagoma schiacciata alla base, spostata in basso a destra
+  const silhouettes = new Map();
+  function castShadow(g, img, x, baseY, w, h) {
+    let sil = silhouettes.get(img);
+    if (!sil) {
+      sil = document.createElement('canvas'); sil.width = img.width; sil.height = img.height;
+      const c = sil.getContext('2d');
+      c.drawImage(img, 0, 0);
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = '#1c0b08';
+      c.fillRect(0, 0, sil.width, sil.height);
+      silhouettes.set(img, sil);
+    }
+    g.save(); g.globalAlpha = 0.34;
+    g.drawImage(sil, x + 4, baseY + 4 - h * 0.6, w, h * 0.6);
+    g.restore();
+  }
+
   function paintCoverSprite(g, s, theme) {
     const small = s.w <= 80 && s.h <= 80, low = s.h <= 40 && s.w > 80;
     if ((!small && !low) || s.h > s.w * 1.8 || typeof SCENERY === 'undefined') return false;
@@ -956,7 +974,7 @@
     const own = envName && SCENERY.get('amb_' + envName + '_rip' + (Math.abs(Math.round(s.x * 7 + s.y * 3)) % 5));
     if (own) {
       const oh = s.h + 12, on = Math.max(1, Math.round(s.w / (oh * own.width / own.height))), ow = s.w / on;
-      g.save(); g.globalAlpha = 0.28; rect(g, s.x + 3, s.y + 5, s.w, s.h, '#140b07'); g.restore();
+      for (let i = 0; i < on; i++) castShadow(g, own, s.x + i * ow, s.y + s.h, ow, oh);
       for (let i = 0; i < on; i++) g.drawImage(own, s.x + i * ow, s.y + s.h - oh, ow, oh);
       return true;
     }
@@ -970,7 +988,7 @@
       const bar = SCENERY.get(s.w > 120 ? 'cop_banco_lungo' : ['cop_banco_corto', 'cop_panca', 'cop_catasta'][Math.floor((s.y - A.y0) / 42) % 3]);
       if (bar) {
         const bh = s.w * bar.height / bar.width;
-        g.save(); g.globalAlpha = 0.28; rect(g, s.x + 3, s.y + 5, s.w, s.h, '#140b07'); g.restore();
+        castShadow(g, bar, s.x, s.y + s.h, s.w, bh);
         g.drawImage(bar, s.x, s.y + s.h - bh, s.w, bh);
         return true;
       }
@@ -979,7 +997,7 @@
     const img = SCENERY.get(id);
     if (!img) return false;
     const h = s.h + 12, n = Math.max(1, Math.round(s.w / (h * img.width / img.height))), w = s.w / n;
-    g.save(); g.globalAlpha = 0.28; rect(g, s.x + 3, s.y + 5, s.w, s.h, '#140b07'); g.restore();
+    for (let i = 0; i < n; i++) castShadow(g, img, s.x + i * w, s.y + s.h, w, h);
     for (let i = 0; i < n; i++) g.drawImage(img, s.x + i * w, s.y + s.h - h, w, h);
     return true;
   }

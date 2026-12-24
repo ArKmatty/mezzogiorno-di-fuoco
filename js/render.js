@@ -1108,7 +1108,9 @@ function drawParticles(g, t) {
     }
   }
   g.globalAlpha = 1;
-  for (let i = 0; i < G.booms.length; i++) {
+  const sheet = typeof SCENERY !== 'undefined' && SCENERY.get('fx_boom');
+  if (sheet) drawBoomSprites(g, sheet);
+  for (let i = 0; i < (sheet ? 0 : G.booms.length); i++) {
     const b = G.booms[i];
     const k = clamp(b.life / b.max, 0, 1);
     g.globalAlpha = 0.55 * k;
@@ -1119,6 +1121,27 @@ function drawParticles(g, t) {
     g.globalAlpha = 0.45 * k;
     g.strokeStyle = '#e8761e'; g.lineWidth = 2;
     g.beginPath(); g.arc(b.x, b.y, b.r * (1.2 - 0.2 * k), 0, TAU); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+// esplosioni disegnate (scripts/boom.js, 16 fotogrammi 200x180); durano piu' del lampo di gioco,
+// che resta com'e' per danni e inneschi, quindi qui se ne tiene un elenco a parte
+const boomSeen = new WeakSet();
+let boomFx = [];
+function drawBoomSprites(g, sheet) {
+  const DUR = 0.55;
+  for (const b of G.booms) if (!boomSeen.has(b)) { boomSeen.add(b); boomFx.push({ x: b.x, y: b.y, r: b.r, t0: G.runTime }); }
+  boomFx = boomFx.filter((f) => G.runTime >= f.t0 && G.runTime - f.t0 < DUR);
+  for (const f of boomFx) {
+    const t = (G.runTime - f.t0) / DUR, n = Math.min(15, Math.floor(t * 16)), u = f.r / 74 * 0.75;
+    g.globalAlpha = 0.88 * (t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6);
+    // il manifest ritaglia il foglio al contenuto: si tolgono i bordi tagliati
+    const [ox, oy] = SPRITE_MANIFEST.fx_boom.rects[0];
+    g.drawImage(sheet, (n % 4) * 200 - ox, Math.floor(n / 4) * 180 - oy, 200, 180, f.x - 100 * u, f.y - 110 * u, 200 * u, 180 * u);
+    // il raggio vero del colpo, appena accennato
+    g.globalAlpha = 0.35 * (1 - t);
+    g.strokeStyle = '#ffb52e'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(f.x, f.y, f.r * (0.8 + 0.25 * t), 0, TAU); g.stroke();
   }
   g.globalAlpha = 1;
 }

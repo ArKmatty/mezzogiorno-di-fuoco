@@ -1476,6 +1476,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "fx_boom": {
+  "file": "assets/sprites/fx_boom.png",
+  "rects": [
+   [
+    25,
+    56,
+    769,
+    595
+   ]
+  ]
+ },
  "fx_dust_puff": {
   "file": "assets/sprites/fx_dust_puff.png",
   "rects": [
