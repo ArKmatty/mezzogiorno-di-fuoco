@@ -56,7 +56,7 @@ function startEvent() {
     ev.phase = 'siege';
     const n = 4 + G.floor;
     for (let i = 0; i < n && doors.length; i++) {
-      room.reinforce.push({ t: 1 + Math.floor(i / 2) * 3.2 + (i % 2) * 0.4, type: pickReinforceType(G.floor), dir: doors[i % doors.length].dir, state: 'wait', warnT: 0, done: false, elite: false });
+      room.reinforce.push({ t: 1 + Math.floor(i / 2) * 3.2 + (i % 2) * 0.4, type: pickReinforceType(G.floor), door: doors[i % doors.length].key, state: 'wait', warnT: 0, done: false, elite: false });
     }
     G.title = { main: 'ARRIVA LA BANDA!', sub: 'RESISTI', t: 0, life: 2 };
     Sfx.setMusicMood('combat');

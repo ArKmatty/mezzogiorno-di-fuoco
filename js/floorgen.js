@@ -17,6 +17,11 @@
   const DIR_LIST = ['N', 'E', 'S', 'W'];
   const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
   const GRID_LIMIT = 3;
+  // una porta per ogni casella del muro: 'N' 'E' 'S' 'W' per la prima (da sinistra o dall'alto),
+  // 'N1' 'S1' per la seconda colonna, 'E1' 'W1' per la seconda riga
+  const DOOR_KEYS = DIR_LIST.concat(DIR_LIST.map(function (d) { return d + '1'; }));
+  // stanze grandi: larghezza e altezza in caselle, peso di scelta
+  const BIG_SIZES = [[2, 1, 0.4], [1, 2, 0.3], [2, 2, 0.3]];
   const EVENT_TYPES = ['duel', 'poker', 'pact', 'prisoner'];
   const TYPE_DESC = {
     duel: 'DUELLO', poker: 'POKER', pact: 'UN FORESTIERO', prisoner: 'PRIGIONIERO',
@@ -35,16 +40,34 @@
     }
     return arr;
   }
-  function makeNode(id, gx, gy, theme) {
+  function makeNode(id, gx, gy, theme, w, h) {
     return {
-      id: id, gx: gx, gy: gy, type: 'combat', theme: theme, layer: 0,
+      id: id, gx: gx, gy: gy, w: w || 1, h: h || 1, type: 'combat', theme: theme, layer: 0,
       visited: false, chest: false, secret: false, secretSide: 'L', secretY: 208,
       hazard: null, shapeId: null,
       doors: { N: null, E: null, S: null, W: null },
     };
   }
-  function link(a, b, dir) { a.doors[dir] = b.id; b.doors[OPP[dir]] = a.id; }
-  function degree(n) { let d = 0; for (let i = 0; i < 4; i++) if (n.doors[DIR_LIST[i]] != null) d++; return d; }
+  function isBig(n) { return n.w * n.h > 1; }
+  function doorDir(key) { return key.charAt(0); }
+  function doorIndex(key) { return key.length > 1 ? 1 : 0; }
+  // casella della stanza su cui si apre la porta e casella che le sta di fronte
+  function doorCells(n, key) {
+    const d = doorDir(key), i = doorIndex(key);
+    const x = d === 'W' ? n.gx : d === 'E' ? n.gx + n.w - 1 : n.gx + i;
+    const y = d === 'N' ? n.gy : d === 'S' ? n.gy + n.h - 1 : n.gy + i;
+    return { x: x, y: y, nx: x + DIRS[d][0], ny: y + DIRS[d][1] };
+  }
+  function slotsOf(n) {
+    return DOOR_KEYS.filter(function (k) { return !doorIndex(k) || (doorDir(k) === 'N' || doorDir(k) === 'S' ? n.w : n.h) > 1; });
+  }
+  // un muro intero senza porte
+  function wallFree(n, dir) { return n.doors[dir] == null && n.doors[dir + '1'] == null; }
+  function degree(n) {
+    const seen = {};
+    DOOR_KEYS.forEach(function (k) { if (n.doors[k] != null) seen[n.doors[k]] = true; });
+    return Object.keys(seen).length;
+  }
   function flipTheme(t) { return t === 'saloon' ? 'street' : 'saloon'; }
 
   // genera il piano completo. rand: funzione 0..1 (default Math.random)
@@ -61,29 +84,60 @@
     start.type = 'start';
     nodes.push(start); cells[key(0, 0)] = start;
     const recent = [start];
-    let guard = 0;
+    let guard = 0, bigLeft = rng() < 0.35 ? 2 : 1;
+    // stanza nuova sulla griglia: una porta su ogni casella che ne tocca un'altra
+    function place(gx, gy, w, h) {
+      const n = makeNode(nodes.length, gx, gy, rng() < 0.62 ? startTheme : flipTheme(startTheme), w, h);
+      nodes.push(n);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells[key(gx + x, gy + y)] = n;
+      slotsOf(n).forEach(function (k) {
+        if (n.doors[k] === undefined) n.doors[k] = null;
+        const c = doorCells(n, k), o = cells[key(c.nx, c.ny)];
+        if (!o) return;
+        n.doors[k] = o.id;
+        o.doors[facingKey(o, doorDir(k), c.nx, c.ny)] = n.id;
+      });
+      return n;
+    }
+    function fits(gx, gy, w, h) {
+      for (let y = gy; y < gy + h; y++) for (let x = gx; x < gx + w; x++) {
+        if (Math.abs(x) > GRID_LIMIT || Math.abs(y) > GRID_LIMIT || cells[key(x, y)]) return false;
+      }
+      return true;
+    }
+    // stanze gia presenti che confinano con quella nuova
+    function touching(gx, gy, w, h) {
+      const probe = { gx: gx, gy: gy, w: w, h: h }, out = [];
+      slotsOf(probe).forEach(function (k) {
+        const c = doorCells(probe, k), o = cells[key(c.nx, c.ny)];
+        if (o && out.indexOf(o) < 0) out.push(o);
+      });
+      return out;
+    }
+    function pickSize() {
+      let r = rng();
+      for (let i = 0; i < BIG_SIZES.length; i++) { r -= BIG_SIZES[i][2]; if (r <= 0) return BIG_SIZES[i]; }
+      return BIG_SIZES[0];
+    }
     function growTree(limit) {
       while (nodes.length < limit && guard++ < 900) {
         let base;
         if (rng() < 0.55 && recent.length) base = recent[Math.floor(rng() * recent.length)];
         else base = nodes[Math.floor(rng() * nodes.length)];
-        const dirs = shuffle(DIR_LIST.slice(), rng);
-        for (let di = 0; di < dirs.length; di++) {
-          const d = dirs[di];
-          const nx = base.gx + DIRS[d][0], ny = base.gy + DIRS[d][1];
-          if (Math.abs(nx) > GRID_LIMIT || Math.abs(ny) > GRID_LIMIT) continue;
-          if (cells[key(nx, ny)]) continue;
+        // le ultime stanze del piano sono grandi per forza, se ancora ne manca una
+        const big = bigLeft > 0 && (rng() < 0.22 || limit - nodes.length <= bigLeft + 1);
+        const size = big ? pickSize() : [1, 1], w = size[0], h = size[1];
+        const slots = shuffle(slotsOf(base), rng);
+        for (let di = 0; di < slots.length; di++) {
+          const d = doorDir(slots[di]), c = doorCells(base, slots[di]);
+          // la stanza grande puo sporgere da un lato o dall'altro della porta
+          const slip = Math.floor(rng() * 2);
+          const gx = d === 'E' ? c.nx : d === 'W' ? c.nx - w + 1 : c.nx - slip * (w - 1);
+          const gy = d === 'S' ? c.ny : d === 'N' ? c.ny - h + 1 : c.ny - slip * (h - 1);
           // la stanza nuova tocca solo quella da cui nasce: niente porte involontarie
-          let touch = 0;
-          for (let oi = 0; oi < 4; oi++) {
-            const od = DIR_LIST[oi];
-            if (cells[key(nx + DIRS[od][0], ny + DIRS[od][1])]) touch++;
-          }
-          if (touch !== 1) continue;
-          const theme = rng() < 0.62 ? startTheme : flipTheme(startTheme);
-          const n = makeNode(nodes.length, nx, ny, theme);
-          nodes.push(n); cells[key(nx, ny)] = n;
-          link(base, n, d);
+          if (!fits(gx, gy, w, h) || touching(gx, gy, w, h).length !== 1) continue;
+          const n = place(gx, gy, w, h);
+          if (big) bigLeft--;
           recent.push(n); if (recent.length > 4) recent.shift();
           break;
         }
@@ -95,25 +149,14 @@
       const cands = [];
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
-        for (let di = 0; di < 4; di++) {
-          const d = DIR_LIST[di];
-          const nx = n.gx + DIRS[d][0], ny = n.gy + DIRS[d][1];
-          if (Math.abs(nx) > GRID_LIMIT || Math.abs(ny) > GRID_LIMIT || cells[key(nx, ny)]) continue;
-          const nb = [];
-          for (let oi = 0; oi < 4; oi++) {
-            const od = DIR_LIST[oi];
-            const o = cells[key(nx + DIRS[od][0], ny + DIRS[od][1])];
-            if (o) nb.push({ o: o, dir: od });
-          }
-          if (nb.length >= 2) cands.push({ nx: nx, ny: ny, nb: nb });
-        }
+        slotsOf(n).forEach(function (k) {
+          const c = doorCells(n, k);
+          if (fits(c.nx, c.ny, 1, 1) && touching(c.nx, c.ny, 1, 1).length >= 2) cands.push(c);
+        });
       }
       if (!cands.length) break;
       const c = cands[Math.floor(rng() * cands.length)];
-      const theme = rng() < 0.62 ? startTheme : flipTheme(startTheme);
-      const n = makeNode(nodes.length, c.nx, c.ny, theme);
-      nodes.push(n); cells[key(c.nx, c.ny)] = n;
-      for (let i = 0; i < c.nb.length; i++) link(n, c.nb[i].o, c.nb[i].dir);
+      place(c.nx, c.ny, 1, 1);
       loops++;
     }
     growTree(target);
@@ -121,18 +164,18 @@
     const queue = [start]; start.layer = 0;
     for (let qi = 0; qi < queue.length; qi++) {
       const cur = queue[qi];
-      for (let di = 0; di < 4; di++) {
-        const nid = cur.doors[DIR_LIST[di]];
+      for (let di = 0; di < DOOR_KEYS.length; di++) {
+        const nid = cur.doors[DOOR_KEYS[di]];
         if (nid == null) continue;
         const nb = nodes[nid];
         if (nb.layer === 0 && nb !== start) { nb.layer = cur.layer + 1; queue.push(nb); }
       }
     }
-    // il boss: una stanza lontana con il muro nord libero (porta d'uscita del piano)
+    // il boss: una stanza lontana da una casella, col muro nord libero (porta d'uscita del piano)
     let maxLayer = 0;
     for (let i = 0; i < nodes.length; i++) if (nodes[i].layer > maxLayer) maxLayer = nodes[i].layer;
-    let bossCands = nodes.filter(function (n) { return n !== start && n.doors.N == null && n.layer >= maxLayer - 1; });
-    if (!bossCands.length) bossCands = nodes.filter(function (n) { return n !== start && n.doors.N == null; });
+    let bossCands = nodes.filter(function (n) { return n !== start && !isBig(n) && n.doors.N == null && n.layer >= maxLayer - 1; });
+    if (!bossCands.length) bossCands = nodes.filter(function (n) { return n !== start && !isBig(n) && n.doors.N == null; });
     const boss = bossCands.length ? bossCands[Math.floor(rng() * bossCands.length)] : nodes[nodes.length - 1];
     boss.type = 'boss';
     // tesoro: vicolo cieco lontano
@@ -157,8 +200,8 @@
     const open = {}; open[start.id] = true;
     for (const reach = [start]; reach.length;) {
       const cur = reach.pop();
-      DIR_LIST.forEach(function (d) {
-        const nid = cur.doors[d];
+      DOOR_KEYS.forEach(function (k) {
+        const nid = cur.doors[k];
         if (nid != null && nid !== boss.id && !open[nid]) { open[nid] = true; reach.push(nodes[nid]); }
       });
     }
@@ -167,7 +210,7 @@
     let elite = pickFrom(elitePool.length ? elitePool : elitePool2);
     if (elite) elite.type = 'elite';
     // bottega: una per piano, meglio in un vicolo cieco, sempre raggiungibile senza la chiave
-    const shopPool = nodes.filter(function (n) { return n.type === 'combat' && open[n.id]; });
+    const shopPool = nodes.filter(function (n) { return n.type === 'combat' && !isBig(n) && open[n.id]; });
     const shopLeaf = shopPool.filter(function (n) { return degree(n) === 1; });
     const shopFrom = shopLeaf.length ? shopLeaf : shopPool;
     if (shopFrom.length) shopFrom[Math.floor(rng() * shopFrom.length)].type = 'shop';
@@ -177,25 +220,27 @@
     }
     // crepe segrete: 0-2 per piano, su muri laterali liberi da porte
     const secPool = nodes.filter(function (n) {
-      return (n.type === 'combat' || n.type === 'elite') && (n.doors.W == null || n.doors.E == null);
+      return (n.type === 'combat' || n.type === 'elite') && (wallFree(n, 'W') || wallFree(n, 'E'));
     });
     const wantCracks = (rng() < 0.72 ? 1 : 0) + (rng() < 0.35 ? 1 : 0);
     for (let ci = 0; ci < wantCracks && secPool.length; ci++) {
       const sn = secPool.splice(Math.floor(rng() * secPool.length), 1)[0];
       sn.secret = true;
-      sn.secretSide = sn.doors.W == null ? 'L' : 'R';
+      sn.secretSide = wallFree(sn, 'W') ? 'L' : 'R';
       sn.secretY = [152, 208, 266][Math.floor(rng() * 3)];
     }
     // stanze evento: una al primo piano, poi due diverse; mai dove c'e una crepa
-    const evPool = shuffle(nodes.filter(function (n) { return n.type === 'combat' && !n.secret && n !== start; }), rng);
+    const evPool = shuffle(nodes.filter(function (n) { return n.type === 'combat' && !n.secret && !isBig(n); }), rng);
     const evTypes = shuffle(EVENT_TYPES.slice(), rng);
     for (let i = 0; i < (floor === 1 ? 1 : 2) && i < evPool.length; i++) evPool[i].type = evTypes[i];
+    // capita di rado: niente posto per il boss o per la bottega, si rifa il piano
+    if (isBig(boss) || boss.doors.N != null || !shopFrom.length) return generate(floor, rng);
     // limiti della griglia per il disegno della mappa
     let minX = 9, maxX = -9, minY = 9, maxY = -9;
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
-      if (n.gx < minX) minX = n.gx; if (n.gx > maxX) maxX = n.gx;
-      if (n.gy < minY) minY = n.gy; if (n.gy > maxY) maxY = n.gy;
+      if (n.gx < minX) minX = n.gx; maxX = Math.max(maxX, n.gx + n.w - 1);
+      if (n.gy < minY) minY = n.gy; maxY = Math.max(maxY, n.gy + n.h - 1);
     }
     return {
       floor: floor, nodes: nodes, startId: start.id, bossId: boss.id,
@@ -211,11 +256,22 @@
     const n = nodeOf(plan, id);
     if (!n) return [];
     const out = [];
-    for (let i = 0; i < 4; i++) {
-      const dir = DIR_LIST[i];
-      if (n.doors[dir] != null) out.push({ dir: dir, id: n.doors[dir], node: nodeOf(plan, n.doors[dir]) });
-    }
+    DOOR_KEYS.forEach(function (k) {
+      if (n.doors[k] != null) out.push({ key: k, dir: doorDir(k), id: n.doors[k], node: nodeOf(plan, n.doors[k]) });
+    });
     return out;
+  }
+  // porta della stanza n che, dal lato opposto a dir, si apre sulla casella (x, y)
+  function facingKey(n, dir, x, y) {
+    const side = OPP[dir];
+    return side + ((side === 'N' || side === 'S' ? x - n.gx : y - n.gy) > 0 ? '1' : '');
+  }
+  // uscendo da una porta, quella da cui si entra nella stanza accanto
+  function entryKey(plan, id, k) {
+    const n = nodeOf(plan, id), to = n && nodeOf(plan, n.doors[k]);
+    if (!to) return null;
+    const c = doorCells(n, k);
+    return facingKey(to, doorDir(k), c.nx, c.ny);
   }
   function parentsOf(plan, id) {
     const n = nodeOf(plan, id);
@@ -228,8 +284,7 @@
   function isPreBoss(plan, id) {
     const n = nodeOf(plan, id);
     if (!n) return false;
-    for (let i = 0; i < 4; i++) if (n.doors[DIR_LIST[i]] === plan.bossId) return true;
-    return false;
+    return DOOR_KEYS.some(function (k) { return n.doors[k] === plan.bossId; });
   }
   function reachableFrom(plan, id) {
     const seen = {};
@@ -239,14 +294,15 @@
       if (seen[cur]) continue;
       seen[cur] = true;
       const n = nodeOf(plan, cur);
-      if (n) for (let i = 0; i < 4; i++) {
-        const nid = n.doors[DIR_LIST[i]];
+      if (n) for (let i = 0; i < DOOR_KEYS.length; i++) {
+        const nid = n.doors[DOOR_KEYS[i]];
         if (nid != null && !seen[nid]) stack.push(nid);
       }
     }
     return seen;
   }
-  // posizioni per la mappa a schermo: griglia reale del piano, nord in alto
+  // posizioni per la mappa a schermo: griglia reale del piano, nord in alto; x e y sono il centro
+  // della stanza, cw e ch la misura di una casella
   function layout(plan, x, y, w, h) {
     const spanX = Math.max(1, plan.maxX - plan.minX), spanY = Math.max(1, plan.maxY - plan.minY);
     const cw = w / (spanX + 1), chh = h / (spanY + 1);
@@ -255,19 +311,20 @@
       const n = plan.nodes[i];
       out.push({
         id: n.id,
-        x: Math.round(x + cw * (n.gx - plan.minX + 0.5)),
-        y: Math.round(y + chh * (n.gy - plan.minY + 0.5)),
-        type: n.type, gx: n.gx, gy: n.gy, layer: n.layer,
+        x: Math.round(x + cw * (n.gx - plan.minX + n.w / 2)),
+        y: Math.round(y + chh * (n.gy - plan.minY + n.h / 2)),
+        type: n.type, gx: n.gx, gy: n.gy, layer: n.layer, cw: cw, ch: chh,
       });
     }
     return out;
   }
 
   return {
-    FLOOR_ROOMS: FLOOR_ROOMS, DIRS: DIRS, DIR_LIST: DIR_LIST, OPP: OPP,
+    FLOOR_ROOMS: FLOOR_ROOMS, DIRS: DIRS, DIR_LIST: DIR_LIST, OPP: OPP, DOOR_KEYS: DOOR_KEYS,
     TYPE_DESC: TYPE_DESC, EVENT_TYPES: EVENT_TYPES,
     generate: generate, nodeOf: nodeOf, neighborsOf: neighborsOf,
     parentsOf: parentsOf, isPreBoss: isPreBoss,
     layout: layout, reachableFrom: reachableFrom,
+    doorDir: doorDir, doorIndex: doorIndex, doorCells: doorCells, slotsOf: slotsOf, entryKey: entryKey, isBig: isBig, wallFree: wallFree,
   };
 });

@@ -534,9 +534,45 @@ test('mappa del piano: ogni volta diversa, con qualche stanza speciale', functio
   const g = loadGame();
   g.run(SEED);
   g.run('startRun();');
-  const r = JSON.parse(g.run('(function () { const maps = new Set(); let big = 0; for (let i = 0; i < 40; i++) { const p = makeFloorPlan(1); maps.add(p.nodes.map(function (n) { return n.gx + ":" + n.gy + ":" + n.shapeId; }).join()); big += p.nodes.filter(function (n) { return DATA.SPECIAL_SHAPES[n.shapeId]; }).length; } return JSON.stringify({ maps: maps.size, big: big }); })()'));
+  const r = JSON.parse(g.run('(function () { const maps = new Set(); let big = 0; for (let i = 0; i < 40; i++) { const p = makeFloorPlan(1); maps.add(p.nodes.map(function (n) { return n.gx + ":" + n.gy + ":" + n.shapeId; }).join()); big += p.nodes.filter(function (n) { return n.w * n.h > 1; }).length; } return JSON.stringify({ maps: maps.size, big: big }); })()'));
   assert.strictEqual(r.maps, 40);
-  assert.ok(r.big > 15 && r.big < 70, 'stanze speciali su 40 piani: ' + r.big);
+  assert.ok(r.big >= 40 && r.big <= 80, 'stanze speciali su 40 piani: ' + r.big);
+});
+
+test('stanze grandi: la forma corrisponde alle caselle e le porte stanno al centro di ognuna', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  const r = JSON.parse(g.run('(function () { const bad = [], seen = {}; toMenu(); startRun(); for (let i = 0; i < 60; i++) { const f = 1 + i % 4; G.floor = f; G.floorPlan = makeFloorPlan(f); G.rooms = {}; G.secretRooms = {};'
+    + ' G.floorPlan.nodes.filter(function (n) { return n.w * n.h > 1; }).forEach(function (n) { G.node = n.id; enterNode(f, n.id, {}); const m = G.room; seen[m.shapeId] = 1;'
+    + ' if (m.sx !== n.w || m.sy !== n.h) bad.push("misura " + m.shapeId);'
+    + ' const want = Object.keys(n.doors).filter(function (k) { return n.doors[k] != null; }).length; if (m.doors.length !== want) bad.push("porte " + m.shapeId);'
+    + ' m.doors.forEach(function (d) { if (hitCollider(doorInside(d.key, 34).x, doorInside(d.key, 34).y, 8, true)) bad.push("ingombro " + m.shapeId + d.key); }); }); }'
+    + ' return JSON.stringify({ bad: bad, seen: Object.keys(seen).sort() }); })()'));
+  assert.deepStrictEqual(r.bad, []);
+  assert.deepStrictEqual(r.seen, ['cratere', 'double', 'terrazzi', 'valico', 'vicolo', 'long'].sort(), 'forme uscite: ' + r.seen);
+});
+
+test('stanze grandi: si esce camminando da ogni porta e si rientra da quella di fronte', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  const r = JSON.parse(g.run('(function () { const bad = [], keys = {}; toMenu(); startRun(); for (let i = 0; i < 40; i++) { G.floor = 2; G.floorPlan = makeFloorPlan(2); G.floorPlan.hasKey = true; G.rooms = {}; G.secretRooms = {};'
+    + ' const n = G.floorPlan.nodes.find(function (o) { return o.w * o.h > 1; }); if (!n) continue;'
+    + ' Object.keys(n.doors).filter(function (k) { return n.doors[k] != null; }).forEach(function (k) { G.node = n.id; enterNode(2, n.id, {}); G.enemies = []; G.room.reinforce = []; G.room.cleared = true; G.door.state = "open"; G.state = "playing"; keys[k] = 1;'
+    + ' const at = doorInside(k, 8); G.player.x = at.x; G.player.y = at.y; updatePlayer(0.001); if (G.state !== "transitionOut") { bad.push("chiusa " + k); return; }'
+    + ' finishTransitionOut(); if (G.node !== n.doors[k]) bad.push("meta " + k); const back = G.room.doors.find(function (d) { return Math.hypot(d.x - G.player.x, d.y - G.player.y) < 40; }); if (!back || back.target !== n.id) bad.push("ritorno " + k); }); }'
+    + ' return JSON.stringify({ bad: bad, keys: Object.keys(keys).length }); })()'));
+  assert.deepStrictEqual(r.bad, []);
+  assert.strictEqual(r.keys, 8, 'porte provate: ' + r.keys);
+});
+
+test('stanze grandi: i rinforzi entrano dalla loro porta', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run(SEED);
+  g.run('goCombat(); var room = buildRoom({ floor: 1, node: 1, theme: "street", shapeId: "double", kind: "combat", count: 2, w: 2, h: 2 }); room.doors = makeRoomDoors({ doors: { E1: 3, N: 4 } }, "combat"); G.room = room; G.enemies = []; spawnReinforcement(room, { type: "pistolero", door: "E1" });');
+  assert.ok(g.run('G.enemies[0].x > A.x1 - 40 && Math.abs(G.enemies[0].y - 485) < 2'), 'il rinforzo non entra dalla seconda porta a est');
 });
 
 test('sfondi: resta in memoria solo la stanza in cui si e', function () {

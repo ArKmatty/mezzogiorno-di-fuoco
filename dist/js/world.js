@@ -40,12 +40,14 @@ function dynPlaceOk(room, x, y, rad, small) {
   const cx = CFG.door.centerX;
   if (x - rad < A.x0 + 14 || x + rad > A.x1 - 14 || y - rad < A.y0 + (small ? 10 : 26) || y + rad > A.y1 - 14) return false;
   if (Math.hypot(x - CFG.spawn.x, y - CFG.spawn.y) < 54 + rad) return false;
-  if (pointRectDist(x, y, cx - 36, 44, 72, small ? 40 : 72) < rad + (small ? 8 : 18)) return false;
   if (Math.hypot(x - cx, y - (A.y0 + 84)) < rad + 34) return false;
-  // niente arredi davanti alle porte laterali e a quella in basso
-  const cy = (A.y0 + A.y1) / 2;
-  if (Math.abs(y - cy) < 30 + rad && (x < A.x0 + 34 + rad || x > A.x1 - 34 - rad)) return false;
-  if (Math.abs(x - cx) < 34 + rad && y > A.y1 - 34 - rad) return false;
+  // niente arredi davanti alle porte
+  if (FloorGen.slotsOf({ w: room.sx, h: room.sy }).some(function (k) {
+    const d = doorSpot(k), dir = FloorGen.doorDir(k);
+    if (dir === 'N') return pointRectDist(x, y, d.x - 36, 44, 72, small ? 40 : 72) < rad + (small ? 8 : 18);
+    if (dir === 'S') return Math.abs(x - d.x) < 34 + rad && y > A.y1 - 34 - rad;
+    return Math.abs(y - d.y) < 30 + rad && Math.abs(x - d.x) < 34 + rad;
+  })) return false;
   if (room.crack && Math.hypot(x - room.crack.px, y - room.crack.py) < rad + 32) return false;
   for (let i = 0; i < room.colliders.length; i++) if (colliderDistPoint(room.colliders[i], x, y) < rad + 13) return false;
   for (let i = 0; i < room.staticProps.length; i++) if (staticGap(room.staticProps[i], x, y) < rad + 20) return false;
@@ -434,7 +436,7 @@ function inCoverAt(room, x, y, px, py) {
   if (!losClear(room, x, y - 2, px, py - 1)) return true;
   return dynCoverBlocks(room, x, y, px, py);
 }
-function placeCrackCandidate(room, side, y) {
+function placeCrackCandidate(room, side, y, doors) {
   const sides = [side === 'R' ? 'R' : 'L', side === 'R' ? 'L' : 'R'];
   const ys = [y || 208, 208, 152, 266, 180, 240, 120, 296];
   for (let si = 0; si < sides.length; si++) {
@@ -442,7 +444,8 @@ function placeCrackCandidate(room, side, y) {
       const sy = Math.round(44 + (ys[yi] - 44) * (room.sy || 1));
       if (sy < A.y0 + 56 || sy > A.y1 - 38) continue;
       const px = sides[si] === 'L' ? A.x0 + 30 : A.x1 - 30;
-      let ok = true;
+      const wall = sides[si] === 'L' ? 'W' : 'E';
+      let ok = !['', '1'].some(function (i) { return doors && doors[wall + i] != null && Math.abs(doorSpot(wall + i).y - sy) < 48; });
       for (let k = 0; k < room.colliders.length && ok; k++) if (colliderDistPoint(room.colliders[k], px, sy) < 15) ok = false;
       for (let k = 0; k < room.dyn.length && ok; k++) if (room.dyn[k].big && dynGap(room.dyn[k], px, sy) < 15) ok = false;
       if (ok) return { side: sides[si], y: sy, broken: false, px: sides[si] === 'L' ? A.x0 + 9 : A.x1 - 9, py: sy };
@@ -511,14 +514,16 @@ function pickSpawns(room, grid, reach, count, rnd, from) {
   for (let i = fixed.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = fixed[i]; fixed[i] = fixed[j]; fixed[j] = t; }
   fixed.length = Math.min(fixed.length, count);
   const pool = count * 5 + 10;
+  const slots = FloorGen.slotsOf({ w: room.sx, h: room.sy }).map(function (k) { const d = doorSpot(k); d.dir = FloorGen.doorDir(k); return d; });
   while ((hidden.length + open.length) < pool && tries < 3400) {
     tries++;
     const x = A.x0 + 26 + rnd() * (A.x1 - A.x0 - 52);
     const y = A.y0 + 70 + rnd() * (A.y1 - A.y0 - 92);
-    const cy = (A.y0 + A.y1) / 2;
     if (Math.hypot(x - src.x, y - src.y) < minD) continue;
-    if (Math.abs(x - CFG.door.centerX) < 54 && (y < A.y0 + 100 || y > A.y1 - 72)) continue;
-    if (Math.abs(y - cy) < 58 && (x < A.x0 + 64 || x > A.x1 - 64)) continue;
+    if (slots.some(function (d) {
+      const dx = Math.abs(x - d.x), dy = Math.abs(y - d.y);
+      return d.dir === 'N' ? dx < 54 && dy < 100 : d.dir === 'S' ? dx < 54 && dy < 72 : dy < 58 && dx < 64;
+    })) continue;
     if (!spotWalkable(room, x, y, 11)) continue;
     const cell = cellAt(grid, x, y);
     if (!reach[cell]) continue;
@@ -541,38 +546,28 @@ function pickSpawns(room, grid, reach, count, rnd, from) {
   for (let i = picks.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = picks[i]; picks[i] = picks[j]; picks[j] = t; }
   return picks;
 }
-// porte della stanza: una per ogni vicino del piano, piu l'uscita del boss
+// porte della stanza: una per ogni casella che ha un vicino, piu l'uscita del boss
 function makeRoomDoors(pnode, kind) {
   const doors = [];
-  const cx = CFG.door.centerX, cy = Math.round((A.y0 + A.y1) / 2);
-  const add = function (dir, target) {
-    const x = dir === 'W' ? A.x0 : dir === 'E' ? A.x1 : cx;
-    const y = dir === 'N' ? A.y0 : dir === 'S' ? A.y1 : cy;
-    doors.push({ dir: dir, target: target, x: x, y: y, warnT: 0, knockT: 0 });
+  const add = function (key, target) {
+    doors.push(Object.assign({ key: key, dir: FloorGen.doorDir(key), target: target, warnT: 0, knockT: 0 }, doorSpot(key)));
   };
   const pd = (pnode && pnode.doors) || {};
-  for (let i = 0; i < FloorGen.DIR_LIST.length; i++) {
-    const dir = FloorGen.DIR_LIST[i];
-    if (pd[dir] != null) add(dir, pd[dir]);
-  }
+  FloorGen.DOOR_KEYS.forEach(function (k) { if (pd[k] != null) add(k, pd[k]); });
   if (kind === 'boss' && pd.N == null) add('N', 'next');
   if (kind === 'secret') add('S', 'back');
   return doors;
 }
-function doorByDir(room, dir) {
-  if (!room || !room.doors) return null;
-  for (let i = 0; i < room.doors.length; i++) if (room.doors[i].dir === dir) return room.doors[i];
-  return null;
+function doorByKey(room, key) {
+  return (room && room.doors && room.doors.find(function (d) { return d.key === key; })) || null;
+}
+// punto dentro la stanza davanti a una porta, a off passi dal muro
+function doorInside(key, off) {
+  const d = doorSpot(key), dir = FloorGen.DIRS[FloorGen.doorDir(key)];
+  return { x: d.x - dir[0] * off, y: d.y - dir[1] * off };
 }
 // punto d'ingresso nella stanza quando si arriva da una porta
-function doorEntryPoint(room, dir) {
-  const cx = CFG.door.centerX, cy = Math.round((A.y0 + A.y1) / 2), off = 34;
-  if (dir === 'N') return { x: cx, y: A.y0 + off };
-  if (dir === 'S') return { x: cx, y: A.y1 - off };
-  if (dir === 'W') return { x: A.x0 + off, y: cy };
-  if (dir === 'E') return { x: A.x1 - off, y: cy };
-  return { x: CFG.spawn.x, y: CFG.spawn.y };
-}
+function doorEntryPoint(room, key) { return key ? doorInside(key, 34) : { x: CFG.spawn.x, y: CFG.spawn.y }; }
 
 // bottega: il banco del mercante a meta' stanza, la merce in fila davanti
 const SHOP = { x: 320, y: 206, w: 116, h: 46, rowY: 262, gap: 74 };
@@ -583,7 +578,9 @@ function layoutShop(room) {
 function buildRoom(cfg) {
   const isBossArena = cfg.kind === 'boss' || (cfg.kind === 'secret' && cfg.bossId === 'cuervo');
   const plain = cfg.kind === 'boss' || cfg.kind === 'secret';
-  const def = (!plain && DATA.SHAPES[cfg.shapeId]) || DATA.SHAPES.open;
+  let def = (!plain && DATA.SHAPES[cfg.shapeId]) || DATA.SHAPES.open;
+  // sala vuota di riserva, grande quanto le caselle della stanza
+  if (def === DATA.SHAPES.open && cfg.w * cfg.h > 1) def = { name: def.name, grid: Array(7 * cfg.h).fill('.'.repeat(13 * cfg.w)) };
   const sx = def.grid[0].length / 13, sy = def.grid.length / 7;
   applyRoomBounds(sx, sy);
   const roomW = A.x1 + 16, roomH = A.y1 + 22;
@@ -602,7 +599,8 @@ function buildRoom(cfg) {
       pits: cellRects(grid0.cells, 'V'), bridges: cellRects(grid0.cells, 'B'), marks: [],
       spawnPoints: [], enemyCount: cfg.count || 0, bg: null, chestSpec: null, itemSpec: null, crack: null,
       grid: null, reach: null, navDirty: false, navCD: 0, visStatic: null, doors: [], reinforce: [], reinforceDone: false,
-      north: cfg.north !== false, cleared: false, rewarded: false, defs: null,
+      // colonne con una porta a nord
+      north: Array.from({ length: sx }, function (_, i) { return Array.isArray(cfg.north) ? !!cfg.north[i] : cfg.north !== false; }), cleared: false, rewarded: false, defs: null,
       sx: sx, sy: sy, w: roomW, h: roomH,
     };
     cellRects(grid0.cells, 'M').forEach(function (m) { m.kind = 'mass'; solids.push(m); });
@@ -613,7 +611,7 @@ function buildRoom(cfg) {
     else if (cfg.kind === 'secret') layoutSecret(room, rnd);
     else furnish(room, grid0.cells, rnd);
     if (cfg.kind === 'shop') layoutShop(room);
-    if (cfg.secret && !plain) room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY);
+    if (cfg.secret && !plain) room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY, cfg.doors);
     if (room.hazard === 'polvere') {
       const nk = cfg.mod === 'tesoro' ? 2 : 1;
       for (let i = 0; i < nk; i++) addDynCircle(room, 'powder', 10, rnd, { pushable: true, kickable: true, hp: 1, maxHp: 1, fuse: -1 });
@@ -626,7 +624,12 @@ function buildRoom(cfg) {
     room.reach = reach;
     if (!reach[startCell]) continue;
     // tutte le porte devono essere raggiungibili
-    if (['N', 'S', 'W', 'E'].some(function (dir) { const e = doorEntryPoint(room, dir); return !reach[cellAt(grid, e.x, e.y)]; })) continue;
+    const cut = solids.find(function (s) { return s.kind === 'void'; });
+    if (FloorGen.slotsOf({ w: sx, h: sy }).some(function (k) {
+      const e = doorEntryPoint(room, k);
+      if (cut && pointRectDist(e.x, e.y, cut.x, cut.y, cut.w, cut.h) === 0) return false; // angolo mancante
+      return !reach[cellAt(grid, e.x, e.y)];
+    })) continue;
     // la mappa promette una stanza segreta: se la crepa manca o non si raggiunge, si ritenta
     if (cfg.secret && cfg.kind !== 'secret' && cfg.kind !== 'boss') {
       if (!room.crack) continue;
@@ -788,20 +791,21 @@ function enterNode(floor, node, opts) {
   const mod = pnode.type === 'treasure' ? 'tesoro' : (pnode.type === 'elite' ? 'elite' : null);
   if (!room) {
     const theme = pnode.theme || nextTheme();
-    const shapeId = pnode.shapeId || (kind === 'boss' ? 'open' : kind === 'combat' ? pickShape(theme, null) : kind === 'shop' ? 'bottega' : 'atrio');
-    // nelle stanze grandi come lo schermo sparano tutti insieme: un bandito in meno (non in quelle speciali)
+    const shapeId = pnode.shapeId || (kind === 'boss' ? 'open' : kind === 'combat' ? pickShape(theme, null, pnode) : kind === 'shop' ? 'bottega' : 'atrio');
+    // nelle stanze grandi come lo schermo sparano tutti insieme: un bandito in meno (non in quelle da piu caselle)
     let count = enemyCountFor(floor, kind, pnode, preBoss);
-    if (kind === 'combat' && !DATA.SPECIAL_SHAPES[shapeId]) count = Math.max(2, count - 1);
+    if (kind === 'combat' && !FloorGen.isBig(pnode)) count = Math.max(2, count - 1);
     const hasChest = kind === 'combat' && !!pnode.chest;
     const hasItem = pnode.type === 'treasure' || (pnode.type === 'elite' && Math.random() < CFG.loot.elitePedestal);
     const bossId = kind === 'boss' ? (pnode.bossId || floorBossId(floor)) : null;
     const hazard = kind === 'boss' ? ((DATA.BOSSES[bossId] || {}).hazard || null) : (kind === 'combat' ? (pnode.hazard !== undefined ? pnode.hazard : pickHazard(floor, 'combat', pnode)) : null);
-    const north = kind === 'boss' ? true : !!(pnode.doors && pnode.doors.N);
+    const pd = pnode.doors || {};
+    const north = kind === 'boss' ? true : [pd.N != null, pd.N1 != null];
     for (let attempt = 0; attempt < 5 && !room; attempt++) {
-      const sid = kind === 'shop' ? 'bottega' : attempt >= 3 ? 'open' : (attempt >= 1 ? pickShape(theme, attempt === 1 ? shapeId : null) : shapeId);
-      room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: sid, kind: kind, count: count, chest: hasChest && attempt < 3, item: hasItem, secret: kind === 'combat' && !!pnode.secret, secretSide: pnode.secretSide, secretY: pnode.secretY, mod: mod, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
+      const sid = kind === 'shop' ? 'bottega' : attempt >= 3 ? 'open' : (attempt >= 1 ? pickShape(theme, attempt === 1 ? shapeId : null, pnode) : shapeId);
+      room = buildRoom({ floor: floor, node: node, w: pnode.w, h: pnode.h, doors: pd, theme: theme, shapeId: sid, kind: kind, count: count, chest: hasChest && attempt < 3, item: hasItem, secret: kind === 'combat' && !!pnode.secret, secretSide: pnode.secretSide, secretY: pnode.secretY, mod: mod, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
     }
-    if (!room) room = buildRoom({ floor: floor, node: node, theme: theme, shapeId: 'open', kind: kind, count: kind === 'boss' ? 0 : count, chest: hasChest, item: hasItem, secret: false, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
+    if (!room) room = buildRoom({ floor: floor, node: node, w: pnode.w, h: pnode.h, doors: pd, theme: theme, shapeId: 'open', kind: kind, count: kind === 'boss' ? 0 : count, chest: hasChest, item: hasItem, secret: false, hazard: hazard, bossId: bossId, arena: bossId ? (DATA.BOSSES[bossId] || {}).arena : null, north: north });
     room.defs = { preBoss: preBoss, roster: [], eliteIdx: -1, bossId: bossId };
     if (kind === 'combat') {
       const roster = rosterFor(floor, count, preBoss, pnode);
@@ -887,7 +891,7 @@ function enterNode(floor, node, opts) {
         rn = Math.min(rn, rdoors.length, 2);
         for (let i = 0; i < rn; i++) {
           const rel = floor >= 2 && Math.random() < (floor === 2 ? 0.14 : 0.26);
-          room.reinforce.push({ t: 3.6 + i * 2.8 + Math.random() * 2.0, type: pickReinforceType(floor), dir: rdoors[i % rdoors.length].dir, state: 'wait', warnT: 0, done: false, elite: rel });
+          room.reinforce.push({ t: 3.6 + i * 2.8 + Math.random() * 2.0, type: pickReinforceType(floor), door: rdoors[i % rdoors.length].key, state: 'wait', warnT: 0, done: false, elite: rel });
         }
         room.reinforceDone = true;
       }

@@ -229,7 +229,7 @@ const DATA = (function () {
 
   // ---------------- DISPOSIZIONI DELLE STANZE ----------------
   // Ogni stanza e' una griglia disegnata a mano: 13x7 celle riempiono esattamente lo schermo,
-  // 26 colonne o 14 righe fanno una stanza grande il doppio.
+  // 26 colonne o 14 righe fanno una stanza grande il doppio (due caselle sulla mappa).
   //   M  muro pieno (cambia il contorno)      V  dirupo: ferma i piedi, non i colpi      B  ponte
   //   =  parete di legno: si sfonda sparando  ~  angolo mancante, fuori dalla stanza
   //   #  copertura grande (casse nel saloon, rocce in strada): blocca passaggio, colpi e vista
@@ -239,7 +239,7 @@ const DATA = (function () {
   //   x  sedia / cactus                  s  sgabello / bottiglia
   //   ?  a caso: barile, cassa o niente
   // La stanza si specchia a caso, anche dall'alto in basso se non ha tende, banconi o angoli mancanti.
-  // Le porte stanno al centro dei quattro lati: davanti resta sempre libero.
+  // Le porte stanno al centro dei lati di ogni casella: davanti resta sempre libero.
   function D(x, y, w, h, kind) { return { x: x, y: y, w: w, h: h, kind: kind || 'curtain' }; }
   const SHAPES = {
     open: {
@@ -580,40 +580,109 @@ const DATA = (function () {
     long: {
       name: 'VIA LUNGA',
       grid: [
-        '..n....MMM.........o....n.',
-        '.......MMM...n..b.........',
-        '..o..........o.......VVVV.',
-        '.........o...........VVVV.',
-        '....VVVV.........MM.......',
-        '.n..VVVV...c.....MM..o..n.',
-        '.......................c..',
+        '...o.....MM.............n.',
+        '..n......MM...n..b........',
+        '..........o..........VVV..',
+        '.............o............',
+        '..VVV...........MM........',
+        '..VVV.....c.....MM..o.n...',
+        '.n......................c.',
+      ],
+    },
+    valico: {
+      name: 'IL VALICO',
+      grid: [
+        '.n........MM..MM........n.',
+        '...o......MM..MM......o...',
+        '..........MM..MM..........',
+        '......o......n.....o......',
+        '..........MM..MM..........',
+        '...n.b....MM..MM....c.n...',
+        '..........MM..MM..........',
+      ],
+    },
+    vicolo: {
+      name: 'VICOLO ALTO',
+      grid: [
+        '..n.......n..',
+        '.o.........b.',
+        '....MM.......',
+        '....MM...o...',
+        '.............',
+        '..VVVV....n..',
+        '..VVVV...MMM.',
+        '.MMM...VVVV..',
+        '..n....VVVV..',
+        '.............',
+        '...o...MM....',
+        '.......MM....',
+        '.b.........o.',
+        '..n.......n..',
+      ],
+    },
+    terrazzi: {
+      name: 'I TERRAZZI',
+      grid: [
+        '.............',
+        '.n..o...o..n.',
+        '.............',
+        '....c...b....',
+        '.............',
+        'VVVVV...VVVVV',
+        '......n......',
+        '......o......',
+        'VVVVV...VVVVV',
+        '.............',
+        '..n.MM.MM.n..',
+        '....MM.MM....',
+        '.............',
+        '.b.........c.',
       ],
     },
     double: {
       name: 'PIAZZA GRANDE',
       grid: [
-        'MMMM..............n.......',
-        'MMMM....o.................',
-        '........o......MMMM....b..',
-        '..n............MMMM.......',
+        'MMM......n.............MMM',
+        'MMM.......o............MMM',
+        '.....b...........o........',
+        '...n.....MMM..........b...',
+        '.........MMM.....n........',
         '......VVVV.............o..',
         '......VVVV...o.........o..',
+        '................VVVV......',
+        '..o.............VVVV..n...',
+        '..o......c................',
+        '..............MMM.........',
+        '....n.........MMM.....c...',
+        'MMM.....o..............MMM',
+        'MMM.............n......MMM',
+      ],
+    },
+    cratere: {
+      name: 'IL CRATERE',
+      grid: [
+        '.n......................n.',
+        '...o......b....c......o...',
         '..........................',
+        '....MM....n.........MM....',
+        '....MM..............MM....',
+        '........VVVV..VVVV........',
+        '........VVVV..VVVV........',
+        '........VVVV..VVVV........',
+        '........VVVV..VVVV........',
+        '....MM..............MM....',
+        '....MM.........n....MM....',
         '..........................',
-        '...MM...........VVVV......',
-        '...MM....c......VVVV..n...',
-        '...MM...........VVVV......',
-        '.n.......MMM..........MMMM',
-        '...o.....MMM....o.....MMMM',
-        '..........................',
+        '...o......c....b......o...',
+        '.n......................n.',
       ],
     },
     elle: {
       name: 'GOMITO',
       grid: [
         '..........................',
-        '..n...MMM........o.....n..',
-        '......MMM.................',
+        '..n......MMM.....o.....n..',
+        '.........MMM..............',
         '..o...........b....MMM....',
         '...................MMM....',
         '....VVVV..................',
@@ -633,13 +702,15 @@ const DATA = (function () {
     saloon: COMMON_SHAPES.concat(['retro', 'counter', 'tables', 'curtains']),
     street: COMMON_SHAPES.concat(['gola', 'ponti', 'stable', 'caravan', 'canyon', 'alley']),
   };
-  // forme speciali: rare, piu grandi dello schermo (peso di scelta)
-  const SPECIAL_SHAPES = { long: 0.45, elle: 0.3, double: 0.25 };
+  // stanze grandi: una casella della mappa ogni 13x7 celle. Le porte si aprono al centro di ogni
+  // casella: colonne 6 e 19, righe 3 e 10; restano libere come la meta' del lato in basso.
+  // 'elle' aspetta le stanze a L sulla mappa e per ora non si sorteggia.
+  const BIG_SHAPES = { '2x1': ['long', 'valico'], '1x2': ['vicolo', 'terrazzi'], '2x2': ['double', 'cratere'] };
 
   return {
     WEAPONS, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,
     SKINS, UPGRADES, UPGRADE_IDS, ACTIVES, ACTIVE_IDS, SYNERGIES,
-    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, SPECIAL_SHAPES, GOODS,
+    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, BIG_SHAPES, GOODS,
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = DATA;

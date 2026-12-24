@@ -1460,13 +1460,14 @@ function drawLighting(g, t) {
   const cx = view.x, cy = view.y;
   const rw = room.w || W;
   lightN = 0;
-  if (room.north !== false) {
-    const mx = Math.round(rw / 2);
+  room.north.forEach(function (open, i) {
+    if (!open) return;
+    const mx = 320 + 608 * i;
     pushLight(mx - 48, 26, 132, 0.95);
     pushLight(mx + 48, 26, 132, 0.95);
     pushLight(mx - 102, 24, 86, 0.8);
     pushLight(mx + 102, 24, 86, 0.8);
-  }
+  });
   pushLight(p.x, p.y - 6, 152, 0.95);
   if (room.shop) { pushLight(room.shop.x, room.shop.y - 34, 104, 0.85); pushLight(room.shop.x + 37, room.shop.y - 34, 46, 0.6); }
   for (let i = 0; i < G.chests.length; i++) { const c = G.chests[i]; pushLight(c.x, c.y - 4, c.open ? 34 : 52, c.open ? 0.4 : 0.62); }

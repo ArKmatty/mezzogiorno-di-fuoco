@@ -18,7 +18,7 @@ node scripts/build.js --check
 
 ## Stanze
 
-Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legenda delle lettere è sopra l'elenco. Davanti alle porte deve restare libero. Il dirupo (`V`) ferma i piedi ma non colpi e vista: un controllo di movimento usa `hitCollider(x, y, r, true)`.
+Le forme sono griglie 13x7 (o multipli) in `DATA.SHAPES`, `js/data.js`; la legenda delle lettere è sopra l'elenco. Davanti alle porte deve restare libero. Ogni 13x7 celle è una casella della mappa con le sue porte (colonne 6 e 19, righe 3 e 10): le stanze grandi stanno in `DATA.BIG_SHAPES`, divise per misura. Le porte si chiamano `N` `E` `S` `W` e, sulla seconda casella del muro, `N1` `E1` `S1` `W1` (`js/floorgen.js`). Il dirupo (`V`) ferma i piedi ma non colpi e vista: un controllo di movimento usa `hitCollider(x, y, r, true)`.
 
 ## Oggetti e sinergie
 

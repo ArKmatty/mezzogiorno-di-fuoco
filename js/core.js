@@ -116,6 +116,14 @@ function applyRoomBounds(sx, sy) {
   CFG.spawn.x = CFG.door.centerX;
   CFG.spawn.y = Math.round(A.y1 - 36);
 }
+// posto di una porta sul muro: al centro della sua casella
+function doorSpot(key) {
+  const dir = FloorGen.doorDir(key), i = FloorGen.doorIndex(key);
+  return {
+    x: dir === 'W' ? A.x0 : dir === 'E' ? A.x1 : 320 + 608 * i,
+    y: dir === 'N' ? A.y0 : dir === 'S' ? A.y1 : 191 + 294 * i,
+  };
+}
 function updateCamera() {
   const r = G && G.room, p = G && G.player;
   if (!r || !p || !r.w) { view.x = 0; view.y = 0; return; }
@@ -513,7 +521,7 @@ function floorBossId(floor) {
 function makeFloorPlan(floor) {
   // mappa fissa del piano: stanze su griglia collegate da porte (stile Isaac)
   const plan = FloorGen.generate(floor, Math.random);
-  const used = [], fights = [];
+  const used = [];
   plan.nodes.forEach(function (n) {
     if (n.type === 'boss') {
       n.bossId = floorBossId(floor); n.shapeId = 'open';
@@ -523,22 +531,9 @@ function makeFloorPlan(floor) {
     if (n.type === 'shop') { n.shapeId = 'bottega'; n.theme = 'saloon'; return; }
     n.hazard = pickHazard(floor, 'combat', n);
     if (FloorGen.EVENT_TYPES.indexOf(n.type) >= 0) { n.shapeId = 'atrio'; return; }
-    n.shapeId = pickShape(n.theme, used.slice(-6));
+    n.shapeId = pickShape(n.theme, used.slice(-6), n);
     used.push(n.shapeId);
-    fights.push(n);
   });
-  // una stanza speciale per piano, a volte due, a volte nessuna
-  let nBig = (Math.random() < 0.75 ? 1 : 0) + (Math.random() < 0.25 ? 1 : 0);
-  const spare = fights.slice();
-  while (nBig-- > 0 && spare.length) {
-    const n = spare.splice(Math.floor(Math.random() * spare.length), 1)[0];
-    let r = Math.random();
-    for (const id in DATA.SPECIAL_SHAPES) {
-      n.shapeId = id;
-      r -= DATA.SPECIAL_SHAPES[id];
-      if (r <= 0) break;
-    }
-  }
   const mod = G.runMod ? G.runMod.id : null;
   const valid = plan.nodes.filter(function (n) { return n.type === 'combat' || n.type === 'elite'; });
   // forzieri extra nelle stanze: VENA D ORO ne mette due, altrimenti a volte uno
@@ -573,10 +568,12 @@ function pickHazard(floor, kind, pnode) {
 
 function nextTheme() { return G.lastTheme === 'saloon' ? 'street' : 'saloon'; }
 
-function pickShape(theme, avoid) {
+// le stanze grandi hanno le loro forme, una lista per ogni misura
+function pickShape(theme, avoid, node) {
   const skip = [].concat(avoid || []);
-  let pool = DATA.THEME_SHAPES[theme].filter(function (id) { return skip.indexOf(id) < 0; });
-  if (!pool.length) pool = DATA.THEME_SHAPES[theme];
+  const all = (node && DATA.BIG_SHAPES[node.w + 'x' + node.h]) || DATA.THEME_SHAPES[theme];
+  let pool = all.filter(function (id) { return skip.indexOf(id) < 0; });
+  if (!pool.length) pool = all;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -597,7 +594,6 @@ function finishTransitionOut() {
   if (!tr) { G.state = 'playing'; G.fade = 0; return; }
   if (tr.kind === 'secret') { enterSecretRoom(); return; }
   if (tr.kind === 'door') {
-    const dir = tr.dir;
     // uscita da una stanza segreta: si torna nella stanza da cui si e sfondato il muro
     if (G.inSecret) {
       const back = G.secretFrom != null ? G.secretFrom : G.floorPlan.startId;
@@ -621,7 +617,7 @@ function finishTransitionOut() {
     }
     if (target != null && target !== 'back') {
       if (cur) cur.visited = true;
-      enterNode(G.floor, target, { entry: FloorGen.OPP[dir] || null });
+      enterNode(G.floor, target, { entry: FloorGen.entryKey(G.floorPlan, G.node, tr.door) });
       return;
     }
     G.state = 'playing'; G.fade = 0;
@@ -682,9 +678,10 @@ function warp(floor, node, opts) {
   G.floorPlan = makeFloorPlan(floor);
   let nid;
   if (node !== undefined && node !== null) nid = node;
-  else if (opts.type) { let tn = G.floorPlan.nodes.find(function (n) { return n.type === opts.type; });
+  else if (opts.type) { const small = function (n) { return !FloorGen.isBig(n); };
+    let tn = G.floorPlan.nodes.find(function (n) { return n.type === opts.type && small(n); }) || G.floorPlan.nodes.find(function (n) { return n.type === opts.type; });
     // le stanze evento non ci sono in ogni mappa: se ne ricava una da una stanza normale
-    if (!tn && (opts.type === 'combat' || opts.type === 'shop' || FloorGen.EVENT_TYPES.indexOf(opts.type) >= 0)) { tn = G.floorPlan.nodes.find(function (n) { return n.type === 'combat' && !n.secret; }) || G.floorPlan.nodes.find(function (n) { return n.type !== 'start' && n.type !== 'boss' && FloorGen.EVENT_TYPES.indexOf(n.type) < 0; }); if (tn) { tn.type = opts.type; tn.secret = false; } }
+    if (!tn && (opts.type === 'combat' || opts.type === 'shop' || FloorGen.EVENT_TYPES.indexOf(opts.type) >= 0)) { tn = G.floorPlan.nodes.find(function (n) { return n.type === 'combat' && !n.secret && small(n); }) || G.floorPlan.nodes.find(function (n) { return small(n) && n.type !== 'start' && n.type !== 'boss' && FloorGen.EVENT_TYPES.indexOf(n.type) < 0; }); if (tn) { tn.type = opts.type; tn.secret = false; } }
     nid = tn ? tn.id : G.floorPlan.startId; }
   else nid = G.floorPlan.startId;
   G.node = nid;

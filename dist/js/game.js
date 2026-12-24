@@ -49,21 +49,24 @@ function drawFloorMap(g, t) {
     const n = plan.nodes[i];
     if (n.visited) {
       known[n.id] = true;
-      for (let di = 0; di < 4; di++) { const nid = n.doors[FloorGen.DIR_LIST[di]]; if (nid != null) known[nid] = true; }
+      FloorGen.neighborsOf(plan, n.id).forEach(function (e) { known[e.id] = true; });
     }
   }
-  // corridoi tra stanze note
+  // centro di una casella della griglia
+  const cw = pos[0].cw, ch = pos[0].ch;
+  const cellX = function (gx) { return 140 + cw * (gx - plan.minX + 0.5); }, cellY = function (gy) { return 78 + ch * (gy - plan.minY + 0.5); };
+  // corridoi tra stanze note: uno per porta, sulla casella giusta
   for (let i = 0; i < plan.nodes.length; i++) {
     const nd = plan.nodes[i]; if (!nd.visited) continue;
-    for (let di = 0; di < 4; di++) {
-      const dir = FloorGen.DIR_LIST[di];
-      const nid = nd.doors[dir]; if (nid == null || nid < nd.id) continue;
-      const pb = pos[nid], pa = pos[nd.id];
-      const bothVis = plan.nodes[nid].visited;
+    const links = FloorGen.neighborsOf(plan, nd.id);
+    for (let di = 0; di < links.length; di++) {
+      const bothVis = links[di].node.visited;
+      if (bothVis && links[di].id < nd.id) continue;
+      const c = FloorGen.doorCells(nd, links[di].key);
       g.save();
       g.globalAlpha = bothVis ? 0.85 : 0.4;
       g.strokeStyle = bothVis ? '#d9a04a' : '#7a6a52'; g.lineWidth = bothVis ? 3 : 2;
-      g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
+      g.beginPath(); g.moveTo(cellX(c.x), cellY(c.y)); g.lineTo(cellX(c.nx), cellY(c.ny)); g.stroke();
       g.restore();
     }
   }
@@ -71,18 +74,19 @@ function drawFloorMap(g, t) {
   for (let i = 0; i < plan.nodes.length; i++) {
     if (known[i]) continue;
     const p = pos[i]; if (!p) continue;
-    const gx = Math.round(p.x - 10), gy = Math.round(p.y - 7);
-    ART.rect(g, gx - 1, gy - 1, 22, 16, 'rgba(13,7,6,0.5)');
-    ART.rect(g, gx, gy, 20, 14, '#1b1410');
-    ART.rect(g, gx, gy, 20, 1, '#463a2c');
-    ART.rect(g, gx, gy, 1, 14, '#2f261e');
-    ART.rect(g, gx, gy + 13, 20, 1, 'rgba(0,0,0,0.3)');
-    ART.text(g, '?', Math.round(p.x), gy + 4, '#6a5b48', { align: 'center' });
+    const sw = Math.round(20 + (plan.nodes[i].w - 1) * cw), sh = Math.round(14 + (plan.nodes[i].h - 1) * ch);
+    const gx = Math.round(p.x - sw / 2), gy = Math.round(p.y - sh / 2);
+    ART.rect(g, gx - 1, gy - 1, sw + 2, sh + 2, 'rgba(13,7,6,0.5)');
+    ART.rect(g, gx, gy, sw, sh, '#1b1410');
+    ART.rect(g, gx, gy, sw, 1, '#463a2c');
+    ART.rect(g, gx, gy, 1, sh, '#2f261e');
+    ART.rect(g, gx, gy + sh - 1, sw, 1, 'rgba(0,0,0,0.3)');
+    ART.text(g, '?', Math.round(p.x), Math.round(p.y) - 3, '#6a5b48', { align: 'center' });
   }
   for (let i = 0; i < plan.nodes.length; i++) {
     const nd = plan.nodes[i], p = pos[i]; if (!p || !known[nd.id]) continue;
     const isCur = nd.id === curId, vis = nd.visited;
-    let w = 24, h = 18;
+    let w = Math.round(24 + (nd.w - 1) * cw), h = Math.round(18 + (nd.h - 1) * ch);
     if (nd.type === 'boss') { w = 30; h = 22; }
     // l'elite ha la chiave: appena la stanza e nota si vede dov'e
     const look = mapNodeLook(nd.type, vis || nd.type === 'elite', isCur);
@@ -254,7 +258,7 @@ function boot() {
     FloorGen: FloorGen, Contracts: Contracts, updateContract: updateContract, HUB_POSTS: HUB_POSTS,
     openFloorMap: openFloorMap, closeFloorMap: closeFloorMap, drawFloorMap: drawFloorMap,
     pickHazard: pickHazard, igniteKeg: igniteKeg, explodeKeg: explodeKeg, igniteMolotov: igniteMolotov, boomStrike: boomStrike, updateHazards: updateHazards, shieldUp: shieldUp, trophyLines: trophyLines, spawnBomb: spawnBomb, spawnReinforcement: spawnReinforcement,
-    startRun: startRun, warp: warp, toMenu: toMenu, enterNode: enterNode, makeFloorPlan: makeFloorPlan, openDoor: openDoor, exitRoom: exitRoom, doorByDir: doorByDir, doorEntryPoint: doorEntryPoint, canBreakCrack: canBreakCrack,
+    startRun: startRun, warp: warp, toMenu: toMenu, enterNode: enterNode, makeFloorPlan: makeFloorPlan, openDoor: openDoor, exitRoom: exitRoom, doorByKey: doorByKey, doorEntryPoint: doorEntryPoint, canBreakCrack: canBreakCrack,
     finishTransitionOut: finishTransitionOut, giveSecondary: giveSecondary, applyUpgrade: applyUpgrade, pickLootCard: pickLootCard, buildLootChoices: buildLootChoices,
     rerollLoot: rerollLoot, skipLoot: skipLoot, buyItem: buyItem, keyDown: keyDown, isGameKey: isGameKey, dailyKey: dailyKey, dailySeed: dailySeed, enterNextFloor: enterNextFloor,
     addCoins: addCoins, pauseActivate: pauseActivate, adjustShake: adjustShake, cycleShake: cycleShake, keyBind: keyBind,

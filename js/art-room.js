@@ -734,9 +734,12 @@
     rect(g, 0, 35, rw, 1, 'rgba(20,10,6,0.45)');
     rect(g, 0, 43, rw, 1, '#0d0706');
     for (let x = 8; x < rw; x += 22) { rect(g, x, 38, 2, 2, '#120a08'); rect(g, x, 38, 1, 1, trimHi); }
-    const dx = Math.round(rw / 2) - 320;
-    if (dx) { g.save(); g.translate(dx, 0); }
+    // una porta per ogni casella della mappa
+    for (let x = 0; x < Math.round((rw - 32) / 608); x++) { g.save(); g.translate(608 * x, 0); paintFrontDoor(g, st, rand, trim, trimHi, trimDk); g.restore(); }
+  }
 
+  // finestre, lanterne, stipiti e insegna di una porta a nord
+  function paintFrontDoor(g, st, rand, trim, trimHi, trimDk) {
     const away = envName && envName !== 'paese';
     if (!away) {
       drawWindow(g, 218, 10, trim, trimHi, trimDk, st);
@@ -774,7 +777,6 @@
     rect(g, 284, 1, 72, 1, '#d9a04a'); rect(g, 284, 11, 72, 1, '#d9a04a');
     rect(g, 286, 5, 2, 2, '#ffe2a0'); rect(g, 352, 5, 2, 2, '#ffe2a0');
     text(g, away ? I18N.tr(envName.toUpperCase()) : st ? 'TIENDA' : 'SALOON', 320, 2, '#ffe08a', { align: 'center', scale: 1, shadow: '#7a3a10' });
-    if (dx) g.restore();
   }
 
   function wallTex(g, theme, x, y, w, h) {
@@ -823,9 +825,16 @@
   }
 
   // muro chiuso al posto della porta nord, quando la stanza non ha uscite a nord
-  function paintNorthWall(g, theme, rand, rw) {
-    const dx = Math.round(rw / 2) - 320;
-    if (dx) { g.save(); g.translate(dx, 0); }
+  // chiude con le assi il vano delle colonne senza porta a nord
+  function paintNorthWall(g, theme, rand, north) {
+    north.forEach(function (open, i) {
+      if (open) return;
+      g.save(); g.translate(608 * i, 0);
+      boardDoor(g, theme, rand, north.length > 1);
+      g.restore();
+    });
+  }
+  function boardDoor(g, theme, rand, narrow) {
     const st = theme === 'street';
     const planks = st ? ['#6e4a32', '#684430', '#76503a', '#62402c'] : ['#8c3c2c', '#843528', '#944230', '#7e3328'];
     rect(g, 282, 19, 76, 25, '#120a08');
@@ -836,10 +845,11 @@
     rect(g, 282, 14, 76, 5, '#120a08');
     rect(g, 284, 15, 72, 3, st ? '#c2924e' : '#d9a04a');
     rect(g, 284, 15, 72, 1, st ? '#f0cf92' : '#ffe2a0');
-    rect(g, 0, 33, 640, 11, st ? '#4a3020' : '#54231a');
-    rect(g, 0, 33, 640, 2, st ? '#b88a4e' : '#d0743f');
-    rect(g, 0, 43, 640, 1, '#0d0706');
-    if (dx) g.restore();
+    // nelle stanze larghe la trave si ripara solo davanti al vano, cosi non si vede lo stacco
+    const x = narrow ? 278 : 0, w = narrow ? 84 : 640;
+    rect(g, x, 33, w, 11, narrow ? (st ? '#3e281a' : '#47201a') : st ? '#4a3020' : '#54231a');
+    rect(g, x, 33, w, 2, narrow ? (st ? '#a87c44' : '#c06a3c') : st ? '#b88a4e' : '#d0743f');
+    rect(g, x, 43, w, 1, '#0d0706');
   }
 
   // muri e strutture interne delle forme stanza (pilastri, palco, soppalco, ali)
@@ -1243,7 +1253,7 @@
       paintDrapes(g, room.drapes, 'saloon', rand);
       paintProps(g, room.props || []);
       paintFacade(g, 'saloon', rand, rw);
-      if (room.north === false) paintNorthWall(g, 'saloon', rand, rw);
+      paintNorthWall(g, 'saloon', rand, room.north);
       paintWalls(g, 'saloon', rand, rw, rh);
     } else {
       paintStreetFloor(g, rand, rw, rh);
@@ -1254,7 +1264,7 @@
       paintDrapes(g, room.drapes, 'street', rand);
       paintProps(g, room.props || []);
       paintFacade(g, 'street', rand, rw);
-      if (room.north === false) paintNorthWall(g, 'street', rand, rw);
+      paintNorthWall(g, 'street', rand, room.north);
       paintWalls(g, 'street', rand, rw, rh);
     }
     paintVoid(g, room.solids, room.theme, rw, rh);

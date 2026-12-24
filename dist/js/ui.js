@@ -309,7 +309,7 @@ function minimapCells(plan, curId) {
   plan.nodes.forEach((n) => {
     if (!n.visited && n.id !== curId) return;
     known[n.id] = true;
-    FloorGen.DIR_LIST.forEach((d) => { if (n.doors[d] != null) known[n.doors[d]] = true; });
+    FloorGen.neighborsOf(plan, n.id).forEach((e) => { known[e.id] = true; });
   });
   return plan.nodes.filter((n) => known[n.id]);
 }
@@ -317,10 +317,10 @@ function drawMinimap(g, t) {
   const plan = G.floorPlan; if (!plan || G.mapOpen) return;
   const cur = planNode(); if (!cur) return;
   const CW = 15, CH = 11;
-  const near = minimapCells(plan, cur.id).filter((n) => Math.abs(n.gx - cur.gx) <= 2 && Math.abs(n.gy - cur.gy) <= 2);
+  const near = minimapCells(plan, cur.id).filter((n) => n.gx <= cur.gx + cur.w + 1 && n.gx + n.w > cur.gx - 2 && n.gy <= cur.gy + cur.h + 1 && n.gy + n.h > cur.gy - 2);
   const xs = near.map((n) => n.gx - cur.gx), ys = near.map((n) => n.gy - cur.gy);
   const x0 = Math.min(0, ...xs), y0 = Math.min(0, ...ys);
-  const w = (Math.max(0, ...xs) - x0 + 1) * CW + 6, h = (Math.max(0, ...ys) - y0 + 1) * CH + 6, x = 634 - w, y = 64;
+  const w = (Math.max(...near.map((n, i) => xs[i] + n.w)) - x0) * CW + 6, h = (Math.max(...near.map((n, i) => ys[i] + n.h)) - y0) * CH + 6, x = 634 - w, y = 64;
   g.save();
   // si fa trasparente quando qualcuno passa li sotto
   const under = [G.player].concat(G.enemies).some((e) => e && !e.dead && e.x - view.x > x - 12 && e.y - view.y < y + h + 16 && e.y - view.y > y - 12);
@@ -330,19 +330,22 @@ function drawMinimap(g, t) {
   for (let i = 0; i < near.length; i++) {
     const n = near[i], dx = n.gx - cur.gx, dy = n.gy - cur.gy;
     const rx = x + 3 + (dx - x0) * CW, ry = y + 3 + (dy - y0) * CH, here = n.id === cur.id;
-    ART.rect(g, rx, ry, CW - 1, CH - 1, '#080403');
-    ART.rect(g, rx + 1, ry + 1, CW - 3, CH - 3, here ? '#fff0cc' : n.visited ? '#b08a58' : '#4d3a29');
+    const nw = n.w * CW, nh = n.h * CH, ix = rx + (nw - CW >> 1), iy = ry + (nh - CH >> 1);
+    ART.rect(g, rx, ry, nw - 1, nh - 1, '#080403');
+    ART.rect(g, rx + 1, ry + 1, nw - 3, nh - 3, here ? '#fff0cc' : n.visited ? '#b08a58' : '#4d3a29');
     // passaggi tra stanze visitate
     if (n.visited) {
-      if (n.doors.E != null) ART.rect(g, rx + CW - 2, ry + 4, 3, 2, '#b08a58');
-      if (n.doors.S != null) ART.rect(g, rx + 5, ry + CH - 2, 3, 3, '#b08a58');
+      ['', '1'].forEach((k, j) => {
+        if (n.doors['E' + k] != null) ART.rect(g, rx + nw - 2, ry + j * CH + 4, 3, 2, '#b08a58');
+        if (n.doors['S' + k] != null) ART.rect(g, rx + j * CW + 5, ry + nh - 2, 3, 3, '#b08a58');
+      });
     }
     const icon = MINI_ICONS[n.type];
     if (icon && !(here && n.type !== 'boss')) {
       for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
         if (icon[r][c] !== '1') continue;
-        ART.rect(g, rx + 5 + c, ry + 3 + r, 1, 1, '#140a06');
-        ART.rect(g, rx + 4 + c, ry + 2 + r, 1, 1, MINI_COLORS[n.type]);
+        ART.rect(g, ix + 5 + c, iy + 3 + r, 1, 1, '#140a06');
+        ART.rect(g, ix + 4 + c, iy + 2 + r, 1, 1, MINI_COLORS[n.type]);
       }
     }
   }

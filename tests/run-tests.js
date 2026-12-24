@@ -116,7 +116,7 @@ console.log('FLOORGEN');
 test('generate: mappa a griglia stabile su molti semi', function () {
   for (let fl = 1; fl <= 4; fl++) {
     const rg = FloorGen.FLOOR_ROOMS[fl];
-    let irregular = 0, branches = 0, loopPlans = 0;
+    let bigs = 0, irregular = 0, branches = 0, loopPlans = 0;
     for (let s = 1; s <= 120; s++) {
       const rng = prng(s * 7919 + fl);
       const plan = FloorGen.generate(fl, rng);
@@ -130,34 +130,35 @@ test('generate: mappa a griglia stabile su molti semi', function () {
       assert.strictEqual(boss.doors.N, null, 'il boss non ha porte a nord');
       const cells = {};
       plan.nodes.forEach(function (n) {
-        const k = n.gx + ',' + n.gy;
-        assert.ok(!cells[k], 'cella doppia ' + k); cells[k] = n;
+        for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) {
+          const k = (n.gx + x) + ',' + (n.gy + y);
+          assert.ok(!cells[k], 'cella doppia ' + k); cells[k] = n;
+        }
+        if (FloorGen.isBig(n)) {
+          bigs++;
+          assert.ok(['combat', 'elite', 'treasure'].indexOf(n.type) >= 0, 'stanza grande di tipo ' + n.type);
+        }
       });
       plan.nodes.forEach(function (n) {
         assert.ok(n.doors, 'porte mancanti');
-        FloorGen.DIR_LIST.forEach(function (dir) {
-          const nid = n.doors[dir];
-          if (nid == null) return;
-          const nb = plan.nodes[nid];
-          assert.ok(nb, 'vicino inesistente');
-          assert.strictEqual(nb.doors[FloorGen.OPP[dir]], n.id, 'porta non simmetrica');
-          assert.strictEqual(nb.gx, n.gx + FloorGen.DIRS[dir][0], 'gx vicino');
-          assert.strictEqual(nb.gy, n.gy + FloorGen.DIRS[dir][1], 'gy vicino');
+        // ogni casella che confina con un'altra stanza ha la sua porta, e solo quella
+        assert.deepStrictEqual(Object.keys(n.doors).sort(), FloorGen.slotsOf(n).sort());
+        FloorGen.slotsOf(n).forEach(function (k) {
+          const c = FloorGen.doorCells(n, k), nb = cells[c.nx + ',' + c.ny];
+          assert.strictEqual(n.doors[k], nb ? nb.id : null, 'porta e vicino non tornano');
+          if (!nb) return;
+          const back = FloorGen.entryKey(plan, n.id, k), b = FloorGen.doorCells(nb, back);
+          assert.strictEqual(nb.doors[back], n.id, 'porta non simmetrica');
+          assert.deepStrictEqual([b.x, b.y, b.nx, b.ny], [c.nx, c.ny, c.x, c.y], 'si rientra da un altro punto');
+          assert.strictEqual(FloorGen.entryKey(plan, nb.id, back), k);
         });
         if (n.id !== plan.bossId) assert.ok(FloorGen.neighborsOf(plan, n.id).length >= 1, 'stanza senza porte: ' + n.id);
         if (n.type === 'treasure' || n.type === 'elite') assert.notStrictEqual(n.id, plan.startId);
         if (n.secret) {
           assert.ok(n.type === 'combat' || n.type === 'elite', 'crepa solo su combat/elite');
-          assert.ok(n.doors.W == null || n.doors.E == null, 'crepa su un muro con porta');
+          assert.ok(FloorGen.wallFree(n, n.secretSide === 'L' ? 'W' : 'E'), 'crepa su un muro con porta');
         }
         if (FloorGen.neighborsOf(plan, n.id).length >= 3) branches++;
-      });
-      // nessuna porta tra stanze adiacenti non collegate
-      plan.nodes.forEach(function (n) {
-        FloorGen.DIR_LIST.forEach(function (dir) {
-          const nb = cells[(n.gx + FloorGen.DIRS[dir][0]) + ',' + (n.gy + FloorGen.DIRS[dir][1])];
-          if (nb) assert.strictEqual(n.doors[dir], nb.id, 'stanze adiacenti senza porta');
-        });
       });
       let treasures = 0, elites = 0, secrets = 0;
       plan.nodes.forEach(function (n) {
@@ -188,6 +189,7 @@ test('generate: mappa a griglia stabile su molti semi', function () {
         const k = p.x + ',' + p.y; assert.ok(!seen[k], 'posizioni sovrapposte'); seen[k] = true;
       });
     }
+    assert.ok(bigs >= 120 && bigs <= 240, 'una o due stanze grandi per piano (piano ' + fl + '): ' + bigs);
     assert.ok(irregular > 90, 'piani sempre rettangolari (piano ' + fl + ')');
     assert.ok(branches > 10, 'piani sempre a corridoio (piano ' + fl + ')');
     assert.ok(loopPlans > 10, 'piani senza anelli (piano ' + fl + ')');

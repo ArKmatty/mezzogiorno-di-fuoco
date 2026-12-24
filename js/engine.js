@@ -750,7 +750,7 @@ function rollAmbush(room, x, y, chance) {
   room.reinforce = room.reinforce || [];
   const nAmb = G.floor >= 3 ? 3 : 2;
   for (let i = 0; i < nAmb; i++) {
-    room.reinforce.push({ t: 1.4 + i * 0.5, type: pickReinforceType(G.floor), dir: rdoors[i % rdoors.length].dir, state: 'wait', warnT: 0, done: false, elite: false });
+    room.reinforce.push({ t: 1.4 + i * 0.5, type: pickReinforceType(G.floor), door: rdoors[i % rdoors.length].key, state: 'wait', warnT: 0, done: false, elite: false });
   }
   // le porte si sigillano finche l'imboscata non e finita
   room.cleared = false;
@@ -1459,13 +1459,13 @@ function killPlayer(p) {
   spawnDust(p.x, p.y, 8, 'big');
 }
 
-function exitRoom(dir) {
+function exitRoom(key) {
   if (G.state !== 'playing') return;
-  const d = doorByDir(G.room, dir);
+  const d = doorByKey(G.room, key);
   if (bossLocked(d)) return;
   G.mapOpen = false;
   Sfx.play('newRoom');
-  G.trans = { kind: 'door', dir: dir || null, target: d ? d.target : null };
+  G.trans = { kind: 'door', door: key || null, target: d ? d.target : null };
   G.state = 'transitionOut'; G.stateT = CFG.transition.out; G.fade = 0;
   mouse.down = false; wantDash = false; wantInteract = false; wantReload = false; wantWeapon = 0;
 }
@@ -1552,7 +1552,7 @@ function updatePlayer(dt) {
       else if (d.dir === 'E') inDoor = p.x >= A.x1 - 13 && Math.abs(p.y - d.y) <= half;
       if (!inDoor) continue;
       const locked = bossLocked(d);
-      if (open && !locked) { exitRoom(d.dir); return; }
+      if (open && !locked) { exitRoom(d.key); return; }
       if (G.door.bumpMsg <= 0) {
         G.door.bumpMsg = 0.9;
         if (open) Sfx.play('empty');

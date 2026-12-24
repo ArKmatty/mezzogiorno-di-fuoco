@@ -233,15 +233,10 @@ function openDoor() {
   if (freshClear && room.mod === 'elite' && floorNeedsKey()) giveBossKey();
 }
 function spawnReinforcement(room, ri) {
-  const door = doorByDir(room, ri.dir) || (room.doors && room.doors[0]);
+  const door = doorByKey(room, ri.door) || (room.doors && room.doors[0]);
   if (!door) { ri.done = true; return; }
-  const cx = CFG.door.centerX, cy = Math.round((A.y0 + A.y1) / 2);
-  let ix, iy, ox, oy;
-  if (door.dir === 'N') { ix = cx; iy = A.y0 + 24; ox = cx; oy = A.y0 + 54; }
-  else if (door.dir === 'S') { ix = cx; iy = A.y1 - 24; ox = cx; oy = A.y1 - 54; }
-  else if (door.dir === 'W') { ix = A.x0 + 24; iy = cy; ox = A.x0 + 54; oy = cy; }
-  else { ix = A.x1 - 24; iy = cy; ox = A.x1 - 54; oy = cy; }
-  const e = makeEnemy(ri.type, Math.floor(Math.random() * 3) % 3, ix, iy, Math.random, !!ri.elite);
+  const at = doorInside(door.key, 24), to = doorInside(door.key, 54), ox = to.x, oy = to.y;
+  const e = makeEnemy(ri.type, Math.floor(Math.random() * 3) % 3, at.x, at.y, Math.random, !!ri.elite);
   e.state = 'enter'; e.stateT = 0.5; e.enterTo = { x: ox, y: oy };
   e.wakeT = 0; e.spawnPuffT = 0; e.revealCD = 0;
   e.aim = door.dir === 'W' ? 0 : door.dir === 'E' ? Math.PI : door.dir === 'N' ? Math.PI / 2 : -Math.PI / 2;
@@ -304,13 +299,12 @@ function updateWorld(dt) {
       if (ri.state === 'wait' && ri.t <= 0.85) {
         if (alive >= 7) { ri.t = 1.2; continue; }
         ri.state = 'warn'; ri.warnT = 0.85;
-        const sd = doorByDir(room, ri.dir) || room.doors[0];
+        const sd = doorByKey(room, ri.door) || room.doors[0];
         if (sd) {
           sd.warnT = 0.85;
           Sfx.play('knock');
-          const wcy = Math.round((A.y0 + A.y1) / 2);
           const tx = sd.dir === 'W' ? A.x0 + 18 : sd.dir === 'E' ? A.x1 - 18 : sd.x;
-          const ty = sd.dir === 'N' ? A.y0 + 8 : sd.dir === 'S' ? A.y1 - 18 : wcy - 16;
+          const ty = sd.dir === 'N' ? A.y0 + 8 : sd.dir === 'S' ? A.y1 - 18 : sd.y - 16;
           addText(tx, ty, '!', '#ffd24a', 1.7);
           spawnDust(sd.x, sd.y, 3, 'dash');
         }
