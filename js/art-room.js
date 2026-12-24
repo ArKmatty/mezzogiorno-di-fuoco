@@ -773,7 +773,7 @@
     rect(g, 284, 1, 72, 11, '#2a140e');
     rect(g, 284, 1, 72, 1, '#d9a04a'); rect(g, 284, 11, 72, 1, '#d9a04a');
     rect(g, 286, 5, 2, 2, '#ffe2a0'); rect(g, 352, 5, 2, 2, '#ffe2a0');
-    text(g, away ? envName.toUpperCase() : st ? 'TIENDA' : 'SALOON', 320, 2, '#ffe08a', { align: 'center', scale: 1, shadow: '#7a3a10' });
+    text(g, away ? I18N.tr(envName.toUpperCase()) : st ? 'TIENDA' : 'SALOON', 320, 2, '#ffe08a', { align: 'center', scale: 1, shadow: '#7a3a10' });
     if (dx) g.restore();
   }
 

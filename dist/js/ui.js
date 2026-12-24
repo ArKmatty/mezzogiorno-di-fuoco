@@ -1285,7 +1285,9 @@ function drawHelp(g, t) {
 // ---------------- bottino a scelta: tre carte ----------------
 function lootCardRects() {
   const n = G.loot ? G.loot.cards.length : 3;
-  const w = 168, h = 204, gap = 14, x0 = Math.round((W - (w * n + gap * (n - 1))) / 2), y = 72;
+  // senza sinergie da elencare le carte si accorciano
+  const syn = !!(G.loot && G.loot.cards.some(function (c) { return c.syn && c.syn.length; }));
+  const w = 168, h = syn ? 204 : 196, gap = 14, x0 = Math.round((W - (w * n + gap * (n - 1))) / 2), y = 72;
   const out = [];
   for (let i = 0; i < n; i++) out.push({ x: x0 + i * (w + gap), y: y, w: w, h: h, id: i });
   return out;
@@ -1420,7 +1422,7 @@ function drawLoot(g, t) {
     const divY = nameY + (shownNames.length - 1) * 16 + 18;
     ART.rect(g, x + 14, divY, w - 28, 1, '#b89a68');
     ART.diamond(g, ix, divY, 2, '#8e1f22');
-    let curY = divY + 7;
+    let curY = divY + 10;
     // descrizione
     const maxDl = hasSyn ? 3 : 4;
     let dl = uiWrap(sentence(c.desc), w - 18, 10, 500);
@@ -1429,8 +1431,10 @@ function drawLoot(g, t) {
       dl = dl.slice(0, maxDl - 1);
       dl.push(uiTruncate(rest, w - 18, 10, 500));
     }
-    for (let k = 0; k < dl.length; k++) ART.uiText(g, dl[k], ix, curY + k * 10, '#3a2214', { align: 'center', size: 10 });
-    curY += dl.length * 10;
+    // tre righe di descrizione piu' le sinergie ci stanno solo con l'interlinea stretta
+    const lh = hasSyn && dl.length > 2 ? 10 : 12;
+    for (let k = 0; k < dl.length; k++) ART.uiText(g, dl[k], ix, curY + k * lh, '#3a2214', { align: 'center', size: 10 });
+    curY += dl.length * lh;
     // sinergie
     if (hasSyn) {
       let sy = curY + 4;
@@ -1460,7 +1464,7 @@ function drawLoot(g, t) {
     ART.rect(g, r.x, r.y, r.w, r.h, hot && !off ? '#3d3021' : '#211914');
     ART.rect(g, r.x, r.y, r.w, 1, hot && !off ? '#e2b85f' : '#56412c');
     ART.rect(g, r.x, r.y + r.h - 1, r.w, 1, '#30231a');
-    ART.uiText(g, r.label, r.x + r.w / 2, r.y + 5, off ? '#7d6d58' : (hot ? '#fff0cd' : '#d3c0a0'), { align: 'center', size: 9, weight: 600 });
+    ART.uiText(g, r.label, r.x + r.w / 2, r.y + 5, off ? '#9c8a70' : (hot ? '#fff0cd' : '#d3c0a0'), { align: 'center', size: 9, weight: 600 });
   }
 }
 const PAUSE_ROWS = [

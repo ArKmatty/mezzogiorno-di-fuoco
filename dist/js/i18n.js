@@ -55,7 +55,7 @@
     'Tieni i crediti e riparti dal rifugio.': 'You keep your credits and restart from the refuge.',
     'Invio, Esc o clic: torna alla pausa': 'Enter, Esc or click: back to pause',
     'Invio, Esc o clic: torna al menu': 'Enter, Esc or click: back to menu',
-    'R: cambia carte': 'R: change cards',
+    'R: cambia carte': 'R: reroll',
     'S: salta il bottino': 'S: skip the loot',
     'BOTTINO SALTATO': 'LOOT SKIPPED',
     'Nessuna carta scelta': 'No card chosen',
@@ -534,6 +534,9 @@
     // ---------- floors, modifiers, hazards ----------
     'IL PAESE': 'The Town',
     'LA GOLA': 'The Gorge',
+    'GOLA': 'GORGE',
+    'MISSIONE': 'MISSION',
+    'FORTE': 'FORT',
     'IL CONFINE': 'The Border',
     'LA FRONTIERA': 'The Frontier',
     'TEMPESTA': 'Sandstorm',

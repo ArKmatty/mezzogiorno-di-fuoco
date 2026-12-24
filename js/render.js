@@ -339,6 +339,9 @@ function drawStall(g, s, t) {
 // cartellino del prezzo sotto l'espositore: rosso se i dollari non bastano
 function drawPriceTag(g, c) {
   const txt = String(c.spec.price), w = 21 + uiMeasure(txt, 10, 700), x = Math.round(c.x - w / 2), y = Math.round(c.y) + 12;
+  // quello che hai davanti si accende: oro se puoi comprarlo, rosso se no
+  const near = G.interact && G.interact.ref === c, ok = G.coins >= c.spec.price;
+  if (near) ART.rect(g, x - 2, y - 2, w + 4, 16, ok ? '#ffd24a' : '#e0433f');
   ART.rect(g, x - 1, y - 1, w + 2, 14, '#17101c');
   ART.rect(g, x, y, w, 12, '#e8d2a4');
   ART.rect(g, x, y, w, 1, '#f8eccc'); ART.rect(g, x, y + 11, w, 1, '#b89868');
@@ -363,8 +366,9 @@ function drawPedestal(g, c, t) {
   const x = Math.round(c.x), y = Math.round(c.y);
   const col = itemDef(c.spec.id).col;
   const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
-  ART.ell(g, x + 1, y + 8, 15, 5, 'rgba(0,0,0,0.34)');
-  if (!c.open) {
+  const inShop = !!G.room.shop;
+  ART.ell(g, x + 1, y + 8, inShop ? 22 : 15, inShop ? 8 : 5, inShop ? 'rgba(12,4,6,0.6)' : 'rgba(0,0,0,0.34)');
+  if (!c.open && !inShop) {
     g.save();
     g.globalAlpha = (0.2 + 0.08 * Math.sin(t * 3 + c.x)) * grow;
     ART.ell(g, x, y - 20, 17, 17, col);
@@ -372,8 +376,19 @@ function drawPedestal(g, c, t) {
     ART.ell(g, x, y - 20, 25, 23, col);
     g.restore();
   }
-  if (!G.room.shop || !itemFx(g, 'fx_espositore', 0, x, y + 10, { ay: 1 })) drawPlinth(g, x, y);
+  if (!inShop || !itemFx(g, 'fx_espositore', 0, x, y + 10, { ay: 1 })) drawPlinth(g, x, y);
   if (c.open) return;
+  if (inShop) {
+    // fondo scuro a scalini dietro la merce: stacca dal pavimento qualunque sia il colore
+    for (let i = 0; i < 2; i++) {
+      const r = i ? 9 : 12, k = i ? 4 : 5;
+      g.save(); g.globalAlpha = i ? 0.5 : 0.28;
+      ART.rect(g, x - r, y - 22 - r + k, r * 2, (r - k) * 2, '#17101c');
+      ART.rect(g, x - r + k, y - 22 - r, (r - k) * 2, r * 2, '#17101c');
+      ART.rect(g, x - r + 2, y - 22 - r + 2, r * 2 - 4, r * 2 - 4, '#17101c');
+      g.restore();
+    }
+  }
   if (c.spec.price) drawPriceTag(g, c);
   const bob = Math.round(Math.sin(t * 2.6 + c.x) * 2);
   g.save();
