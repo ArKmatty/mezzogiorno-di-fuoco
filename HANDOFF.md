@@ -41,7 +41,8 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 
 Proposta: **boss animati → meccaniche per piano → rifugio → SDK**.
 
-**Prossimo passo: Il Verdugo animato** (poi il Cuervo). Anteprima GIF in `docs/ui-proposta/` (non in git), ok dell'utente, poi montaggio.
+**Prossimo passo: ok dell'utente su `docs/ui-proposta/verdugo.gif`, poi montaggio** (poi il Cuervo). Sorgenti in `noonfire-arte/verdugo/` (`verdugo.js`, `gif.js`; manca `esporta.js`). Scelte nuove da confermare: scure al posto del machete, revolver nell'altra mano, anello = schianto della scure.
+- Al montaggio: fogli 160x128 con piedi a 112 (caduta 220x140, perno 92,128), `blitFrame` e `FALLS` con queste misure; togliere il machete di `foes.js` sul boss.
 - Modello più recente: `noonfire-arte/reverendo/` (`reverendo.js`, `gif.js`, `esporta.js`, da lanciare in `noonfire-arte/`).
 - Braccia in codice: la lunghezza delle ossa segue la distanza della mano, altrimenti i gomiti sporgono (segnalato dall'utente). El Jefe ha ancora ossa fisse: da sistemare se lo chiede.
 - Montaggio: `ART.animatedBoss` e `drawJefe` in `js/sprites.js`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
