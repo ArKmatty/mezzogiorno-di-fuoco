@@ -7,6 +7,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 ## Fatto di recente
 
 - Audio, ostacoli per i portali, stanze con forme vere, arredi, interfaccia, animazioni dei nemici comuni.
+- El Jefe a fotogrammi: tutte le mosse, cambio fase e caduta. Guardato in scene ferme (`?debug`), non giocando.
 - Mira, reticolo, colpi nemici, detriti, piedistallo, lucchetto, cartucce sotto l'eroe, stella elite, barra vita sopra il cappello.
 
 ## Contenuti oggi
@@ -17,7 +18,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 In ordine di importanza:
 
-1. **Boss senza le animazioni nuove:** sono ancora disegnati a codice, accanto a nemici a fotogrammi.
+1. **Boss senza le animazioni nuove:** El Jefe montato (fogli `jefe_a_*`, sorgenti `noonfire-arte/jefe.js` + `esporta6.js`; scelta del fotogramma in `ART.jefePose`, `js/sprites.js`). Restano Toro, Reverendo, Verdugo, Cuervo, con una posa per vista e camminata grezza. Si fanno uno alla volta: anteprima GIF, ok dell'utente, montaggio.
 2. **Piani diversi solo nell'aspetto:** manca una meccanica per piano (carrelli nella gola, cannoni al forte).
 3. **Rifugio povero:** acquisti e nuove armi primarie, anche corpo a corpo.
 4. SDK di CrazyGames.

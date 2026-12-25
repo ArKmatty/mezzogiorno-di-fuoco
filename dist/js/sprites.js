@@ -278,6 +278,48 @@
     else if (s.moving) { kind = 'passo'; i = walkFrame(s); }
     blitFrame(g, 'cavaliere_a_' + kind, color, i, 184, 176, 162, 'lato', Math.cos(s.aim), 1.5, 10);
   };
+  // El Jefe: un foglio per mossa (128x104, piedi alla riga 92; 1 pixel = 2.25 del canvas)
+  const JEFE_TILT = { lato: [-22, 0, 22], davanti: [95, 115, 138], dietro: [-85, -65, -42] };
+  let jefeOk = false;
+  ART.jefeReady = () => jefeOk || (jefeOk = typeof SCENERY !== 'undefined' && !!SCENERY.get('jefe_a_morte') && !!SCENERY.get('jefe_a_spirale_lato') && !!SCENERY.get('jefe_a_furia_davanti') &&
+    ['fermo', 'passo', 'mira', 'sparo', 'anello', 'bombe', 'lancio', 'carica', 'corsa', 'stordito', 'fischio'].every((m) => ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get('jefe_a_' + m + '_' + v))));
+  // quale foglio e fotogramma, dallo stato del boss
+  ART.jefePose = function (e) {
+    const t = e.t || 0, rec = e.recoil || 0, bp = e.bp;
+    const lock = bp === 'charge' || bp === 'bcharge' || bp === 'bstun', aim = lock && e.lockAng !== undefined ? e.lockAng : e.aim;
+    const ax = Math.cos(aim), ay = Math.sin(aim), face = ay > 0.5 ? 'davanti' : ay < -0.5 ? 'dietro' : 'lato';
+    const pose = (kind, i) => ({ kind: kind, i: i, face: face, ax: ax });
+    // inclinazione della mira: la piu' vicina delle tre del foglio
+    const deg = Math.atan2(ay, Math.abs(ax)) * 180 / Math.PI, want = face === 'davanti' ? 180 - deg : deg;
+    let tilt = 0;
+    for (let k = 1; k < 3; k++) if (Math.abs(JEFE_TILT[face][k] - want) < Math.abs(JEFE_TILT[face][tilt] - want)) tilt = k;
+    if (bp === 'trans') {
+      const el = 1.35 - e.transT, i = el < 0.14 ? 0 : el < 0.28 ? 1 : el < 0.63 ? 2 + Math.floor(t * 14) % 2 : 4 + Math.floor((el - 0.63) * 14) % 6;
+      return { kind: 'furia', i: i, face: 'davanti', ax: 0 };
+    }
+    if (bp === 'spiral') return { kind: 'spirale', i: Math.round(e.spiralAng / (Math.PI / 4)) & 7, face: 'lato', ax: 1 };
+    if (bp === 'bstun') return pose('stordito', 0.95 - e.bpT < 0.14 ? 0 : 1 + Math.floor(t * 7) % 4);
+    if (bp === 'bcharge') return pose('corsa', Math.floor(t * 14) % 8);
+    if (bp === 'charge') { const q = 1 - e.bpT / 0.62; return pose('carica', q < 0.45 ? Math.max(0, Math.floor(q / 0.15)) : 3 + Math.floor(t * 14) % 3); }
+    // colpo appena partito (il rinculo cala di 20 al secondo)
+    if (rec > 0.4) {
+      const el = (5.6 - rec) / 20;
+      if (e.lastAct === 'fan') return pose('sparo', tilt * 3 + (el < 0.12 ? 0 : el < 0.19 ? 1 : 2));
+      if (e.lastAct === 'ring') return pose('anello', el < 0.12 ? 4 : el < 0.19 ? 5 : 6);
+      if (e.lastAct === 'bombs') return pose('lancio', Math.min(3, Math.floor(el * 14)));
+    }
+    if (bp === 'fan') { const el = 0.5 - e.bpT; return pose('mira', tilt * 4 + (el < 0.12 ? 0 : el < 0.22 ? 1 : 2 + Math.floor(t * 14) % 2)); }
+    const wind = (total) => { const el = total - e.bpT; return el < 0.07 ? 0 : el < 0.14 ? 1 : 2 + Math.floor(t * 14) % 2; };
+    if (bp === 'ring') return pose('anello', wind(0.55));
+    if (bp === 'bombs') return pose('bombe', wind(0.45));
+    if (bp === 'summon') return pose('fischio', wind(0.5));
+    if (e.moving) return pose('passo', walkFrame(e));
+    return pose('fermo', Math.floor(t * 7) % 8);
+  };
+  ART.drawJefe = function (g, e, color) {
+    const p = ART.jefePose(e);
+    blitFrame(g, 'jefe_a_' + p.kind, color, p.i, 128, 104, 92, p.face, p.ax, 2.25, 12);
+  };
   const heroTints = {};
   function heroSheet(pose, color) {
     if (!color) return pose.sheet;

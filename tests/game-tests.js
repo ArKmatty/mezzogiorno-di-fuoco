@@ -852,5 +852,25 @@ test('attivabili: orologio, mezzogiorno, tonico, taglia e dado', function () {
   assert.ok(g.run('G.chests[0].spec.id !== "stivali" && !!DATA.UPGRADES[G.chests[0].spec.id] && G.chests[1].spec.id !== "treno" && !!DATA.ACTIVES[G.chests[1].spec.id]'));
 });
 
+test('El Jefe: ogni stato chiede un fotogramma che esiste nel foglio', function () {
+  const ART = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = dummy())) });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'sprites.js'), 'utf8'), { ART: ART, Image: dummy() });
+  const frames = (p) => fs.readFileSync(path.join(__dirname, '..', 'assets', 'sprites', 'jefe_a_' + p.kind + (p.kind === 'spirale' || p.kind === 'furia' ? '' : '_' + p.face) + (p.kind === 'spirale' ? '_lato' : p.kind === 'furia' ? '_davanti' : '') + '.png')).readUInt32BE(16) / 128;
+  const states = [{ bp: 'move', moving: true }, { bp: 'idle' }, { bp: 'trans', transT: 1.35 }, { bp: 'spiral' }, { bp: 'fan', bpT: 0.5 }, { bp: 'ring', bpT: 0.55 }, { bp: 'bombs', bpT: 0.45 }, { bp: 'summon', bpT: 0.5 },
+    { bp: 'charge', bpT: 0.62 }, { bp: 'bcharge', bpT: 0.95 }, { bp: 'bstun', bpT: 0.95 }, { bp: 'idle', lastAct: 'fan', recoil: 5.6 }, { bp: 'idle', lastAct: 'ring', recoil: 5.6 }, { bp: 'idle', lastAct: 'bombs', recoil: 5.6 }];
+  states.forEach(function (st) {
+    for (let a = -3.1; a < 3.2; a += 0.4) {
+      for (let k = 0; k < 60; k++) {
+        const e = Object.assign({ t: k / 37, aim: a, lockAng: a, moveAng: a, walk: k, spiralAng: a * k }, st);
+        if (e.bpT) e.bpT *= 1 - k / 60;
+        if (e.transT) e.transT *= 1 - k / 60;
+        if (e.recoil) e.recoil *= 1 - k / 60;
+        const p = ART.jefePose(e);
+        assert.ok(Number.isInteger(p.i) && p.i >= 0 && p.i < frames(p), st.bp + ': ' + p.kind + ' ' + p.face + ' ' + p.i);
+      }
+    }
+  });
+});
+
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');

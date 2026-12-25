@@ -147,7 +147,7 @@ function updateBoss(e, dt, p) {
         fireEB(mx, my, a, sp, 3.8, 1, 'boss');
       }
       Sfx.play('bossShot', e.x);
-      e.recoil = 4; e.muzzleT = 0.06;
+      e.lastAct = 'fan'; e.recoil = 5.6; e.muzzleT = 0.06;
       for (let i = 0; i < 6; i++) { const a = e.aim + (Math.random() - 0.5) * 0.9; spawnSmoke(e.x + Math.cos(a) * 20, e.y - 4 + Math.sin(a) * 20, 1.2); }
       e.volley++;
       if (e.phase === 3 && e.volley < 2) { e.bpT = 0.3; Sfx.play('windup', e.x); }
@@ -167,6 +167,7 @@ function updateBoss(e, dt, p) {
         fireEB(e.x + Math.cos(a) * 13, e.y - 2 + Math.sin(a) * 13, a, cfg.ringSpeed, 3.4, 1, 'boss');
       }
       Sfx.play('bossShot', e.x);
+      e.lastAct = 'ring'; e.recoil = 5.6;
       e.volley++;
       if (e.phase >= 2 && e.volley < 2) { e.bpT = 0.32; Sfx.play('windup', e.x); e.ringAng += Math.PI / n; }
       else { e.bp = 'idle'; e.bpT = 0.34; }
@@ -185,6 +186,7 @@ function updateBoss(e, dt, p) {
         spawnBomb(e.x, e.y - 8, tx, ty, cfg.bombT || 0.95, 46, 36);
       }
       Sfx.play('bombThrow', e.x); addText(e.x, e.y - 30, 'BOMBE!', '#ffd24a');
+      e.lastAct = 'bombs'; e.recoil = 5.6;
       e.bp = 'idle'; e.bpT = 0.4;
     }
     stepEnemyKinematics(e, dt);
