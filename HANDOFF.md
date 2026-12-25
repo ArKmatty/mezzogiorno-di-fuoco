@@ -4,50 +4,44 @@
 
 Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come verificare: i quattro comandi in `CLAUDE.md`; per guardare, `index.html?debug` (`window.__mdf`). Sorgenti dei disegni in `~/.claude/noonfire-arte/`.
 
-## Fatto di recente
+## Stato adesso
 
-- Audio, ostacoli per i portali, stanze con forme vere, arredi, interfaccia, animazioni dei nemici comuni.
-- El Toro a fotogrammi (mosse, cambio fase, caduta), braccia dal disegno originale.
-- El Jefe a fotogrammi: tutte le mosse, cambio fase e caduta. Guardato in scene ferme (`?debug`), non giocando.
-- Mira, reticolo, colpi nemici, detriti, piedistallo, lucchetto, cartucce sotto l'eroe, stella elite, barra vita sopra il cappello.
+**Il machete è fatto ma NON pubblicato:** commit locale "Rifugio: arma primaria a scelta da Roco e il machete" sul ramo `freebuff/gioco-web-rogue-like-western`, worktree `~/.freebuff/worktrees/3f96f49c/7f82e5c5342615d5ed6131e9fdc926e18f642b698b07127a`. La nuova chat va aperta su questa cartella. Test (17 + 61) e build a posto.
+
+L'utente l'ha provato: **il machete è figo, aggiunge difficoltà, forse troppa.** Poi ha chiesto di non fare nulla in quella chat.
+
+## Da fare (segnalato dall'utente, niente ancora toccato)
+
+1. **Difficoltà del machete:** secondo l'utente il limite è la portata più che il danno. Oggi `reach: 40` in `js/data.js` (`WEAPONS.machete`).
+2. **Font rotto nei banner:** a inizio piano la scritta "PIANO 1 - LA FRONTIERA" è minuscola dentro un banner rosso molto grande (sotto, "Ingresso - Trova il boss" è normale). Screenshot dell'utente. Causa non cercata: verificare anche se c'era già prima del machete e gli altri banner.
+3. **Rifugio:** dopo aver cambiato arma l'eroe nella lobby impugna ancora la pistola. Ipotesi: `gunName` in `js/sprites.js` legge l'arma da `G.player`, non da `SAVE.primary`.
+4. **Impugnatura:** il machete non è tenuto come un machete. Ipotesi: in `js/sprites.js` (`drawSpriteArm`) sopra la mano dell'eroe si disegna ancora il calcio del revolver, e la lama punta come una canna. Mostrare il prima/dopo all'utente.
+
+Quando l'utente è contento: push su `main`.
+
+## Armi primarie
+
+Progetto approvato in `docs/superpowers/specs/2026-12-25-armi-primarie-design.md` (provviste per corsa scartate dall'utente). Passo 1 (schede di Roco, machete in `js/melee.js`, `DATA.PRIMARIES`) da rifinire con i punti sopra; poi derringer, poi tomahawk.
+
+Bot (36 semi, `natural`): revolver identico a prima (piano 1,67); machete 1,22 e 0 vittorie, ma il bot combatte male da vicino.
 
 ## Contenuti oggi
 
-4 piani, 5 boss, 26 potenziamenti, 16 sinergie, 8 oggetti attivabili, 8 armi (2 primarie, 6 secondarie), 4 modificatori di corsa, 35 forme di stanza più quelle grandi e le arene.
+4 piani, 5 boss, 26 potenziamenti, 16 sinergie, 8 oggetti attivabili, 8 armi (2 primarie, 6 secondarie), 4 modificatori di corsa, 35 forme di stanza più quelle grandi e le arene. Tutti i boss sono animati, meccaniche per luogo pubblicate (campana al Paese, carrelli nella Gola, ceri al Confine, cannoni alla Frontiera).
 
-## Punti aperti
+## Altri punti aperti
 
-In ordine di importanza:
-
-1. **Boss senza le animazioni nuove:** montati El Jefe (`jefe.js` + `esporta6.js`) ed El Toro (`noonfire-arte/toro/`: `toro.js`, `esporta.js`, `gif.js`); scelta del fotogramma in `ART.jefePose`, comune ai due (`js/sprites.js`). Il Toro è stato guardato in scene ferme, non giocando. Montato anche Il Reverendo (revolver e libro, scatto in fumo), guardato in scene ferme. Montato anche El Verdugo (scure e revolver) e Il Cuervo (revolver e bastone con lanterna), guardati in scene ferme. Tutti i boss sono animati: restano da guardare giocando.
-2. **Meccaniche per luogo pubblicate** (campana, carrelli, ceri, cannoni): da provare giocando, suono della campana compreso. Sorgente dei disegni: `noonfire-arte/stanze/meccaniche/m.py`.
-3. **Rifugio povero:** acquisti e nuove armi primarie, anche corpo a corpo.
-4. SDK di CrazyGames.
-5. Da controllare giocando: campioni audio (mai confermati a orecchio), leggibilità di mira e colpi in movimento, barre vita in stanze affollate.
-6. Minori: ritratti veri nei dialoghi; skin (nascoste, disegno vecchio); sfida del giorno (nascosta, serve un seed pulito).
+- Da provare giocando: animazioni dei boss, meccaniche per luogo (suono della campana compreso), campioni audio, leggibilità di mira e colpi in movimento, barre vita in stanze affollate. Se il gioco diventa troppo facile: `GIMMICK.bellStun` e `bellCD`.
+- SDK di CrazyGames (dopo il rifugio).
+- Minori: ritratti veri nei dialoghi; skin (nascoste, disegno vecchio); sfida del giorno (nascosta, serve un seed pulito).
 
 ## Parere sullo stato del gioco
 
-Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi da controllare giocando.
+Basato su codice, scene ferme e bot: ipotesi da controllare giocando. La grafica è il punto più forte; il combattimento ha una base completa; il punto debole è il motivo per tornare. Aiuterebbero potenziamenti che cambiano il modo di giocare, più attacchi dei boss e altre scelte che pesino a ogni corsa.
 
-- **Grafica:** il punto più forte. Ambiente, arredi, interfaccia e nemici comuni stanno insieme. Stona quello che è rimasto a codice, boss per primi.
-- **Combattimento:** base completa (capriola, ripari, barili, esplosioni, nemici con ruoli diversi, segnali di attacco). Non so dire se si sente bene al mouse.
-- **Loop:** stanza, bottino, mappa, boss, bottega è chiaro e standard. Manca una scelta che pesi a ogni corsa oltre a quale potenziamento prendere.
-- **Profondità:** discreta per un gioco da portale. Temo che dopo poche ore si sia visto tutto: aiuterebbero più potenziamenti che cambiano il modo di giocare (non solo numeri), più attacchi dei boss e una meccanica per piano.
-- **Motivo per tornare:** il punto debole. Si sbloccano 3 armi e qualche contratto; poi il rifugio dà poco.
-- **Difficoltà:** il bot (36 semi, `natural`) arriva in media al piano 1,33 e non vince mai. Serve a confrontare versioni, non dice se è difficile per una persona.
+## Note tecniche
 
-## Come continuare
-
-Ordine: **rifugio → SDK**.
-
-**Prossimo passo: armi primarie** (machete, derringer, tomahawk; provviste scartate dall'utente). Progetto in `docs/superpowers/specs/2026-12-25-armi-primarie-design.md`.
-- Passo 1 fatto: schede di Roco e machete (`js/melee.js`, `DATA.PRIMARIES`). **L'utente deve provarlo** e dire se la mischia diverte prima del derringer.
-- Bot (36 semi): revolver identico a prima (piano 1,67); machete 1,22 e 0 vittorie, ma il bot combatte male da vicino.
-- Decise con l'utente: campana al Paese, carrelli nella Gola, ceri al Confine, cannoni alla Frontiera; una stanza di combattimento su tre, mai nelle arene dei boss. Legate al luogo e non al numero del piano, perché l'ordine dei luoghi cambia a ogni corsa.
-- Bot (36 semi, `natural`): da piano 1,33 e 0 vittorie a 1,61 e 3 vittorie. Da sole: campana 1,64 e 3 vittorie, le altre 1,39-1,44 come senza meccaniche (1,42). Se il gioco diventa facile, si parte da `GIMMICK.bellStun` e `bellCD`.
-- Guardate in scene ferme, non giocando; il suono della campana non è stato ascoltato.
-- Fogli dei boss: l'ultimo è `noonfire-arte/cuervo/` (`cuervo.js`, `gif.js`, `esporta.js`, da lanciare in `noonfire-arte/`; `genera.py` non va rilanciato).
-- Braccia in codice: la lunghezza delle ossa segue la distanza della mano, altrimenti i gomiti sporgono (segnalato dall'utente). El Jefe ha ancora ossa fisse: da sistemare se lo chiede. Nel Cuervo il gomito sceglie da solo il lato esterno; il Verdugo ha i versi fissi e forse piega in dentro (da sistemare se lo chiede).
-- Montaggio: `ART.animatedBoss` e `drawJefe` in `js/sprites.js`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
+- Boss: fogli in `noonfire-arte/<boss>/` (l'ultimo è `cuervo/`: `cuervo.js`, `gif.js`, `esporta.js`, da lanciare in `noonfire-arte/`; `genera.py` non va rilanciato). Montaggio: `ART.animatedBoss` e `drawJefe` in `js/sprites.js`, `FALLS` in `js/render.js`.
+- Braccia in codice: le ossa seguono la distanza della mano (richiesta dell'utente). El Jefe ha ancora ossa fisse e il Verdugo forse piega in dentro: sistemare se lo chiede.
+- Meccaniche: sorgente dei disegni in `noonfire-arte/stanze/meccaniche/m.py`.
 - Prova nel gioco: serve un server http (con `file://` manca `window.__mdf`); `m.render(1.3)` sempre con il tempo.
