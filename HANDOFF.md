@@ -13,7 +13,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 ## Contenuti oggi
 
-4 piani, 5 boss, 26 potenziamenti, 16 sinergie, 8 oggetti attivabili, 7 armi (6 secondarie), 4 modificatori di corsa, 35 forme di stanza più quelle grandi e le arene.
+4 piani, 5 boss, 26 potenziamenti, 16 sinergie, 8 oggetti attivabili, 8 armi (2 primarie, 6 secondarie), 4 modificatori di corsa, 35 forme di stanza più quelle grandi e le arene.
 
 ## Punti aperti
 
@@ -41,7 +41,9 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 
 Ordine: **rifugio → SDK**.
 
-**Prossimo passo: rifugio** (acquisti e nuove armi primarie), da proporre all'utente prima di toccare il codice.
+**Prossimo passo: armi primarie** (machete, derringer, tomahawk; provviste scartate dall'utente). Progetto in `docs/superpowers/specs/2026-12-25-armi-primarie-design.md`.
+- Passo 1 fatto: schede di Roco e machete (`js/melee.js`, `DATA.PRIMARIES`). **L'utente deve provarlo** e dire se la mischia diverte prima del derringer.
+- Bot (36 semi): revolver identico a prima (piano 1,67); machete 1,22 e 0 vittorie, ma il bot combatte male da vicino.
 - Decise con l'utente: campana al Paese, carrelli nella Gola, ceri al Confine, cannoni alla Frontiera; una stanza di combattimento su tre, mai nelle arene dei boss. Legate al luogo e non al numero del piano, perché l'ordine dei luoghi cambia a ogni corsa.
 - Bot (36 semi, `natural`): da piano 1,33 e 0 vittorie a 1,61 e 3 vittorie. Da sole: campana 1,64 e 3 vittorie, le altre 1,39-1,44 come senza meccaniche (1,42). Se il gioco diventa facile, si parte da `GIMMICK.bellStun` e `bellCD`.
 - Guardate in scene ferme, non giocando; il suono della campana non è stato ascoltato.

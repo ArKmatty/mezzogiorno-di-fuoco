@@ -37,7 +37,7 @@ function loadGame(storage) {
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { info: function () {}, warn: function () {}, error: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'actives', 'gimmicks', 'events'].forEach(function (n) {
+  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'melee', 'actives', 'gimmicks', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -937,6 +937,102 @@ test('cannone: si accende con E, spara una volta, sfonda i ripari e si ferma al 
   assert.ok(g.run('box.state === "broken" && k.spent && !G.ball'));
   g.run('lightCannon(k);');
   assert.ok(g.run('k.fuse < 0'), 'un colpo solo');
+});
+
+// ---- armi primarie ----
+function withUi(g) {
+  ['icons', 'ui'].forEach(function (n) { vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', n + '.js'), 'utf8'), g.ctx, { filename: n + '.js' }); });
+  g.run('I18N.setLang("it");');
+  return g;
+}
+const MACHETE = JSON.stringify({ runs: 3, primaries: ['revolver', 'machete'], primary: 'machete' });
+// arena col machete in mano; cut() da' un fendente e lascia finire il gesto
+function bladeGame() {
+  const g = loadGame({ mdf_save_v3: MACHETE });
+  g.run(HELPERS); g.run(SEED); g.run(ARENA);
+  g.run(`function cut(mag) { const p = G.player, s = p.wep.primary; p.fireCD = 0; s.reloading = false; s.mag = mag || 3; tryFire(p); for (let i = 0; i < 24; i++) updateBlade(p, 1 / 60); }
+    function shotAt(x, y) { G.eb = [{ x: x, y: y, px: x, py: y, vx: -100, vy: 0, r: 3, dmg: 1, life: 9 }]; }`);
+  return g;
+}
+test('primaria: scelta salvata, salvataggi vecchi o rovinati col revolver, mai nelle casse', function () {
+  const pick = function (save) { const g = loadGame({ mdf_save_v3: JSON.stringify(save) }); g.run('toMenu(); startRun();'); return g.run('G.player.wep.primary.id'); };
+  assert.strictEqual(pick({ runs: 2, credits: 10 }), 'revolver');
+  assert.strictEqual(pick({ primaries: ['revolver'], primary: 'boh' }), 'revolver');
+  assert.strictEqual(pick({ primaries: 'x', primary: 'machete' }), 'revolver', 'non comprata');
+  assert.strictEqual(pick({ primaries: ['revolver', 'doppietta'], primary: 'doppietta' }), 'revolver', 'non e\' una primaria');
+  const g = bladeGame();
+  g.run('goCombat(); settle();');
+  assert.ok(g.run('G.player.wep.primary.id === "machete" && G.player.wep.primary.mag === 3'));
+  g.run('G.player.wep.primary.mag = 1; G.player.recut = { t: 1 }; warp(1, null, { type: "combat", keepPlayer: true });');
+  assert.ok(g.run('G.player.wep.primary.mag === 3 && !G.player.recut'), 'nuova stanza, combo intera e nessun taglio in sospeso');
+  assert.ok(g.run('weaponPool().indexOf("machete") < 0'));
+});
+test('machete: combo, arco, muri, scudo, proiettili e arredi', function () {
+  const g = bladeGame();
+  g.run('arena([], [[230, 180], [220, 205], [170, 180], [270, 180]]); cut();');
+  assert.strictEqual(g.run('[0, 1, 2, 3].map(lost).join()'), '1,1,0,0', 'solo chi sta nell\'arco');
+  g.run('arena([], [[230, 180]]); mouse.down = true; mouse.x = 400 - view.x; mouse.y = 175 - view.y; G.player.wep.primary.mag = 3; var hits = []; for (let i = 0; i < 90; i++) { const l = lost(0); G.enemies[0].x = 230; G.enemies[0].y = 180; updatePlayer(1 / 60); if (lost(0) > l) hits.push([i, lost(0) - l]); } mouse.down = false;');
+  assert.strictEqual(g.run('hits.slice(0, 4).map(function (h) { return h[1]; }).join()'), '1,1,2,1', 'il terzo pesa, poi si ricomincia');
+  assert.ok(g.run('hits[3][0] - hits[2][0] > 28 && hits[3][0] - hits[2][0] < 34'), 'mezzo secondo di pausa');
+  g.run('arena([], [[230, 180]]); G.room.visStatic = [{ x: 212, y: 120, w: 6, h: 120 }]; cut();');
+  assert.strictEqual(g.run('lost(0)'), 0, 'i muri fermano la lama');
+  g.run('arena([], [[230, 180]]); var s = G.enemies[0]; s.type = "scudiero"; s.shieldHp = 5; s.aim = Math.PI; cut();');
+  assert.ok(g.run('lost(0) === 0 && s.shieldHp === 4'), 'lo scudo para');
+  g.run('arena([]); shotAt(228, 178); cut();');
+  assert.strictEqual(g.run('G.eb.length'), 0, 'taglia il proiettile');
+  g.run('arena([]); shotAt(160, 178); cut();');
+  assert.strictEqual(g.run('G.eb.length'), 1, 'non quelli alle spalle');
+  g.run('arena([]); var box = putRect(G.room, "crate", 220, 169, 22, 22, Math.random, { hp: 1 }); cut();');
+  assert.strictEqual(g.run('box.state'), 'broken');
+  g.run('arena([]); var keg = putCircle(G.room, "powder", 230, 180, 9, Math.random, { hp: 1 }); var lit = null; igniteKeg = function (k) { lit = k; }; cut();');
+  assert.ok(g.run('lit === keg'), 'accende il barile di polvere');
+});
+test('machete: ogni oggetto fa qualcosa', function () {
+  const g = bladeGame();
+  g.run('arena(["rimbalzo"], [[330, 180]]); shotAt(228, 178); cut(); fly(1);');
+  assert.ok(g.run('lost(0) >= 1'), 'Rimbalzo rimanda il proiettile');
+  g.run('arena(["calamita"], [[255, 180]]); cut();');
+  assert.ok(g.run('G.player.kx > 100'), 'Calamita avvicina');
+  g.run('arena(["ferro"], [[230, 180]]); cut();');
+  assert.strictEqual(g.run('lost(0)'), 1.5, 'Ferro: taglio di ritorno');
+  g.run('arena(["doppia"], [[230, 180], [170, 180]]); cut();');
+  assert.strictEqual(g.run('[lost(0), lost(1)].join()'), '1,0.75', 'Canna doppia: anche alle spalle');
+  g.run('arena(["perforante"], [[252, 180]]); G.enemies[0].r = 8; cut();');
+  assert.strictEqual(g.run('lost(0)'), 1, 'Traforo: arriva piu\' lontano');
+  g.run('arena(["tuffo"], [[230, 180]]); G.player.rollT = 0.2; cut(); G.player.rollT = 0;');
+  assert.strictEqual(g.run('lost(0)'), 2, 'Tiro in tuffo');
+  g.run('arena(["serpente", "fuoco", "telegrafo"], [[230, 180], [290, 180]]); cut();');
+  assert.ok(g.run('G.enemies[0].poisT > 0 && G.enemies[0].burnT > 0 && lost(1) === 0.5'), 'veleno, fuoco e scossa');
+  g.run('arena(["punte"], [[230, 180]]); cut();');
+  assert.strictEqual(g.run('G.pb.length'), 2, 'schegge');
+  g.run('arena(["fiaschetta"]); G.player.flaskN = 0; for (let i = 0; i < 6; i++) cut();');
+  assert.strictEqual(g.run('G.room.puddles.length'), 1, 'whisky');
+  g.run('arena(["mira"], [[230, 180, 90]]); G.player.sixN = 0; var log = []; for (let i = 0; i < 7; i++) { const l = lost(0); cut(); log.push(lost(0) - l); }');
+  assert.strictEqual(g.run('log.join()'), '3,1,1,1,1,1,3', 'Mirino ogni 6');
+  g.run('arena(["ultimo"], [[230, 180, 90]]); G.player.sixN = 0; log = []; for (let i = 0; i < 7; i++) { const l = lost(0); cut(); log.push(lost(0) - l); }');
+  assert.strictEqual(g.run('log.join()'), '1,1,1,1,1,3,1', 'Ultimo colpo ogni 6');
+  g.run('arena(["doppia", "ultimo"], [[200, 148]]); G.player.sixN = 5; cut();');
+  assert.ok(g.run('lost(0) > 0'), 'Gran finale: giro completo');
+  g.run('arena(["doppia", "tuffo"], [[200, 148]]); G.player.rollT = 0.2; cut(); G.player.rollT = 0;');
+  assert.ok(g.run('lost(0) > 0'), 'Girandola: giro completo');
+});
+test('Roco: le primarie si comprano, si vincono e si impugnano', function () {
+  const g = withUi(loadGame({ mdf_save_v3: JSON.stringify({ runs: 1, credits: 100 }) }));
+  g.run('toHub(); hubActivate(HUB_POSTS.findIndex(function (p) { return p.id === "arsenal"; })); hubKey("ArrowDown"); hubKey("Enter");');
+  assert.ok(g.run('SAVE.credits === 100 && SAVE.primary === "revolver"'), 'crediti insufficienti');
+  g.run('SAVE.credits = 200; hubKey("Enter");');
+  assert.ok(g.run('SAVE.credits === 50 && SAVE.primary === "machete"'), 'comprato e in mano');
+  g.run('hubKey("ArrowUp"); hubKey("Enter");');
+  assert.ok(g.run('SAVE.primary === "revolver" && SAVE.credits === 50'));
+  g.run('hubKey("ArrowDown"); hubKey("Enter");');
+  assert.ok(g.run('SAVE.primary === "machete" && SAVE.credits === 50'), 'riprenderla non costa');
+  assert.strictEqual(JSON.parse(g.store.mdf_save_v3).primary, 'machete');
+  g.run('hubKey("ArrowRight"); SAVE.credits = 180; hubKey("Enter");');
+  assert.ok(g.run('SAVE.unlocked.join() === "winchester" && SAVE.credits === 0 && SAVE.primary === "machete"'), 'le secondarie come prima');
+  g.run('SAVE.primaries = ["revolver"]; SAVE.primary = "revolver"; SAVE.counters.kills = 100; hubKey("ArrowLeft"); hubKey("ArrowDown"); hubKey("Enter");');
+  assert.ok(g.run('SAVE.primary === "machete" && SAVE.credits === 0'), 'gratis con la sfida');
+  g.run('mouse.x = HUB_TABS[1].x + 5; mouse.y = 48; hubClick();');
+  assert.strictEqual(g.run('hub.tab'), 1, 'schede col mouse');
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');

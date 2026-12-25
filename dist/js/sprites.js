@@ -62,6 +62,7 @@
     const p = typeof G !== 'undefined' && G && G.player;
     const sec = p && p.active === 'secondary' && p.wep.secondary;
     if (sec && IMG['arma_' + sec.id]) return 'arma_' + sec.id;
+    if (p && !sec && IMG['arma_' + p.wep.primary.id]) return 'arma_' + p.wep.primary.id;
     return sec && (sec.id === 'carabina' || sec.id === 'winchester') ? 'carabina' : 'revolver';
   }
 
@@ -413,14 +414,15 @@
       const sx = face === 'lato' ? (isHero ? -dir * 0.2 : (dir * (pose ? pose.lx : -0.4) * PX) / k) : dir * 3.2;
       g.save();
       g.translate(sx, -10 + breath);
-      g.rotate(s.aim);
+      g.rotate(s.aim + (s.swing || 0));
       if (ax < 0) g.scale(1, -1);
       g.translate(-(s.recoil || 0), 0);
       // l'eroe non ha il braccio: una manina staccata regge l'arma (stile Gungeon)
       const hand = isHero ? 7.5 : aw * 0.82;
       if (!isHero) g.drawImage(arm, -aw * 0.12, -ah * 0.5, aw, ah);
-      const gx = hand - (im.width > 55 ? w * 0.34 : w * 0.16);
-      const gy = -h * (im.width > 55 ? 0.55 : 0.68);
+      const blade = gun === 'arma_machete', long = im.width > 55;
+      const gx = hand - w * (blade ? 0.14 : long ? 0.34 : 0.16);
+      const gy = -h * (blade ? 0.5 : long ? 0.55 : 0.68);
       // Canna doppia: una seconda arma gemella appena dietro la prima
       if (s.gear && upN('doppia')) g.drawImage(im, gx + (3 * PX) / k, gy - (4 * PX) / k, w, h);
       g.drawImage(im, gx, gy, w, h);

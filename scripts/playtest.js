@@ -42,7 +42,7 @@ function loadGame() {
   };
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, SCENERY: { get: function () { return null; }, has: function () { return false; } }, Sfx: dummy(), console: { warn: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'actives', 'gimmicks', 'events'].forEach(function (n) {
+  ['i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'melee', 'actives', 'gimmicks', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -169,7 +169,7 @@ var __BOT = {
             // movimento: orbita a distanza ~150, schiva i proiettili in arrivo
             let dx = p.x - tgt.x, dy = p.y - tgt.y, dl = Math.hypot(dx, dy) || 1;
             dx /= dl; dy /= dl;
-            const want = 150;
+            const want = def.melee ? 24 : 150;
             let mx = dx * ((want - dist) / 70), my = dy * ((want - dist) / 70);
             // strafe
             const sgn = (frame % 180 < 90) ? 1 : -1;
@@ -190,7 +190,7 @@ var __BOT = {
               const dot = (rx * b.vx + ry * b.vy) / (d * bs || 1);
               if (dot > 0.94 && d < 95) { danger = true; if (dot > bestDot) bestDot = dot; }
             }
-            const meleeThreat = td < 62 && (tgt.ai === 'cane' || tgt.type === 'melee' || tgt.type === 'caricatore' || tgt.type === 'cavaliere');
+            const meleeThreat = !def.melee && td < 62 && (tgt.ai === 'cane' || tgt.type === 'melee' || tgt.type === 'caricatore' || tgt.type === 'cavaliere');
             if ((danger || meleeThreat) && p.rollT <= 0 && p.rollRecT <= 0 && p.rollCD <= 0) {
               const pv = meleeThreat ? { x: dx, y: dy } : { x: -b_perp(dx, dy).x, y: -b_perp(dx, dy).y };
               const px = pv.x, py = pv.y;
@@ -302,6 +302,7 @@ function runBot(ctx, opts) {
   const daily = !!opts.daily;
   const setup = opts.setup || [];
   if (!ctx.__rng) vm.runInContext('function __rng(a) { a = (a >>> 0) || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }', ctx);
+  if (opts.primary) vm.runInContext('SAVE.primaries.push("' + opts.primary + '"); SAVE.primary = "' + opts.primary + '";', ctx);
   vm.runInContext('toMenu(); Math.random = __rng(' + seed + '); startRun(' + (daily ? '{ daily: true }' : '{}') + ');', ctx);
   let init = '';
   if (opts.secondary) init += 'giveSecondary("' + opts.secondary + '");';
@@ -318,7 +319,8 @@ function buildProfiles() {
   return PROFILES;
 }
 
-function runSuite(name, seeds, filter) {
+// from: primo seme, per dividere una misura lunga in piu' processi; primary: arma primaria
+function runSuite(name, seeds, filter, from, primary) {
   const profiles = buildProfiles()[name];
   if (!profiles) throw new Error('suite sconosciuta: ' + name);
   const ctx = makeRunner();
@@ -327,11 +329,11 @@ function runSuite(name, seeds, filter) {
     const pr = profiles[pi];
     if (filter && filter.length && filter.indexOf(pr.name) < 0) continue;
     const row = { name: pr.name, runs: 0, wins: 0, floorSum: 0, timeSum: 0, killsSum: 0, bosses: 0, chests: 0, coins: 0, spent: 0, credits: 0, floors: 0, errors: 0 };
-    for (let s = 0; s < seeds; s++) {
+    for (let s = from || 0; s < (from || 0) + seeds; s++) {
       const seed = 1000 + s * 37;
       let res;
       const iso = name !== 'natural';
-      try { res = runBot(ctx, { seed: seed, ups: pr.ups || [], secondary: pr.secondary || null, isolate: iso }); }
+      try { res = runBot(ctx, { seed: seed, ups: pr.ups || [], secondary: pr.secondary || null, primary: primary, isolate: iso }); }
       catch (e) { res = { error: String(e && e.message || e), win: false, floor: 1, time: 0, kills: 0, bosses: 0, chests: 0 }; }
       row.runs++;
       if (res.error) row.errors++;
@@ -362,11 +364,13 @@ function printTable(title, rows) {
 }
 
 function parseArgs(argv) {
-  const a = { seeds: 8, suite: 'all', only: null, json: null };
+  const a = { seeds: 8, suite: 'all', only: null, json: null, from: 0, primary: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === '--seeds') a.seeds = Math.max(1, parseInt(argv[++i], 10) || 8);
     else if (k === '--suite') a.suite = argv[++i] || 'all';
+    else if (k === '--from') a.from = Math.max(0, parseInt(argv[++i], 10) || 0);
+    else if (k === '--primary') a.primary = argv[++i];
     else if (k === '--only') a.only = (argv[++i] || '').split(',').filter(Boolean);
     else if (k === '--json') a.json = argv[++i] || 'playtest.json';
   }
@@ -378,7 +382,7 @@ if (require.main === module) {
   const report = { seeds: args.seeds, suites: {} };
   const suites = args.suite === 'all' ? ['upgrades', 'weapons', 'natural'] : [args.suite];
   suites.forEach(function (s) {
-    const rows = runSuite(s, args.seeds, args.only);
+    const rows = runSuite(s, args.seeds, args.only, args.from, args.primary);
     report.suites[s] = rows;
     printTable(s.toUpperCase() + ' (' + args.seeds + ' semi)', rows);
   });

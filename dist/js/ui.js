@@ -267,13 +267,13 @@ function hudGun(g, y, w, id, isPrimary, active, t) {
   const p = G.player, def = DATA.WEAPONS[id], h = active ? 20 : 14, step = active ? 8 : 6, s = active ? 4 / 3 : 1;
   g.save(); if (!active) g.globalAlpha *= 0.8;
   gunArt(g, id, active ? 28 : 31, y + h / 2, active ? 38 : 28, true);
-  const n = def.mag, x0 = 52, shown = hudAmmo(w, def, isPrimary, p);
+  const n = def.melee ? 0 : def.mag, x0 = 52, shown = hudAmmo(w, def, isPrimary, p);
   for (let i = 0; i < n; i++) hudBullet(g, x0 + i * step, y + (active ? 4 : 3), i < shown, s);
   const xe = x0 + n * step + 5;
   if (isPrimary) {
     g.save(); g.translate(xe, y + h / 2 - 3); g.scale(s, s); ART.icons.infinity(g, 0, 0, CREMA); g.restore();
     // ultimo colpo pronto: l'ultimo bossolo pulsa e un'etichetta lo segnala
-    if ((p.ups.ultimo || 0) > 0 && w.mag === 1 && !w.reloading) {
+    if ((p.ups.ultimo || 0) > 0 && (id === 'revolver' ? w.mag === 1 && !w.reloading : p.sixN === 5)) {
       g.save(); g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 12);
       ART.uiText(g, T('ULTIMO'), xe + 16, y + h / 2 - 4, '#ff7a5a', HUD_OUT);
       g.restore();
@@ -656,9 +656,14 @@ const HUB_NPC_PALS = {
   piano: hubPal({ cloth: '#2c2c3a', clothHi: '#4a4a60', clothDk: '#1a1a24', hat: '#1e1e28', hatHi: '#34344a', hatDk: '#101018', band: '#8a2a2a', bandHi: '#b8403a' }),
 };
 function hubMsg(text) { hub.msg = text; hub.msgT = 2.6; }
+// arsenale: scheda 0 = primarie (si comprano e si impugnano), 1 = secondarie (entrano nelle casse)
+const HUB_TABS = [{ label: 'Primarie', x: 252, w: 78 }, { label: 'Secondarie', x: 334, w: 88 }];
+function hubGuns() { return hub.tab === 1 ? DATA.LOCKED_WEAPONS : DATA.PRIMARIES; }
+function hubGunOwned(id) { return (hub.tab === 1 ? SAVE.unlocked : SAVE.primaries).indexOf(id) >= 0; }
+function hubSetTab(i) { hub.tab = i; hub.sel2 = i === 0 ? Math.max(0, DATA.PRIMARIES.findIndex((w) => w.id === SAVE.primary)) : 0; Sfx.play('switchW'); }
 function hubShopRows() {
   const out = [];
-  if (hub.mode === 'arsenal') { for (let i = 0; i < DATA.LOCKED_WEAPONS.length; i++) out.push({ x: 116, y: 80 + i * 52, w: 408, h: 48, i: i }); }
+  if (hub.mode === 'arsenal') { const n = hubGuns().length; for (let i = 0; i < n; i++) out.push({ x: 116, y: 80 + i * 52, w: 408, h: 48, i: i }); }
   else if (hub.mode === 'tailor') { for (let i = 0; i < DATA.SKINS.length; i++) out.push({ x: 214, y: 76 + i * 34, w: 324, h: 30, i: i }); }
   else if (hub.mode === 'contracts') { const offs = hub.offers || []; for (let i = 0; i < offs.length; i++) out.push({ x: 92 + i * 156, y: 76, w: 144, h: 216, i: i }); }
   return out;
@@ -715,7 +720,8 @@ function hubKey(code, key) {
   } else if (hub.mode === 'dialog') {
     if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'Escape') hubDialogNext();
   } else if (hub.mode === 'arsenal' || hub.mode === 'tailor' || hub.mode === 'contracts') {
-    const n = hub.mode === 'arsenal' ? DATA.LOCKED_WEAPONS.length : hub.mode === 'tailor' ? DATA.SKINS.length : (hub.offers ? hub.offers.length : 1);
+    if (hub.mode === 'arsenal' && ['ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD'].indexOf(code) >= 0) { hubSetTab(hub.tab === 1 ? 0 : 1); return; }
+    const n = hub.mode === 'arsenal' ? hubGuns().length : hub.mode === 'tailor' ? DATA.SKINS.length : (hub.offers ? hub.offers.length : 1);
     if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowUp' || code === 'KeyW') { hub.sel2 = (hub.sel2 + n - 1) % n; Sfx.play('switchW'); }
     else if (code === 'ArrowRight' || code === 'KeyD' || code === 'ArrowDown' || code === 'KeyS') { hub.sel2 = (hub.sel2 + 1) % n; Sfx.play('switchW'); }
     else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') hubBuy();
@@ -735,6 +741,9 @@ function hubClick() {
   if (hub.mode === 'main') return;
   if (hub.mode === 'dialog') { hubDialogNext(); return; }
   if (hub.mode === 'arsenal' || hub.mode === 'tailor' || hub.mode === 'contracts') {
+    if (hub.mode === 'arsenal' && mouse.y >= 40 && mouse.y <= 57) {
+      for (let i = 0; i < HUB_TABS.length; i++) if (mouse.x >= HUB_TABS[i].x && mouse.x <= HUB_TABS[i].x + HUB_TABS[i].w) { hubSetTab(i); return; }
+    }
     const rows = hubShopRows();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
@@ -746,7 +755,7 @@ function hubClick() {
 function hubActivate(i) {
   const p = HUB_POSTS[i]; if (!p) return; hub.sel = i;
   if (p.id === 'road') { Sfx.play('doorOpen'); startRun(); return; }
-  if (p.id === 'arsenal') { hub.mode = 'arsenal'; hub.sel2 = 0; Sfx.play('switchW'); return; }
+  if (p.id === 'arsenal') { hub.mode = 'arsenal'; hubSetTab(0); return; }
   if (p.id === 'tailor') { hub.mode = 'tailor'; hub.sel2 = 0; Sfx.play('switchW'); return; }
   if (p.id === 'contracts') {
     hub.mode = 'contracts';
@@ -777,18 +786,25 @@ function hubBuy() {
     return;
   }
   if (hub.mode === 'arsenal') {
-    const it = DATA.LOCKED_WEAPONS[hub.sel2]; if (!it) return;
-    const def = DATA.WEAPONS[it.id], wname = sentence(def.name);
-    if (SAVE.unlocked.indexOf(it.id) >= 0) { hubMsg(wname + T(' è già nel tuo pool')); return; }
+    const it = hubGuns()[hub.sel2]; if (!it) return;
+    const def = DATA.WEAPONS[it.id], wname = sentence(def.name), prim = hub.tab !== 1;
+    // la primaria comprata si impugna subito
+    const take = function () { if (prim) { SAVE.primaries.push(it.id); SAVE.primary = it.id; } else SAVE.unlocked.push(it.id); saveGame(); Sfx.play('itemGet'); };
+    if (hubGunOwned(it.id)) {
+      if (!prim) { hubMsg(wname + T(' è già nel tuo pool')); return; }
+      if (SAVE.primary !== it.id) { SAVE.primary = it.id; saveGame(); Sfx.play('cock'); }
+      hubMsg(wname + T(' in mano: parti con questa'));
+      return;
+    }
     const ch = Contracts.challenge(it.challenge, SAVE.counters);
     if (ch && ch.done) {
-      SAVE.unlocked.push(it.id); saveGame(); Sfx.play('itemGet');
+      take();
       hubMsg(wname + T(' sbloccata con la sfida!'));
       return;
     }
     if (SAVE.credits < it.cost) { hubMsg(T('Crediti insufficienti: servono ') + it.cost); Sfx.play('empty'); return; }
-    SAVE.credits -= it.cost; SAVE.unlocked.push(it.id); saveGame();
-    Sfx.play('itemGet'); hubMsg(wname + T(' sbloccata: ora si trova nelle casse'));
+    SAVE.credits -= it.cost; take();
+    hubMsg(wname + T(prim ? ' in mano: parti con questa' : ' sbloccata: ora si trova nelle casse'));
     return;
   }
   if (hub.mode === 'tailor') {
@@ -1017,11 +1033,17 @@ function drawHubArsenal(g, t) {
   mFerro(g, 96, 32, 448, 296);
   ART.uiText(g, 'Arsenale di Roco', 116, 44, '#e6edf2', { size: 12, weight: 700, shadow: '#0b0d10' });
   drawCredits(g, 524, 44, '#ffd76a');
-  ART.uiText(g, 'Le armi sbloccate entrano nel pool delle casse', 116, 66, '#b9c6d0', { size: 10 });
+  for (let i = 0; i < HUB_TABS.length; i++) {
+    const tb = HUB_TABS[i], on = (hub.tab === 1 ? 1 : 0) === i;
+    ART.rect(g, tb.x, 40, tb.w, 17, on ? '#ffd24a' : '#0b0d10'); ART.rect(g, tb.x + 1, 41, tb.w - 2, 15, on ? '#39434c' : '#20262b');
+    ART.uiText(g, tb.label, tb.x + tb.w / 2, 44, on ? '#ffffff' : '#94a3ae', { align: 'center', size: 10 });
+  }
+  const prim = hub.tab !== 1;
+  ART.uiText(g, prim ? 'Scegli con quale arma cominciare la corsa' : 'Le armi sbloccate entrano nel pool delle casse', 116, 66, '#b9c6d0', { size: 10 });
   const rows = hubShopRows();
   for (let i = 0; i < rows.length; i++) {
-    const it = DATA.LOCKED_WEAPONS[i], def = DATA.WEAPONS[it.id], r = rows[i], sel = hub.sel2 === i;
-    const owned = SAVE.unlocked.indexOf(it.id) >= 0;
+    const it = hubGuns()[i], def = DATA.WEAPONS[it.id], r = rows[i], sel = hub.sel2 === i;
+    const owned = hubGunOwned(it.id), held = prim && SAVE.primary === it.id;
     const ch = Contracts.challenge(it.challenge, SAVE.counters);
     const free = !owned && ch && ch.done, poor = !owned && !free && SAVE.credits < it.cost;
     ART.rect(g, r.x - 1, r.y - 1, r.w + 2, r.h + 2, sel ? '#ffd24a' : '#0b0d10');
@@ -1033,7 +1055,7 @@ function drawHubArsenal(g, t) {
     ART.uiText(g, uiTruncate(sentence(it.note), 190, 10), tx, r.y + 19, '#b9c6d0', { size: 10 });
     if (ch) ART.uiText(g, uiTruncate(sentence(ch.label) + ' ' + ch.cur + '/' + ch.n, r.w - 114, 10), tx, r.y + 33, ch.done ? '#9be08a' : '#8fd0e0', { size: 10 });
     const rx = r.x + r.w - 10;
-    if (owned) ART.uiText(g, 'Sbloccata', rx, r.y + 6, '#9be08a', { align: 'right', size: 10 });
+    if (owned) ART.uiText(g, held ? 'In mano' : prim ? 'Tua' : 'Sbloccata', rx, r.y + 6, held ? '#ffd24a' : '#9be08a', { align: 'right', size: 10 });
     else if (free) ART.uiText(g, 'Gratis', rx, r.y + 6, '#9be08a', { align: 'right', size: 10 });
     else {
       // troppo caro: prezzo spento e sbarrato dal lucchetto
@@ -1042,12 +1064,14 @@ function drawHubArsenal(g, t) {
       if (poor) drawUpIcon(g, 'lucchetto', rx - uiMeasure(price, 10) - 8, r.y + 10, 0.8);
     }
   }
-  ART.uiText(g, 'Nel tuo pool', 116, 241, '#ffd76a', { size: 10 });
-  const plines = uiWrap(weaponPool().map((id) => sentence(DATA.WEAPONS[id].name)).join(' · '), 408, 10);
-  for (let i = 0; i < plines.length && i < 2; i++) {
-    ART.uiText(g, i === 1 && plines.length > 2 ? uiTruncate(plines.slice(1).join(' '), 408, 10) : plines[i], 116, 255 + i * 12, '#dfe7ec', { size: 10 });
+  if (!prim) {
+    ART.uiText(g, 'Nel tuo pool', 116, 241, '#ffd76a', { size: 10 });
+    const plines = uiWrap(weaponPool().map((id) => sentence(DATA.WEAPONS[id].name)).join(' · '), 408, 10);
+    for (let i = 0; i < plines.length && i < 2; i++) {
+      ART.uiText(g, i === 1 && plines.length > 2 ? uiTruncate(plines.slice(1).join(' '), 408, 10) : plines[i], 116, 255 + i * 12, '#dfe7ec', { size: 10 });
+    }
   }
-  capRow(g, [['INVIO', 'sblocca'], ['ESC', 'indietro']], 320, 300, '#dfe7ec');
+  capRow(g, [['INVIO', prim ? 'compra o impugna' : 'sblocca'], ['A D', 'cambia scheda'], ['ESC', 'indietro']], 320, 300, '#dfe7ec');
 }
 function drawHubContracts(g, t) {
   g.fillStyle = 'rgba(12,6,4,0.78)'; g.fillRect(0, 0, W, H);

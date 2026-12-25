@@ -58,6 +58,7 @@
 
   // sfide alternative ai crediti per sbloccare le armi dell'arsenale
   const CHALLENGES = {
+    machete: { k: 'kills', n: 100, label: '100 BANDITI ELIMINATI' },
     winchester: { k: 'dodgeKills', n: 5, label: '5 UCCISIONI IN CAPRIOLA' },
     gemelli: { k: 'eliteKills', n: 6, label: '6 BANDITI ELITE SCONFITTI' },
     cannotto: { k: 'bossKills', n: 3, label: '3 BOSS SCONFITTI' },

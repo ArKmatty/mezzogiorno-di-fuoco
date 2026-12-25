@@ -13,6 +13,14 @@ const DATA = (function () {
       knock: 90, shake: 1.1, recoil: 2.4, snd: 'shoot', drySnd: 'dry',
       desc: 'SEI COLPI NEL TAMBURO, MAI A SECCO',
     },
+    // lama: niente cartucce, "mag" sono i fendenti della combo (l'ultimo pesa di piu') e la ricarica e' la pausa
+    machete: {
+      id: 'machete', name: 'MACHETE', kind: 'primary', melee: true, mag: 3,
+      dmg: 1, r: 2.6, reach: 40, spread: 0,
+      fireDelay: 0.26, reloadIdle: 0.6, reloadIdleEmpty: 0, reloadTime: 0.5,
+      knock: 120, shake: 0, recoil: 0, snd: 'slash',
+      desc: 'TAGLIA I BANDITI E I LORO PROIETTILI',
+    },
     doppietta: {
       id: 'doppietta', name: 'DOPPIETTA', kind: 'secondary', mag: 2, reserveMax: 10, reserveStart: 6,
       dmg: 1, speed: 640, r: 2.2, life: 0.30, spread: 0.34, pellets: 6,
@@ -57,6 +65,11 @@ const DATA = (function () {
       desc: 'UN CANNONE CHE STA IN UNA MANO',
     },
   };
+  // primarie: da Roco si comprano (o si vincono) e si sceglie con quale partire; mai nelle casse
+  const PRIMARIES = [
+    { id: 'revolver', cost: 0, note: 'Sei colpi, mai a secco' },
+    { id: 'machete', cost: 150, note: 'Da vicino: taglia anche i proiettili', challenge: 'machete' },
+  ];
   const SECONDARY_IDS = ['doppietta', 'carabina', 'longcolt', 'winchester', 'gemelli', 'cannotto'];
   // armi trovate subito nelle casse; le altre si sbloccano nel rifugio (crediti o sfida) o battendo un boss
   const START_WEAPONS = ['doppietta', 'carabina', 'longcolt'];
@@ -723,7 +736,7 @@ const DATA = (function () {
   const BIG_SHAPES = { '2x1': ['long', 'valico'], '1x2': ['vicolo', 'terrazzi'], '2x2': ['double', 'cratere'], L: ['elle'] };
 
   return {
-    WEAPONS, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,
+    WEAPONS, PRIMARIES, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,
     SKINS, UPGRADES, UPGRADE_IDS, ACTIVES, ACTIVE_IDS, SYNERGIES,
     FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, PLACE_HAZARDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, BIG_SHAPES, ARENAS, GOODS,
   };

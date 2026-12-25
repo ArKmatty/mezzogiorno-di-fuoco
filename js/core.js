@@ -155,9 +155,9 @@ function saveCounters() { return { kills: 0, eliteKills: 0, chests: 0, dodges: 0
 const KEY_DEFAULTS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', roll: 'Space', interact: 'KeyE', reload: 'KeyR' };
 const KEY_ALT = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], roll: ['ShiftLeft', 'ShiftRight'], interact: [], reload: [] };
 function freshKeys() { return Object.assign({}, KEY_DEFAULTS); }
-const SAVE_DEFAULT = { credits: 0, unlocked: [], skins: ['classico'], skin: 'classico', bossKills: [], runs: 0, wins: 0, secretBoss: false, finished: false, contract: null, contractsDone: 0, counters: saveCounters(), shake: 1, keys: null, daily: null };
+const SAVE_DEFAULT = { credits: 0, unlocked: [], primaries: ['revolver'], primary: 'revolver', skins: ['classico'], skin: 'classico', bossKills: [], runs: 0, wins: 0, secretBoss: false, finished: false, contract: null, contractsDone: 0, counters: saveCounters(), shake: 1, keys: null, daily: null };
 function freshSave() {
-  return Object.assign({}, SAVE_DEFAULT, { unlocked: [], skins: ['classico'], bossKills: [], counters: saveCounters(), keys: freshKeys(), daily: null, lang: (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it') });
+  return Object.assign({}, SAVE_DEFAULT, { unlocked: [], primaries: ['revolver'], skins: ['classico'], bossKills: [], counters: saveCounters(), keys: freshKeys(), daily: null, lang: (typeof I18N !== 'undefined' ? I18N.pickLang() : 'it') });
 }
 function loadSave() {
   let raw = null;
@@ -169,6 +169,9 @@ function loadSave() {
       // salvataggi di prima: chi ha già giocato trova il rifugio aperto
       if (typeof parsed.finished !== 'boolean') s.finished = s.runs > 0;
       if (!Array.isArray(s.unlocked)) s.unlocked = [];
+      if (!Array.isArray(s.primaries)) s.primaries = [];
+      if (s.primaries.indexOf('revolver') < 0) s.primaries.unshift('revolver');
+      if (s.primaries.indexOf(s.primary) < 0 || !DATA.PRIMARIES.some(function (w) { return w.id === s.primary; })) s.primary = 'revolver';
       if (!Array.isArray(s.skins) || s.skins.indexOf('classico') < 0) s.skins = ['classico'];
       if (!Array.isArray(s.bossKills)) s.bossKills = [];
       // i vecchi salvataggi segnavano i boss per piano (b1, b2, b3): ora contano i boss sconfitti per nome
@@ -457,7 +460,7 @@ if (document.addEventListener) {
 const menu = { sel: 0, t: 0, bg: null };
 const pauseMenu = { sel: 0, hover: null, t: 0, from: 'playing' };
 const keyBind = { sel: 0, waiting: false, hover: null };
-const hub = { sel: 0, sel2: 0, t: 0, tick: 0, mode: 'main', npc: null, lines: null, line: 0, msg: '', msgT: 0, bg: null, px: 320, py: 264, vx: 0, vy: 0, walk: 0, moving: false, aim: -Math.PI / 2, near: -1 };
+const hub = { sel: 0, sel2: 0, tab: 0, t: 0, tick: 0, mode: 'main', npc: null, lines: null, line: 0, msg: '', msgT: 0, bg: null, px: 320, py: 264, vx: 0, vy: 0, walk: 0, moving: false, aim: -Math.PI / 2, near: -1 };
 let G = null, time = 0, lastT = 0;
 
 function baseState() {

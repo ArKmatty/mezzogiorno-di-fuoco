@@ -668,7 +668,7 @@ function drawTelegraphs(g, t) {
 }
 
 function drawAim(g, t) {
-  const p = G.player; if (!p || p.dead) return;
+  const p = G.player; if (!p || p.dead || curDef(p).melee) return;
   const ax = Math.cos(p.aim), ay = Math.sin(p.aim);
   // dalla canna fino al mirino
   const sx = p.x + ax * 12, sy = p.y - 17.8 + ay * 12;
@@ -778,6 +778,28 @@ function drawTumble(g, t) {
   g.drawImage(ART.tumble[f], 0, 0, 22 * ART.RS, 22 * ART.RS, Math.round(tw.x) - 11, Math.round(tw.y - 4) - 11, 22, 22);
 }
 
+// scia del fendente: una mezzaluna a quadretti che si assottiglia verso la coda
+function drawBlade(g, p) {
+  const bl = p.blade; if (!bl || bl.t <= 0) return;
+  const k = clamp(1 - bl.t / BLADE.time, 0, 1), head = 1 - (1 - k) * (1 - k), q = 2 / 3;
+  const half = bl.full ? Math.PI : bl.half, cx = Math.round(p.x / q) * q, cy = Math.round((p.y - 6) / q) * q, R = Math.ceil(bl.reach / q);
+  // un quadretto per casella: niente sovrapposizioni, colori piatti
+  const sweep = function (mid) {
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const r = Math.hypot(i, j) * q;
+      if (r > bl.reach || r < 14) continue;
+      const f = (angDiff(Math.atan2(j, i), mid) * bl.side / half + 1) / 2;
+      if (f < 0 || f > head) continue;
+      const tail = 1 - (head - f) * 1.5, thick = (bl.reach - 15) * tail * Math.sin(Math.PI * (f * 0.8 + 0.15)), in0 = bl.reach - r;
+      if (in0 > thick) continue;
+      ART.rect(g, cx + i * q, cy + j * q, q, q, in0 < 1.4 ? '#8fb4c8' : in0 < thick * 0.5 ? '#ffffff' : '#cfe0e8');
+    }
+  };
+  g.save(); g.globalAlpha = 0.9 - 0.55 * k;
+  sweep(bl.ang);
+  if (bl.back && !bl.full) sweep(bl.ang + Math.PI);
+  g.restore();
+}
 function drawPlayer(g, t) {
   const p = G.player; if (!p) return;
   const x = Math.round(p.x), y = Math.round(p.y);
@@ -859,13 +881,14 @@ function drawPlayer(g, t) {
       t: t, phase: 0.4, moving: p.moving, walk: p.walk || 0,
       attack: clamp((p.recoil || 0) / 4.5, 0, 1), hit: p.hitFlash || 0, kx: p.kx || 0, ky: p.ky || 0
     });
-    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, bowler: false, flaps: false, hero: true, gear: true, t: t }, heroSet().pal); });
+    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, swing: p.active === 'primary' ? bladeSwing(p) : 0, bowler: false, flaps: false, hero: true, gear: true, t: t }, heroSet().pal); });
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
       drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: null, bowler: false, flaps: false, hero: true, t: t }, flashPal(heroSet().pal)); });
     }
   }
   g.restore();
+  drawBlade(g, p);
   // lampo alla bocca della pistola, breve e leggibile
   if (p.muzzleT > 0) {
     const k = clamp(p.muzzleT / 0.07, 0, 1), s = (1.3 + k * 1.1) * (p.muzzleS || 1);
@@ -922,14 +945,14 @@ const ELITE_LIFT = { caricatore: 40, cavaliere: 52, cane: 22, lupo: 24 };
 
 // colpi rimasti nel tamburo, in arco sotto il personaggio
 function chamberPipState(p) {
-  const rdef = DATA.WEAPONS.revolver, pri = p.wep.primary;
+  const rdef = primDef(p), pri = p.wep.primary;
   const filled = clamp(pri.mag, 0, rdef.mag), reloading = !!pri.reloading;
   let k = 0;
   if (reloading) k = 1 - clamp(pri.reloadT / (rdef.reloadTime * modReload(p)), 0, 1);
   return { filled: filled, reloading: reloading, k: k, max: rdef.mag };
 }
 function drawChamberPips(g, t) {
-  const p = G.player; if (!p || p.dead) return;
+  const p = G.player; if (!p || p.dead || primDef(p).melee) return;
   if (G.state !== 'playing' && G.state !== 'transitionIn') return;
   const st = chamberPipState(p), n = st.max, rad = 30;
   const active = p.active === 'primary';

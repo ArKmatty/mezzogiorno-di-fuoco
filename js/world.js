@@ -775,7 +775,8 @@ function enterNode(floor, node, opts) {
   p.recoil = 0; p.fireCD = 0; p.hitFlash = 0; p.dead = false; p.aim = -Math.PI / 2; p.moving = false; p.muzzleT = 0;
   p.switchCD = 0; p.secEmptyT = 0; p.frenzyT = 0; p.combo = 0; p.comboT = 0;
   const pri = p.wep.primary;
-  pri.mag = DATA.WEAPONS.revolver.mag; pri.reloading = false; pri.reloadT = 0; pri.sinceShot = 0;
+  p.blade = null; p.recut = null;
+  pri.mag = primDef(p).mag; pri.reloading = false; pri.reloadT = 0; pri.sinceShot = 0;
   if (p.wep.secondary) {
     const sec = p.wep.secondary;
     sec.reloading = false; sec.reloadT = 0; sec.sinceShot = 0;
@@ -885,7 +886,8 @@ function enterSecretRoom() {
   p.x = CFG.spawn.x; p.y = CFG.spawn.y; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0;
   p.rollT = 0; p.rollRecT = 0; p.rollCD = 0; p.rollIF = 0; p.iframe = 0.5; p.canDodge = false; p.fireCD = 0; p.hitFlash = 0; p.aim = -Math.PI / 2; p.moving = false; p.muzzleT = 0;
   p.frenzyT = 0; p.combo = 0; p.comboT = 0;
-  p.wep.primary.mag = DATA.WEAPONS.revolver.mag; p.wep.primary.reloading = false; p.wep.primary.sinceShot = 0;
+  p.blade = null; p.recut = null;
+  p.wep.primary.mag = primDef(p).mag; p.wep.primary.reloading = false; p.wep.primary.sinceShot = 0;
   if (p.wep.secondary) { p.wep.secondary.reloading = false; p.wep.secondary.sinceShot = 0; }
   const wasCleared = !!room.cleared;
   G.door.state = wasCleared ? 'open' : 'closed'; G.door.openT = wasCleared ? 1 : 0; G.door.bumpMsg = 0; G.clearDelay = -1; G.bannerT = 0; G.hitstop = 0; G.hurtFlash = 0; G.hudFlash = 0;

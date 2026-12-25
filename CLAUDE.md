@@ -48,6 +48,10 @@ Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbev
 
 Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, gli oggetti attivabili (tasto destro) in `js/actives.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.
 
+## Armi primarie
+
+`DATA.PRIMARIES` (`js/data.js`), comprate e scelte da Roco, salvate in `SAVE.primaries` e `SAVE.primary`; mai in `SAVE.unlocked`, che riempie le casse. L'arma in uso si legge con `primDef(p)`. Il fendente sta in `js/melee.js`: gli oggetti nati per i proiettili hanno li' un effetto loro. Mirino e Ultimo colpo scattano ogni 6 colpi (`p.sixN`) con le primarie diverse dal revolver. Bot: `--primary machete`; `--from N` divide i semi in piu' processi.
+
 ## Audio
 
 Tutto passa da `Sfx.play(nome, x)` (`js/audio.js`): `x` e' la posizione nel mondo di chi suona e serve per i suoni dei nemici e del mondo. Un suono nuovo va in `SOUNDS` o `SAMPLE_MAP` e in `MIX` (gruppo e guadagno); bus, precedenza e limiti stanno in `GROUPS`. I livelli si tarano con `~/.claude/noonfire-arte/audio/misura.js`, non a occhio. Niente musica registrata su Content ID.

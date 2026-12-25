@@ -1202,7 +1202,7 @@ function makePlayer() {
     canDodge: false, walk: 0, moving: false, moveAng: 0, recoil: 0, fireCD: 0,
     hitFlash: 0, dead: false, switchCD: 0, secEmptyT: 0, muzzleT: 0, muzzleA: 0, muzzleS: 1,
     wep: {
-      primary: { id: 'revolver', mag: DATA.WEAPONS.revolver.mag, reserve: Infinity, reloading: false, reloadT: 0, sinceShot: 0 },
+      primary: { id: SAVE.primary, mag: DATA.WEAPONS[SAVE.primary].mag, reserve: Infinity, reloading: false, reloadT: 0, sinceShot: 0 },
       secondary: null,
     },
     active: 'primary', ups: {}, syn: {}, frenzyT: 0, comboT: 0, combo: 0,
@@ -1235,14 +1235,14 @@ function startReload(p, which) {
   if (def.reserveMax !== undefined && slot.reserve <= 0) return;
   slot.reloading = true; slot.ejected = false;
   slot.reloadT = def.reloadTime * modReload(p);
-  Sfx.play('reloadStart');
+  if (!def.melee) Sfx.play('reloadStart');
 }
 function finishReload(p, which) {
   const slot = p.wep[which]; if (!slot) return;
   const def = DATA.WEAPONS[slot.id];
   slot.reloading = false; slot.reloadT = 0; slot.ejected = false;
   if (def.reserveMax === undefined) {
-    slot.mag = def.mag; Sfx.play('reloadDone');
+    slot.mag = def.mag; if (!def.melee) Sfx.play('reloadDone');
     if (slot.id === 'revolver') Sfx.play('cock');
     return;
   }
@@ -1280,7 +1280,9 @@ function tryFire(p) {
   const freeRoll = rollShot && tuffoN > 0;
   // Mitragliatrice: durante la frenesia il tamburo non si svuota
   const free = freeRoll || ((p.frenzyT || 0) > 0 && synOn('raffica'));
-  const firstShot = slot.mag === def.mag && !(free && !freeRoll);
+  // Mirino e Ultimo colpo seguono il tamburo; con le altre primarie scattano ogni 6 colpi, come col revolver
+  const six = def.kind === 'primary' && slot.id !== 'revolver' ? (p.sixN = (p.sixN || 0) % 6 + 1) : 0;
+  const firstShot = six ? six === 1 : slot.mag === def.mag && !(free && !freeRoll);
   slot.mag -= 1; slot.sinceShot = 0; p.canDodge = true;
   if (free) slot.mag += 1;
   const justEmpty = !free && slot.mag === 0 && slot.id === 'revolver';
@@ -1289,12 +1291,13 @@ function tryFire(p) {
   const spreadMul = Math.max(0.4, 1 - 0.3 * mira);
   const spdMul = 1 + 0.15 * mira;
   const ultN = p.ups.ultimo || 0;
-  const ultimo = justEmpty && ultN > 0;
+  const ultimo = (six ? six === 6 : justEmpty) && ultN > 0;
   const dmgAdd = (p.ups.calibro || 0) + (firstShot ? mira * 2 : 0) + (ultimo ? 1 + ultN : 0) + (rollShot ? tuffoN : 0);
   const pierceAdd = (p.ups.perforante || 0) + (ultimo ? 1 + ultN : 0);
   const baseA = p.aim;
   const mx = p.x + Math.cos(baseA) * 13, my = p.y - 5 + Math.sin(baseA) * 13;
-  fireVolley(p, def, baseA, (def.spread || 0) * spreadMul, {
+  if (def.melee) swingBlade(p, def, def.dmg + (!free && slot.mag === 0 ? 1 : 0) + dmgAdd, { pierce: pierceAdd, ultimo: ultimo, rollShot: rollShot });
+  else fireVolley(p, def, baseA, (def.spread || 0) * spreadMul, {
     spd: spdMul,
     shot: { r: def.r, dmg: (def.dmg || 1) + dmgAdd, life: def.life, pierce: (def.pierce || 1) + pierceAdd, kind: (ultimo || slot.id === 'longcolt') ? 'heavy' : (n > 1 ? 'pellet' : 'bullet'), tuffo: rollShot, knock: (def.knock || 80) * 0.5, bounce: bounceCount(p) },
   }, ultimo, rollShot);
@@ -1311,6 +1314,19 @@ function tryFire(p) {
   }
   if (rollShot && tuffoN > 0) spawnRing(mx, my, 2, 15, 0.12, '155,224,138', 0.55);
   p.fireCD = def.fireDelay * modFire(p);
+  if (!def.melee) shotKick(p, def, baseA, mx, my, n);
+  Sfx.play(def.snd || 'shootHeavy');
+  if (justEmpty) { G.emptyFlash = 0.42; Sfx.play('empty'); addText(p.x, p.y - 26, ultimo ? 'ULTIMO COLPO' : 'TAMBURO VUOTO', '#ffd24a'); }
+  else if (ultimo) addText(p.x, p.y - 26, 'ULTIMO COLPO', '#ffd24a');
+  if (ultimo) addShake(1.6, 0.08);
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (e.dead || e.state !== 'idle') continue;
+    if (Math.hypot(e.x - p.x, e.y - p.y) < 340 || n > 1) e.state = 'chase';
+  }
+}
+// rinculo, vampa, bossolo e fumo di un'arma da fuoco
+function shotKick(p, def, baseA, mx, my, n) {
   p.recoil = def.recoil || 4;
   p.muzzleT = 0.07; p.muzzleA = baseA; p.muzzleS = n > 1 ? 1.6 : 1;
   if (def.knock) { p.kx -= Math.cos(baseA) * def.knock * 0.16; p.ky -= Math.sin(baseA) * def.knock * 0.16; }
@@ -1324,14 +1340,6 @@ function tryFire(p) {
     const fa = baseA + (Math.random() - 0.5) * (n > 1 ? 1.1 : 0.7), fs = 60 + Math.random() * 120;
     spawnSpark(mx + Math.cos(baseA) * 4, my + Math.sin(baseA) * 4, Math.cos(fa) * fs, Math.sin(fa) * fs, i % 2 ? '#ffe36a' : '#ffb04a', 0.10 + Math.random() * 0.07, i % 3 === 0 ? 2 : 1);
   }
-  if (slot.id === 'revolver') Sfx.play('shoot');
-  else Sfx.play(def.snd || 'shootHeavy');
-  if (justEmpty) { G.emptyFlash = 0.42; Sfx.play('empty'); addText(p.x, p.y - 26, ultimo ? 'ULTIMO COLPO' : 'TAMBURO VUOTO', '#ffd24a'); if (ultimo) addShake(1.6, 0.08); }
-  for (let i = 0; i < G.enemies.length; i++) {
-    const e = G.enemies[i];
-    if (e.dead || e.state !== 'idle') continue;
-    if (Math.hypot(e.x - p.x, e.y - p.y) < 340 || n > 1) e.state = 'chase';
-  }
 }
 function updateWeapons(p, dt) {
   if (p.switchCD > 0) p.switchCD -= dt;
@@ -1344,7 +1352,7 @@ function updateWeapons(p, dt) {
     if (slot.reloading) {
       slot.reloadT -= dt;
       const total = def.reloadTime * modReload(p);
-      if (!slot.ejected && slot.reloadT <= total * 0.45) { slot.ejected = true; Sfx.play('eject'); }
+      if (!slot.ejected && slot.reloadT <= total * 0.45) { slot.ejected = true; if (!def.melee) Sfx.play('eject'); }
       if (slot.reloadT <= 0) finishReload(p, which);
       continue;
     }
@@ -1400,10 +1408,10 @@ function collectDodge(p) {
   if (G.runStats && G.state !== 'hub') { G.runStats.dodges++; SAVE.counters.dodges = (SAVE.counters.dodges || 0) + 1; }
   spawnRing(p.x, p.y - 4, 6, 125, 0.24, '255,230,120', 0.65);
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; spawnSpark(p.x, p.y - 6, Math.cos(a) * 70, Math.sin(a) * 50 - 40, i % 2 ? '#ffe36a' : '#fff6d0', 0.4, 2); }
-  const pri = p.wep.primary, rdef = DATA.WEAPONS.revolver;
-  if (pri.mag < rdef.mag) {
+  const pri = p.wep.primary, pdef = primDef(p), rdef = DATA.WEAPONS.revolver;
+  if (pri.mag < pdef.mag) {
     pri.mag += 1;
-    if (pri.reloading && pri.mag >= rdef.mag) { pri.reloading = false; pri.reloadT = 0; }
+    if (pri.reloading && pri.mag >= pdef.mag) { pri.reloading = false; pri.reloadT = 0; }
   } else if (p.wep.secondary) {
     const sec = p.wep.secondary, sdef = DATA.WEAPONS[sec.id];
     if (sec.reserve < sdef.reserveMax) sec.reserve = Math.min(sdef.reserveMax, sec.reserve + 1);
@@ -1569,5 +1577,6 @@ function updatePlayer(dt) {
   }
   if (G.door.bumpMsg > 0) G.door.bumpMsg -= dt;
   updateWeapons(p, dt);
+  updateBlade(p, dt);
   if (mouse.down && !locked && p.fireCD <= 0 && (p.rollT <= 0 || (p.ups.tuffo || 0) > 0)) tryFire(p);
 }
