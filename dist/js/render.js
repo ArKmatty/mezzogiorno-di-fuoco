@@ -47,7 +47,8 @@ const FALLS = {
   cavaliere: { w: 244, h: 176, x: 152, y: 162, u: 0.5, feet: 10 * FOE_S, shift: -22, rx: 14, ry: 5 },
   jefe: { w: 200, h: 116, x: 84, y: 104, u: 0.75, feet: 12, shift: 24, rx: 14, ry: 6 },
   toro: { w: 300, h: 190, x: 109, y: 172, u: 0.45, feet: 12, shift: 26, rx: 24, ry: 9 },
-  reverendo: { w: 200, h: 116, x: 84, y: 104, u: 0.75, feet: 12, shift: 24, rx: 14, ry: 6 }
+  reverendo: { w: 200, h: 116, x: 84, y: 104, u: 0.75, feet: 12, shift: 24, rx: 14, ry: 6 },
+  verdugo: { w: 220, h: 140, x: 92, y: 128, u: 2.375 / 3, feet: 12, shift: 24, rx: 14, ry: 6 }
 };
 const FACE_DOWN = { melee: 1, pistolero: 1, piromane: 1 };
 function drawScaled(g, s, fn) {
