@@ -1498,22 +1498,21 @@ function drawFires(g, t) {
     const f = G.fires[i];
     const k = f.life < 0.5 ? f.life / 0.5 : Math.min(1, f.t / 0.18);
     const rr = f.r * (0.55 + 0.45 * k);
-    g.save();
-    g.globalAlpha = 0.6 + 0.25 * Math.sin(t * 22 + f.seed);
-    ART.ell(g, f.x, f.y, rr, rr * 0.72, '#7a1e0e');
-    g.globalAlpha = 0.75;
-    ART.ell(g, f.x, f.y, rr * 0.82, rr * 0.58, '#e8561e');
-    ART.ell(g, f.x - 1, f.y - 1, rr * 0.58, rr * 0.4, '#ff9a2a');
-    ART.ell(g, f.x - 2, f.y - 2, rr * 0.32, rr * 0.22, '#ffe36a');
-    g.globalAlpha = 1;
-    for (let j = 0; j < 5; j++) {
-      const ph = t * 9 + f.seed + j * 1.7;
-      const fx = f.x + Math.cos(ph) * rr * 0.55, fy = f.y + Math.sin(ph * 1.3) * rr * 0.36;
-      const hh = 6 + (Math.floor(ph * 2) % 4) * 2;
-      ART.rect(g, Math.round(fx), Math.round(fy - hh), 2, hh, j % 2 ? '#ff9a2a' : '#ffd24a');
-      ART.rect(g, Math.round(fx), Math.round(fy - hh), 1, 2, '#fff6d0');
+    const rnd = ART.rng(Math.floor(f.seed * 1000) + 1);
+    // bruciatura dal bordo irregolare, grande quanto l'area che fa danno
+    g.save(); g.globalAlpha = 0.55 * k; g.fillStyle = '#2a0f08';
+    g.beginPath(); // un solo riempimento: le macchie sovrapposte non si sommano
+    g.ellipse(f.x, f.y, rr * 0.85, rr * 0.6, 0, 0, TAU);
+    for (let j = 0; j < 9; j++) {
+      const a = j / 9 * TAU + rnd() * 0.5, q = rr * (0.18 + rnd() * 0.14);
+      const x = f.x + Math.cos(a) * (rr - q), y = f.y + Math.sin(a) * (rr - q) * 0.72;
+      g.moveTo(x + q, y); g.ellipse(x, y, q, q * 0.72, 0, 0, TAU);
     }
+    g.fill();
+    g.globalAlpha = (0.2 + 0.06 * Math.sin(t * 7 + f.seed)) * k;
+    ART.ell(g, f.x, f.y, rr * 0.8, rr * 0.56, '#ff6a1e');
     g.restore();
+    flameRing(g, t, f.x, f.y, f.r, k, rnd);
   }
 }
 function drawStrikes(g, t) {

@@ -110,12 +110,15 @@ function drawPuddleArt(g, q, t) {
     if (q.auto && q.t > q.auto - 0.6) itemFx(g, 'fx_fiamma', fxFrame('fx_fiamma', t), q.x, q.y + 3, { ay: 0.95, scale: 0.45 });
     return true;
   }
-  // corona di lingue, dal fondo verso chi guarda
-  const n = Math.max(3, Math.round(q.r / 4.2)), fl = [];
-  for (let i = 0; i < n; i++) { const a = i / n * TAU + rr() * 0.7, d = 0.35 + rr() * 0.45; fl.push([q.x + Math.cos(a) * q.r * d, q.y + Math.sin(a) * q.r * d * 0.6, 0.6 + rr() * 0.4, rr() * 12]); }
-  fl.sort(function (a, b) { return a[1] - b[1]; });
-  for (let i = 0; i < n; i++) itemFx(g, 'fx_fiamma', fxFrame('fx_fiamma', t, fl[i][3]), fl[i][0], fl[i][1] + 3, { ay: 0.95, scale: fl[i][2] * (0.35 + 0.65 * fade) * (q.r < 20 ? 0.8 : 1), flip: i % 2 === 1 });
+  flameRing(g, t, q.x, q.y, q.r, fade, rr);
   return true;
+}
+// corona di lingue, dal fondo verso chi guarda
+function flameRing(g, t, x, y, r, fade, rr) {
+  const n = Math.max(3, Math.round(r / 4.2)), fl = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rr() * 0.7, d = 0.35 + rr() * 0.45; fl.push([x + Math.cos(a) * r * d, y + Math.sin(a) * r * d * 0.6, 0.6 + rr() * 0.4, rr() * 12]); }
+  fl.sort(function (a, b) { return a[1] - b[1]; });
+  for (let i = 0; i < n; i++) itemFx(g, 'fx_fiamma', fxFrame('fx_fiamma', t, fl[i][3]), fl[i][0], fl[i][1] + 3, { ay: 0.95, scale: fl[i][2] * (0.35 + 0.65 * fade) * (r < 20 ? 0.8 : 1), flip: i % 2 === 1 });
 }
 
 // ---------------- sopra i personaggi ----------------
