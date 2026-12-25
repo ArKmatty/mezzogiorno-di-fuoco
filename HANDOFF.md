@@ -41,7 +41,7 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 
 Proposta: **boss animati → meccaniche per piano → rifugio → SDK**.
 
-**Prossimo passo: Il Reverendo animato.** Come per il Toro: anteprima GIF accanto a com'è ora (in `docs/ui-proposta/`, non in git), ok dell'utente, poi montaggio.
-- Prima i pezzi del disegno attuale (testa, busto, braccia), in codice solo quello che serve: le braccia disegnate a tubo sono state giudicate storte.
-- Montaggio: modello in `noonfire-arte/toro/esporta.js`; poi `ART.animatedBoss`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
+**Prossimo passo: Il Reverendo, in attesa dell'ok dell'utente.** Anteprima in `docs/ui-proposta/reverendo.gif` (non in git); disegno in `noonfire-arte/reverendo/` (`reverendo.js`, `gif.js`, sorgente `gruppo1/reverendo_*.png`). Revolver in una mano, libro nell'altra. Non montato.
+- Dopo l'ok: `esporta.js` come `noonfire-arte/toro/esporta.js` (si lancia da `noonfire-arte/`); poi `ART.animatedBoss`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
+- In più rispetto a Jefe e Toro: foglio `sparisci` per lo scatto (`bp === 'blink'` in `jefePose`, al contrario quando riappare). Stelle di `bstun`: i fogli non le hanno, restano quelle a codice.
 - Prova nel gioco: `m.render(1.3)`, sempre con il tempo (senza, gli aloni diventano pieni).
