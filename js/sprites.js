@@ -280,7 +280,7 @@
   };
   // El Jefe: un foglio per mossa (128x104, piedi alla riga 92; 1 pixel = 2.25 del canvas)
   const JEFE_TILT = { lato: [-22, 0, 22], davanti: [95, 115, 138], dietro: [-85, -65, -42] };
-  let jefeOk = false, toroOk = false, reverendoOk = false, verdugoOk = false;
+  let jefeOk = false, toroOk = false, reverendoOk = false, verdugoOk = false, cuervoOk = false;
   const sheetsReady = (id) => typeof SCENERY !== 'undefined' && !!SCENERY.get(id + '_a_morte') && !!SCENERY.get(id + '_a_spirale_lato') && !!SCENERY.get(id + '_a_furia_davanti') &&
     ['fermo', 'passo', 'mira', 'sparo', 'anello', 'bombe', 'lancio', 'carica', 'corsa', 'stordito', 'fischio'].every((m) => ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get(id + '_a_' + m + '_' + v)));
   ART.jefeReady = () => jefeOk || (jefeOk = sheetsReady('jefe'));
@@ -288,7 +288,8 @@
   ART.reverendoReady = () => reverendoOk || (reverendoOk = sheetsReady('reverendo') && ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get('reverendo_a_sparisci_' + v)));
   ART.verdugoReady = () => verdugoOk || (verdugoOk = sheetsReady('verdugo') && ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get('verdugo_a_sparisci_' + v)));
   // boss con i fogli animati pronti (Toro e Reverendo usano gli stessi stati di El Jefe)
-  ART.animatedBoss = (id) => (id === 'jefe' && ART.jefeReady()) || (id === 'toro' && ART.toroReady()) || (id === 'reverendo' && ART.reverendoReady()) || (id === 'verdugo' && ART.verdugoReady());
+  ART.cuervoReady = () => cuervoOk || (cuervoOk = sheetsReady('cuervo') && ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get('cuervo_a_sparisci_' + v)));
+  ART.animatedBoss = (id) => (id === 'jefe' && ART.jefeReady()) || (id === 'toro' && ART.toroReady()) || (id === 'reverendo' && ART.reverendoReady()) || (id === 'verdugo' && ART.verdugoReady()) || (id === 'cuervo' && ART.cuervoReady());
   // quale foglio e fotogramma, dallo stato del boss
   ART.jefePose = function (e) {
     const t = e.t || 0, rec = e.recoil || 0, bp = e.bp;
@@ -329,6 +330,7 @@
     const p = ART.jefePose(e);
     if (e.bossId === 'toro') blitFrame(g, 'toro_a_' + p.kind, color, p.i, 200, 184, 172, p.face, p.ax, 1.35, 12);
     else if (e.bossId === 'verdugo') blitFrame(g, 'verdugo_a_' + p.kind, color, p.i, 160, 128, 112, p.face, p.ax, 2.375, 12);
+    else if (e.bossId === 'cuervo') blitFrame(g, 'cuervo_a_' + p.kind, color, p.i, 160, 128, 112, p.face, p.ax, 2.25, 12);
     else blitFrame(g, (e.bossId === 'reverendo' ? 'reverendo' : 'jefe') + '_a_' + p.kind, color, p.i, 128, 104, 92, p.face, p.ax, 2.25, 12);
   };
   const heroTints = {};

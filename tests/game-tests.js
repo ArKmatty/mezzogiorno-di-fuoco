@@ -858,7 +858,7 @@ test('I boss animati: ogni stato chiede un fotogramma che esiste nel foglio', fu
   const frames = (p, id, fw) => fs.readFileSync(path.join(__dirname, '..', 'assets', 'sprites', id + '_a_' + p.kind + (p.kind === 'spirale' || p.kind === 'furia' ? '' : '_' + p.face) + (p.kind === 'spirale' ? '_lato' : p.kind === 'furia' ? '_davanti' : '') + '.png')).readUInt32BE(16) / fw;
   const states = [{ bp: 'move', moving: true }, { bp: 'idle' }, { bp: 'trans', transT: 1.35 }, { bp: 'spiral' }, { bp: 'fan', bpT: 0.5 }, { bp: 'ring', bpT: 0.55 }, { bp: 'bombs', bpT: 0.45 }, { bp: 'summon', bpT: 0.5 },
     { bp: 'charge', bpT: 0.62 }, { bp: 'bcharge', bpT: 0.95 }, { bp: 'bstun', bpT: 0.95 }, { bp: 'idle', lastAct: 'fan', recoil: 5.6 }, { bp: 'idle', lastAct: 'ring', recoil: 5.6 }, { bp: 'idle', lastAct: 'bombs', recoil: 5.6 }];
-  [['jefe', 128], ['toro', 200], ['reverendo', 128], ['verdugo', 160]].forEach(([id, fw]) => states.concat(id === 'reverendo' || id === 'verdugo' ? [{ bp: 'blink', bpT: 0.62 }, { bp: 'fan', bpT: 0.24, blinked: true }] : []).forEach(function (st) {
+  [['jefe', 128], ['toro', 200], ['reverendo', 128], ['verdugo', 160], ['cuervo', 160]].forEach(([id, fw]) => states.concat(id === 'reverendo' || id === 'verdugo' || id === 'cuervo' ? [{ bp: 'blink', bpT: 0.62 }, { bp: 'fan', bpT: 0.24, blinked: true }] : []).forEach(function (st) {
     for (let a = -3.1; a < 3.2; a += 0.4) {
       for (let k = 0; k < 60; k++) {
         const e = Object.assign({ bossId: id, t: k / 37, aim: a, lockAng: a, moveAng: a, walk: k, spiralAng: a * k }, st);
