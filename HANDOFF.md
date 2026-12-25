@@ -40,3 +40,8 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 ## Come continuare
 
 Proposta: **boss animati → meccaniche per piano → rifugio → SDK**.
+
+**Prossimo passo: Il Reverendo animato.** Come per il Toro: anteprima GIF accanto a com'è ora (in `docs/ui-proposta/`, non in git), ok dell'utente, poi montaggio.
+- Prima i pezzi del disegno attuale (testa, busto, braccia), in codice solo quello che serve: le braccia disegnate a tubo sono state giudicate storte.
+- Montaggio: modello in `noonfire-arte/toro/esporta.js`; poi `ART.animatedBoss`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
+- Prova nel gioco: `m.render(1.3)`, sempre con il tempo (senza, gli aloni diventano pieni).
