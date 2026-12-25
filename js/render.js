@@ -45,7 +45,8 @@ const FALLS = {
   caricatore: { w: 200, h: 116, x: 84, y: 104, u: 2 / 3, feet: 8 * 1.4, shift: 20, rx: 14, ry: 6 },
   lupo: { w: 120, h: 76, x: 60, y: 66, u: 0.5, feet: 8 * 1.3, shift: 2, rx: 14, ry: 5 },
   cavaliere: { w: 244, h: 176, x: 152, y: 162, u: 0.5, feet: 10 * FOE_S, shift: -22, rx: 14, ry: 5 },
-  jefe: { w: 200, h: 116, x: 84, y: 104, u: 0.75, feet: 12, shift: 24, rx: 14, ry: 6 }
+  jefe: { w: 200, h: 116, x: 84, y: 104, u: 0.75, feet: 12, shift: 24, rx: 14, ry: 6 },
+  toro: { w: 300, h: 190, x: 109, y: 172, u: 0.45, feet: 12, shift: 26, rx: 24, ry: 9 }
 };
 const FACE_DOWN = { melee: 1, pistolero: 1, piromane: 1 };
 function drawScaled(g, s, fn) {
@@ -953,10 +954,10 @@ function drawEntity(g, e, t) {
   if (e.dead) {
     const dt0 = e.deadT || 0;
     // cadute a fotogrammi (piedi a 69, 82 in un riquadro 164x92); bandito, spadaccino e piromane finiscono di faccia, gli altri di schiena
-    const jefe = e.type === 'boss' && bossCfg(e).id === 'jefe';
-    const fall = jefe ? ART.jefeReady() && SCENERY.get('jefe_a_morte') : ART.FRAMED[e.type] && SCENERY.get(ART.FRAMED[e.type] + (e.type === 'scudiero' && ART.shieldBroken(e) ? '_a_morte_n' : '_a_morte'));
+    const boss = e.type === 'boss' && ART.animatedBoss(bossCfg(e).id) && bossCfg(e).id;
+    const fall = boss ? SCENERY.get(boss + '_a_morte') : ART.FRAMED[e.type] && SCENERY.get(ART.FRAMED[e.type] + (e.type === 'scudiero' && ART.shieldBroken(e) ? '_a_morte_n' : '_a_morte'));
     if (fall) {
-      const f = FALLS[jefe ? 'jefe' : e.type] || FALLS.uomo, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
+      const f = FALLS[boss || e.type] || FALLS.uomo, i = Math.min(9, Math.floor(dt0 / 0.065)), q = 1 - Math.pow(1 - clamp(dt0 / 0.28, 0, 1), 2), sd = Math.cos(e.aim) < 0 ? -1 : 1;
       const lie = clamp((dt0 - 0.2) / 0.2, 0, 1);
       g.save(); g.imageSmoothingEnabled = false;
       // il cavallo senza uomo scappa nella direzione in cui guardava: solo scena
@@ -1071,7 +1072,7 @@ function drawEntity(g, e, t) {
     ART.ell(g, 0, 3, e.r + 9 + Math.sin(t * 6) * 1.5, (e.r + 9) * 0.6, 'rgb(' + auraCol + ')');
     g.restore();
     const bcv = bossCfg(e);
-    if (bcv.sprite === 'brute') {
+    if (bcv.sprite === 'brute' && !ART.animatedBoss(bcv.id)) {
       const twk = e.bp === 'charge' ? clamp(1 - (e.bpT || 0) / 0.62, 0, 1) : 1;
       drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: e.bp === 'charge' || e.bp === 'bcharge', windupK: twk, chargeFrame: toroFrame(e), lockAng: e.lockAng }, ART.TORO_PAL); });
       if (warmA > 0.03) {
@@ -1084,7 +1085,7 @@ function drawEntity(g, e, t) {
         drawScaled(g, 1.5, function (o) { ART.drawBrute(o, { anim: true, t: e.t, aim: e.aim, moving: e.moving, walk: e.walk, windup: false }, flashPal(ART.TORO_PAL)); });
         g.restore();
       }
-    } else if (bcv.id === 'jefe' && ART.jefeReady()) {
+    } else if (ART.animatedBoss(bcv.id)) {
       ART.drawJefe(g, e, null);
       if (warmA > 0.03) { g.save(); g.globalAlpha = warmA; ART.drawJefe(g, e, '#ff7a3a'); g.restore(); }
       if (e.flash > 0.05) { g.save(); g.globalAlpha = clamp(e.flash, 0, 1) * 0.75; ART.drawJefe(g, e, '#ffffff'); g.restore(); }
@@ -1110,7 +1111,7 @@ function drawEntity(g, e, t) {
     if (e.phase === 3) {
       for (let k = 0; k < 2; k++) { const a = t * 3 + k * Math.PI; ART.rect(g, Math.cos(a) * 12, -16 - (Math.floor(t * 10 + k * 5) % 5), 1, 2, '#ffb04a'); }
     }
-    if (e.bp === 'bstun') {
+    if (e.bp === 'bstun' && !(bcv.id === 'toro' && ART.toroReady())) { // il Toro ha le stelle nel foglio
       for (let k = 0; k < 4; k++) { const a = t * 7 + k * TAU / 4; ART.rect(g, Math.cos(a) * 13, (bcv.id === 'jefe' ? -40 : -20) + Math.sin(a) * 4, 2, 2, '#ffe36a'); }
     }
   } else {
@@ -1215,7 +1216,7 @@ function drawEntity(g, e, t) {
     }
   }
   // lampo alla bocca per i nemici che sparano
-  if (e.muzzleT > 0 && !(e.type === 'boss' && bossCfg(e).id === 'jefe' && ART.jefeReady())) {
+  if (e.muzzleT > 0 && !(e.type === 'boss' && ART.animatedBoss(bossCfg(e).id))) {
     const md = ((CFG.enemy[e.type] && CFG.enemy[e.type].muzzleDist) || 17) * 1.3;
     const mxf = Math.cos(e.aim) * md, myf = -5 + Math.sin(e.aim) * md;
     const kf = clamp(e.muzzleT / 0.06, 0, 1);

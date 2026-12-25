@@ -5919,6 +5919,402 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "toro_a_anello_davanti": {
+  "file": "assets/sprites/toro_a_anello_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1400,
+    184
+   ]
+  ]
+ },
+ "toro_a_anello_dietro": {
+  "file": "assets/sprites/toro_a_anello_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1400,
+    184
+   ]
+  ]
+ },
+ "toro_a_anello_lato": {
+  "file": "assets/sprites/toro_a_anello_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1400,
+    184
+   ]
+  ]
+ },
+ "toro_a_bombe_davanti": {
+  "file": "assets/sprites/toro_a_bombe_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_bombe_dietro": {
+  "file": "assets/sprites/toro_a_bombe_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_bombe_lato": {
+  "file": "assets/sprites/toro_a_bombe_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_carica_davanti": {
+  "file": "assets/sprites/toro_a_carica_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1200,
+    184
+   ]
+  ]
+ },
+ "toro_a_carica_dietro": {
+  "file": "assets/sprites/toro_a_carica_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1200,
+    184
+   ]
+  ]
+ },
+ "toro_a_carica_lato": {
+  "file": "assets/sprites/toro_a_carica_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1200,
+    184
+   ]
+  ]
+ },
+ "toro_a_corsa_davanti": {
+  "file": "assets/sprites/toro_a_corsa_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_corsa_dietro": {
+  "file": "assets/sprites/toro_a_corsa_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_corsa_lato": {
+  "file": "assets/sprites/toro_a_corsa_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_fermo_davanti": {
+  "file": "assets/sprites/toro_a_fermo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_fermo_dietro": {
+  "file": "assets/sprites/toro_a_fermo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_fermo_lato": {
+  "file": "assets/sprites/toro_a_fermo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_fischio_davanti": {
+  "file": "assets/sprites/toro_a_fischio_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_fischio_dietro": {
+  "file": "assets/sprites/toro_a_fischio_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_fischio_lato": {
+  "file": "assets/sprites/toro_a_fischio_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_furia_davanti": {
+  "file": "assets/sprites/toro_a_furia_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    2000,
+    184
+   ]
+  ]
+ },
+ "toro_a_lancio_davanti": {
+  "file": "assets/sprites/toro_a_lancio_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_lancio_dietro": {
+  "file": "assets/sprites/toro_a_lancio_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_lancio_lato": {
+  "file": "assets/sprites/toro_a_lancio_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_mira_davanti": {
+  "file": "assets/sprites/toro_a_mira_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_mira_dietro": {
+  "file": "assets/sprites/toro_a_mira_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_mira_lato": {
+  "file": "assets/sprites/toro_a_mira_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    800,
+    184
+   ]
+  ]
+ },
+ "toro_a_morte": {
+  "file": "assets/sprites/toro_a_morte.png",
+  "rects": [
+   [
+    0,
+    0,
+    3000,
+    190
+   ]
+  ]
+ },
+ "toro_a_passo_davanti": {
+  "file": "assets/sprites/toro_a_passo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_passo_dietro": {
+  "file": "assets/sprites/toro_a_passo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_passo_lato": {
+  "file": "assets/sprites/toro_a_passo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_sparo_davanti": {
+  "file": "assets/sprites/toro_a_sparo_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1800,
+    184
+   ]
+  ]
+ },
+ "toro_a_sparo_dietro": {
+  "file": "assets/sprites/toro_a_sparo_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1800,
+    184
+   ]
+  ]
+ },
+ "toro_a_sparo_lato": {
+  "file": "assets/sprites/toro_a_sparo_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1800,
+    184
+   ]
+  ]
+ },
+ "toro_a_spirale_lato": {
+  "file": "assets/sprites/toro_a_spirale_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1600,
+    184
+   ]
+  ]
+ },
+ "toro_a_stordito_davanti": {
+  "file": "assets/sprites/toro_a_stordito_davanti.png",
+  "rects": [
+   [
+    0,
+    0,
+    1000,
+    184
+   ]
+  ]
+ },
+ "toro_a_stordito_dietro": {
+  "file": "assets/sprites/toro_a_stordito_dietro.png",
+  "rects": [
+   [
+    0,
+    0,
+    1000,
+    184
+   ]
+  ]
+ },
+ "toro_a_stordito_lato": {
+  "file": "assets/sprites/toro_a_stordito_lato.png",
+  "rects": [
+   [
+    0,
+    0,
+    1000,
+    184
+   ]
+  ]
+ },
  "toro_charge_lunge": {
   "file": "assets/sprites/toro_charge_lunge.png",
   "rects": [
