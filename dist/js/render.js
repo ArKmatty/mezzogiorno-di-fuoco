@@ -827,7 +827,6 @@ function drawPlayer(g, t) {
   const rolling = p.rollT > 0;
   const tuck = rolling ? rollTuck(p) : 0;
   ART.ell(g, x + 1, y + 7, 11 - 2 * tuck, 5.5 - 1.8 * tuck, 'rgba(0,0,0,0.30)');
-  ART.ell(g, x, y, 17 - 4.2 * tuck, 16 - 4.2 * tuck, 'rgba(16,7,10,0.14)');
   if (rolling) {
     // scia di polvere dietro la capriola
     const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
@@ -1044,7 +1043,6 @@ function drawEntity(g, e, t) {
     g.restore();
     return;
   }
-  ART.ell(g, x, y + 6, e.r + 9, (e.r + 9) * 0.55, 'rgba(255,206,140,0.13)');
   ART.ell(g, x + 1, y + 7, e.r + 4, Math.max(5, e.r * 0.7), 'rgba(0,0,0,0.55)');
   // anello a terra: legge subito il nemico
   {

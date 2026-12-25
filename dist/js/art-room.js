@@ -638,7 +638,6 @@
     const shCol = street ? '#2e5a58' : '#2f5e52';
     const shHi = street ? '#4e9088' : '#549a86';
     const shDk = street ? '#183634' : '#1a3a32';
-    g.save(); g.globalAlpha = 0.14; ell(g, cx, y + 14, 35, 23, '#ffd27a'); g.restore();
     if (facade(g, 'fac_finestra', cx, y + 29)) return;
     for (const sx of [cx - 28, cx + 21]) {
       rect(g, sx, y + 1, 7, 23, '#120a08');
