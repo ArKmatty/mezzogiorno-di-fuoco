@@ -20,7 +20,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 In ordine di importanza:
 
 1. **Boss senza le animazioni nuove:** montati El Jefe (`jefe.js` + `esporta6.js`) ed El Toro (`noonfire-arte/toro/`: `toro.js`, `esporta.js`, `gif.js`); scelta del fotogramma in `ART.jefePose`, comune ai due (`js/sprites.js`). Il Toro è stato guardato in scene ferme, non giocando. Montato anche Il Reverendo (revolver e libro, scatto in fumo), guardato in scene ferme. Montato anche El Verdugo (scure e revolver) e Il Cuervo (revolver e bastone con lanterna), guardati in scene ferme. Tutti i boss sono animati: restano da guardare giocando.
-2. **Piani diversi solo nell'aspetto:** manca una meccanica per piano (carrelli nella gola, cannoni al forte).
+2. **Meccaniche per luogo pubblicate** (campana, carrelli, ceri, cannoni): da provare giocando, suono della campana compreso. Sorgente dei disegni: `noonfire-arte/stanze/meccaniche/m.py`.
 3. **Rifugio povero:** acquisti e nuove armi primarie, anche corpo a corpo.
 4. SDK di CrazyGames.
 5. Da controllare giocando: campioni audio (mai confermati a orecchio), leggibilità di mira e colpi in movimento, barre vita in stanze affollate.
@@ -39,9 +39,12 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 
 ## Come continuare
 
-Proposta: **meccaniche per piano → rifugio → SDK**.
+Ordine: **rifugio → SDK**.
 
-**Prossimo passo: meccaniche per piano** (carrelli nella gola, cannoni al forte): proposta all'utente prima di toccare il codice.
+**Prossimo passo: rifugio** (acquisti e nuove armi primarie), da proporre all'utente prima di toccare il codice.
+- Decise con l'utente: campana al Paese, carrelli nella Gola, ceri al Confine, cannoni alla Frontiera; una stanza di combattimento su tre, mai nelle arene dei boss. Legate al luogo e non al numero del piano, perché l'ordine dei luoghi cambia a ogni corsa.
+- Bot (36 semi, `natural`): da piano 1,33 e 0 vittorie a 1,61 e 3 vittorie. Da sole: campana 1,64 e 3 vittorie, le altre 1,39-1,44 come senza meccaniche (1,42). Se il gioco diventa facile, si parte da `GIMMICK.bellStun` e `bellCD`.
+- Guardate in scene ferme, non giocando; il suono della campana non è stato ascoltato.
 - Fogli dei boss: l'ultimo è `noonfire-arte/cuervo/` (`cuervo.js`, `gif.js`, `esporta.js`, da lanciare in `noonfire-arte/`; `genera.py` non va rilanciato).
 - Braccia in codice: la lunghezza delle ossa segue la distanza della mano, altrimenti i gomiti sporgono (segnalato dall'utente). El Jefe ha ancora ossa fisse: da sistemare se lo chiede. Nel Cuervo il gomito sceglie da solo il lato esterno; il Verdugo ha i versi fissi e forse piega in dentro (da sistemare se lo chiede).
 - Montaggio: `ART.animatedBoss` e `drawJefe` in `js/sprites.js`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
