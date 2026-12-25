@@ -6,12 +6,16 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 ## Stato adesso
 
-**Machete con i quattro punti corretti, NON pubblicato:** due commit locali sul ramo `freebuff/gioco-web-rogue-like-western` (worktree `~/.freebuff/worktrees/3f96f49c/7f82e5c5342615d5ed6131e9fdc926e18f642b698b07127a`). Test (17 + 62) e build a posto; mandate le immagini prima/dopo, si aspetta il suo ok per `git push origin HEAD:main`.
+**Machete pubblicato su `main`**, con i quattro punti corretti; da provare giocando (portata 52, angolo della lama a riposo). Si lavora nel worktree `~/.freebuff/worktrees/3f96f49c/7f82e5c5342615d5ed6131e9fdc926e18f642b698b07127a`.
 
 - Portata 40 → 52 (`js/data.js`).
 - Banner, numeri volanti e insegne erano scritti a 1-3 px (`glyphPass` in `js/art.js`): c'era da prima del machete.
 - Rifugio: senza corsa `gunName` usa `SAVE.primary`.
 - Impugnatura: pugno al posto del calcio della pistola, lama alzata a riposo (`js/sprites.js`).
+
+## Da fare
+
+Passo 2 delle armi primarie: derringer.
 
 ## Armi primarie
 
