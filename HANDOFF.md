@@ -15,7 +15,8 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 ## Da fare
 
-Passo 2 delle armi primarie: derringer.
+1. Analisi approfondita dell'art design (chat nuova, solo analisi, rapporto in `docs/analisi-art-design.md`): chiesta prima del derringer.
+2. Passo 2 delle armi primarie: derringer.
 
 ## Armi primarie
 
