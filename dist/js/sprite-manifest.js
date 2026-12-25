@@ -364,6 +364,72 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_campana": {
+  "file": "assets/sprites/arr_campana.png",
+  "rects": [
+   [
+    1,
+    0,
+    32,
+    35
+   ]
+  ]
+ },
+ "arr_campana_telaio": {
+  "file": "assets/sprites/arr_campana_telaio.png",
+  "rects": [
+   [
+    1,
+    0,
+    65,
+    74
+   ]
+  ]
+ },
+ "arr_candelabro": {
+  "file": "assets/sprites/arr_candelabro.png",
+  "rects": [
+   [
+    2,
+    9,
+    36,
+    56
+   ]
+  ]
+ },
+ "arr_candelabro_giu": {
+  "file": "assets/sprites/arr_candelabro_giu.png",
+  "rects": [
+   [
+    1,
+    2,
+    56,
+    36
+   ]
+  ]
+ },
+ "arr_cannone": {
+  "file": "assets/sprites/arr_cannone.png",
+  "rects": [
+   [
+    1,
+    1,
+    79,
+    47
+   ]
+  ]
+ },
+ "arr_carrello": {
+  "file": "assets/sprites/arr_carrello.png",
+  "rects": [
+   [
+    2,
+    1,
+    82,
+    55
+   ]
+  ]
+ },
  "arr_cassa": {
   "file": "assets/sprites/arr_cassa.png",
   "rects": [

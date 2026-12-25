@@ -173,8 +173,14 @@ const DATA = (function () {
     polvere: { id: 'polvere', name: 'POLVERE DA SPARO', short: 'POLVERE', desc: 'Botti rossi che esplodono', color: '#ff8a4a' },
     sabbia: { id: 'sabbia', name: 'TEMPESTA DI SABBIA', short: 'SABBIA', desc: 'Vista corta e vento forte', color: '#e0b06a' },
     dinamite: { id: 'dinamite', name: 'DINAMITE', short: 'DINAMITE', desc: 'Cariche che cadono dall\'alto', color: '#ff7a4a' },
+    campana: { id: 'campana', name: 'CAMPANA DELLO SCERIFFO', short: 'CAMPANA', desc: 'Sparale: stordisce i banditi', color: '#ffe36a' },
+    carrelli: { id: 'carrelli', name: 'CARRELLI DELLA MINIERA', short: 'CARRELLI', desc: 'Travolgono chi sta sui binari', color: '#ff9a4a' },
+    ceri: { id: 'ceri', name: 'CERI ACCESI', short: 'CERI', desc: 'Se cadono lasciano una striscia di fuoco', color: '#ffb04a' },
+    cannone: { id: 'cannone', name: 'CANNONE DEL FORTE', short: 'CANNONE', desc: 'Un colpo solo, che sfonda i ripari', color: '#c9d4e0' },
   };
   const HAZARD_IDS = ['polvere', 'sabbia', 'dinamite'];
+  // la meccanica di ogni luogo, nell'ordine di FLOORS (gimmicks.js)
+  const PLACE_HAZARDS = [null, 'carrelli', null, null];
 
   // ---------------- BOSS ----------------
   // cyc: sequenza di mosse per fase. Mosse: fan, ring, bombs, move, spiral, charge, blink.
@@ -719,7 +725,7 @@ const DATA = (function () {
   return {
     WEAPONS, SECONDARY_IDS, START_WEAPONS, LOCKED_WEAPONS, BOSS_REWARDS,
     SKINS, UPGRADES, UPGRADE_IDS, ACTIVES, ACTIVE_IDS, SYNERGIES,
-    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, BIG_SHAPES, ARENAS, GOODS,
+    FLOORS, FLOOR_COUNT, RUN_MODS, HAZARDS, HAZARD_IDS, PLACE_HAZARDS, BOSSES, BOSS_BY_FLOOR, SHAPES, THEME_SHAPES, BIG_SHAPES, ARENAS, GOODS,
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = DATA;

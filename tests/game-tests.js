@@ -37,7 +37,7 @@ function loadGame(storage) {
   // nel browser "window" è l'oggetto globale: DATA, FloorGen e Contracts ci si appendono
   const ctx = vm.createContext(Object.assign(window, { document: { getElementById: dummy }, ART: ART, Sfx: dummy(), console: { info: function () {}, warn: function () {}, error: function () {} } }));
   vm.runInContext('var window = this;', ctx);
-  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'actives', 'events'].forEach(function (n) {
+  ['error', 'i18n', 'data', 'floorgen', 'contracts', 'core', 'world', 'engine', 'enemies', 'bosses', 'combat', 'items', 'actives', 'gimmicks', 'events'].forEach(function (n) {
     const file = path.join(__dirname, '..', 'js', n + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });
@@ -496,6 +496,7 @@ const ARENA = `
     do goCombat(); while (G.room.sx !== 1 || G.room.sy !== 1);
     G.state = "playing"; G.enemies.length = 0;
     G.room.colliders = []; G.room.dyn = []; G.room.pits = []; G.room.bridges = []; G.room.puddles = []; G.room.reinforce = []; G.room.solids = []; G.room.visStatic = []; G.room.grid = buildWalkGrid(G.room);
+    G.room.hazard = null; G.room.track = null; G.ball = null;
     G.pb = []; G.eb = []; G.bombs = []; G.zaps = []; G.booms = [];
     const p = G.player; p.x = 200; p.y = 180; p.aim = 0; p.iframe = 0; p.fireCD = 0; p.ups = {}; p.syn = {};
     ids.forEach(function (id) { applyUpgrade(id); });
@@ -870,6 +871,72 @@ test('I boss animati: ogni stato chiede un fotogramma che esiste nel foglio', fu
       }
     }
   }));
+});
+
+// ---------------- meccaniche dei luoghi ----------------
+test('meccaniche: ognuna sta nel suo luogo e trova posto', function () {
+  const g = arenaGame();
+  const bad = g.run(`toMenu(); startRun(); var bad = [], seen = {};
+    for (let k = 0; k < 4; k++) for (let n = 0; n < 3; n++) {
+      G.floorOrder = [k, (k + 1) % 4, (k + 2) % 4, (k + 3) % 4];
+      const own = DATA.PLACE_HAZARDS[k], plan = makeFloorPlan(1);
+      G.floorPlan = plan; G.rooms = {};
+      plan.nodes.forEach(function (nd) {
+        if (!nd.hazard || DATA.PLACE_HAZARDS.indexOf(nd.hazard) < 0) return;
+        if (nd.hazard !== own) bad.push(nd.hazard + " in " + own);
+        if (nd.type !== "combat" && nd.type !== "elite") return;
+        enterNode(1, nd.id, {});
+        const r = G.room;
+        if (r.hazard === own) seen[own] = (seen[own] || 0) + 1;
+        if (r.track && r.colliders.some(function (c) { return c.type === "rect" ? c.y < r.track.y + 10 && c.y + c.h > r.track.y - 10 : Math.abs(c.y - r.track.y) < c.r + 10; })) bad.push("binario ostruito in " + r.shapeId);
+      });
+    }
+    DATA.PLACE_HAZARDS.filter(Boolean).forEach(function (id) { if (!seen[id]) bad.push(id + " mai vista"); });
+    bad.join(", ")`);
+  assert.strictEqual(bad, '');
+});
+test('carrello: travolge chi sta sul binario, si schiva in capriola, tace a stanza pulita', function () {
+  const g = arenaGame();
+  const track = 'G.room.track = { y: 180, dir: 1, t: 0, run: false, x: 0, hit: [] }; ';
+  const go = 'for (let i = 0; i < 60 * 9; i++) updateGimmicks(1 / 60);';
+  g.run('arena([], [[400, 180], [400, 260]]); ' + track + 'var hp = G.player.hp;' + go);
+  assert.ok(g.run('lost(0) === GIMMICK.cartDmg && lost(1) === 0'), 'una volta sola, e solo sul binario');
+  assert.ok(g.run('G.player.hp === hp - 1 && G.room.track.dir === -1'), 'prende anche il giocatore e poi torna');
+  g.run('arena([], [[400, 260]]); ' + track + 'hp = G.player.hp; G.player.rollIF = 1;' + go);
+  assert.strictEqual(g.run('G.player.hp'), g.run('hp'), 'in capriola si passa');
+  g.run('arena([], []); G.player.rollIF = 0; ' + track + go);
+  assert.ok(g.run('!G.room.track.run && G.player.hp === hp'), 'senza banditi non parte');
+});
+test('ceri: cadono nel verso del colpo e il fuoco brucia tutti', function () {
+  const g = arenaGame();
+  g.run('arena([], [[340, 180], [240, 180]]); G.player.x = 60; var c = putCircle(G.room, "candle", 300, 180, 7, Math.random, { hp: 1 }); damageProp(c, 1, 0, true);');
+  assert.ok(g.run('c.state === "broken" && G.room.puddles.length === GIMMICK.flameN && G.room.puddles.every(function (q) { return q.x > 300; })'));
+  g.run('for (let i = 0; i < 90; i++) { updatePuddles(1 / 60); updateGimmicks(1 / 60); }');
+  assert.ok(g.run('lost(0) > 0 && lost(1) === 0'));
+  g.run('var hp = G.player.hp; G.player.x = 340; updateGimmicks(1 / 60);');
+  assert.strictEqual(g.run('G.player.hp'), g.run('hp - 1'));
+});
+test('campana: stordisce tutti, poi resta muta; i banditi non la suonano', function () {
+  const g = arenaGame();
+  g.run('arena([], [[400, 180], [100, 300]]); var b = putCircle(G.room, "bell", 300, 100, 12, Math.random, { hp: 1, cd: 0 }); damageProp(b, 1, 0, true);');
+  assert.ok(g.run('!G.enemies[0].stunT'));
+  g.run('damageProp(b, 1, 0);');
+  assert.ok(g.run('G.enemies.every(function (e) { return e.stunT === GIMMICK.bellStun; }) && b.state === "idle"'));
+  g.run('G.enemies[0].stunT = 0; damageProp(b, 1, 0);');
+  assert.strictEqual(g.run('G.enemies[0].stunT'), 0, 'muta');
+  g.run('for (let i = 0; i < 60 * 12.1; i++) updateGimmicks(1 / 60); damageProp(b, 1, 0);');
+  assert.ok(g.run('G.enemies[0].stunT > 0'), 'torna a suonare');
+});
+test('cannone: si accende con E, spara una volta, sfonda i ripari e si ferma al muro', function () {
+  const g = arenaGame();
+  g.run('arena([], [[300, 180], [560, 180], [300, 260]]); G.player.x = 90; G.player.y = 205; G.room.colliders = [{ type: "rect", x: 480, y: 150, w: 40, h: 60, solid: true }];'
+    + 'var k = putRect(G.room, "cannon", 40, 169, 42, 22, Math.random, { hp: 1, dir: 1, fuse: -1, spent: false }), box = putRect(G.room, "crate", 380, 169, 22, 22, Math.random, { hp: 2 });'
+    + 'damageProp(k, 1, 0, true); var quiet = k.fuse < 0; updateInteract(); var lab = G.interact && G.interact.label; doInteract(); for (let i = 0; i < 150; i++) updateGimmicks(1 / 60);');
+  assert.ok(g.run('quiet && lab === "ACCENDI"'));
+  assert.ok(g.run('lost(0) === GIMMICK.ballDmg && lost(1) === 0 && lost(2) === 0'), 'solo chi sta in linea, prima del muro');
+  assert.ok(g.run('box.state === "broken" && k.spent && !G.ball'));
+  g.run('lightCannon(k);');
+  assert.ok(g.run('k.fuse < 0'), 'un colpo solo');
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');

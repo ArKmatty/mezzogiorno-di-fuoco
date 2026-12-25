@@ -40,6 +40,10 @@ Stile approvato: ombreggiato, con volume (bordo chiaro in alto a sinistra, ombra
 
 Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbeveratoio, panca di missione, altare, rastrelliera, muretti di missione, fieno, sassi, carrello (questi tre e i muretti del forte disegnati da script), cactus (quest'ultimo partito da un'immagine generata, convertita e ripulita: e' il metodo che rende di piu').
 
+## Meccaniche dei luoghi
+
+`js/gimmicks.js`: campana, carrelli, ceri, cannone. Sono pericoli della stanza (`room.hazard`, scelti in `pickHazard` da `DATA.PLACE_HAZARDS`); i numeri stanno in `GIMMICK`. Se non trovano posto la stanza resta senza. I colpi arrivano da `damageProp(pr, dmg, ang, foe)`: quelli dei banditi (`foe`) non suonano la campana e non accendono il cannone.
+
 ## Oggetti e sinergie
 
 Nomi e coppie stanno in `js/data.js`, gli effetti sui colpi in `js/items.js`, gli oggetti attivabili (tasto destro) in `js/actives.js`, il disegno in `js/item-art.js`. Un colpo del giocatore nasce sempre da `pushShot`, così gli effetti si sommano da soli. Ogni sinergia ha la sua prova in `tests/game-tests.js`.

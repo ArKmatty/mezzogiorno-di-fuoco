@@ -262,7 +262,7 @@ function boot() {
     resetSave: function () { SAVE = freshSave(); saveGame(); }, I18N: I18N, toggleLanguage: toggleLanguage,
     FloorGen: FloorGen, Contracts: Contracts, updateContract: updateContract, HUB_POSTS: HUB_POSTS,
     openFloorMap: openFloorMap, closeFloorMap: closeFloorMap, drawFloorMap: drawFloorMap,
-    pickHazard: pickHazard, igniteKeg: igniteKeg, explodeKeg: explodeKeg, igniteMolotov: igniteMolotov, boomStrike: boomStrike, updateHazards: updateHazards, shieldUp: shieldUp, trophyLines: trophyLines, spawnBomb: spawnBomb, spawnReinforcement: spawnReinforcement,
+    pickHazard: pickHazard, igniteKeg: igniteKeg, updateGimmicks: updateGimmicks, explodeKeg: explodeKeg, igniteMolotov: igniteMolotov, boomStrike: boomStrike, updateHazards: updateHazards, shieldUp: shieldUp, trophyLines: trophyLines, spawnBomb: spawnBomb, spawnReinforcement: spawnReinforcement,
     startRun: startRun, warp: warp, toMenu: toMenu, enterNode: enterNode, makeFloorPlan: makeFloorPlan, openDoor: openDoor, exitRoom: exitRoom, doorByKey: doorByKey, doorEntryPoint: doorEntryPoint, canBreakCrack: canBreakCrack,
     finishTransitionOut: finishTransitionOut, giveSecondary: giveSecondary, applyUpgrade: applyUpgrade, pickLootCard: pickLootCard, buildLootChoices: buildLootChoices,
     rerollLoot: rerollLoot, skipLoot: skipLoot, buyItem: buyItem, keyDown: keyDown, isGameKey: isGameKey, dailyKey: dailyKey, dailySeed: dailySeed, enterNextFloor: enterNextFloor,

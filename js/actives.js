@@ -191,24 +191,9 @@ function updateTrain(dt) {
   for (let i = tr.puffs.length - 1; i >= 0; i--) if ((tr.puffs[i].t += dt) > 0.8) tr.puffs.splice(i, 1);
   if (sp[0] > A.x1 || sp[1] < A.x0) { if (!tr.puffs.length) G.train = null; return; }
   const over = function (x, y, r) { return x > sp[0] - r && x < sp[1] + r && Math.abs(y - tr.y) < half + r; };
-  for (let i = 0; i < G.enemies.length; i++) {
-    const e = G.enemies[i];
-    if (!canHurt(e) || tr.hit.indexOf(e) >= 0 || !over(e.x, e.y, e.r * 0.5)) continue;
-    tr.hit.push(e);
-    hitEnemy(e, { dmg: e.type === 'boss' ? ACTIVE.trainBoss : ACTIVE.trainDmg, vx: tr.dir * 3, vy: e.y < tr.y ? -2 : 2, knock: 300, x: e.x, y: e.y, r: 4, noShield: true, kind: 'heavy', friendly: true });
-  }
+  sweepFoes(over, tr.hit, ACTIVE.trainDmg, tr.y, tr.dir, true);
   for (let i = G.eb.length - 1; i >= 0; i--) if (over(G.eb[i].x, G.eb[i].y, 0)) G.eb.splice(i, 1);
-  const dyn = G.room.dyn, ang = tr.dir > 0 ? 0 : Math.PI;
-  for (let i = 0; i < dyn.length; i++) {
-    const pr = dyn[i];
-    if (pr.state === 'broken') continue;
-    const c = dynCenter(pr);
-    if (!over(c.x, c.y, 4)) continue;
-    if (pr.kind === 'powder') igniteKeg(pr, 0.05);
-    else if (pr.big) damageProp(pr, 99, ang);
-    else if (pr.kind === 'bottle') breakSmall(pr);
-    else damageSmall(pr, ang, true);
-  }
+  sweepProps(over, tr.dir > 0 ? 0 : Math.PI);
   // chi l'ha chiamato viene solo spinto via dai binari
   const p = G.player;
   if (!p.dead && over(p.x, p.y, p.r)) { p.ky = (p.y < tr.y ? -1 : 1) * 330; p.iframe = Math.max(p.iframe, 0.25); }

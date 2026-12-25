@@ -538,6 +538,7 @@ function buildRoom(cfg) {
     // il dirupo ferma i piedi ma non i colpi ne la vista
     room.pits.forEach(function (p) { room.colliders.push({ type: 'rect', x: p.x, y: p.y, w: p.w, h: p.h, low: true }); });
     const plan = isBossArena ? DATA.ARENAS[room.arena] || DATA.ARENAS.duelo : cfg.kind === 'secret' ? DATA.ARENAS.segreta : null;
+    if (room.hazard === 'carrelli') layTrack(room, grid0.cells, cfg.doors, rnd);
     furnish(room, plan ? plan.map(function (row) { return row.split(''); }) : grid0.cells, rnd);
     if (cfg.kind === 'shop') layoutShop(room);
     if (cfg.secret && !plain) room.crack = placeCrackCandidate(room, cfg.secretSide, cfg.secretY, cfg.doors);
@@ -545,6 +546,7 @@ function buildRoom(cfg) {
       const nk = cfg.mod === 'tesoro' ? 2 : 1;
       for (let i = 0; i < nk; i++) addDynCircle(room, 'powder', 10, rnd, { pushable: true, kickable: true, hp: 1, maxHp: 1, fuse: -1 });
     }
+    placeGimmick(room, rnd);
     room.visStatic = buildVisStatic(room);
     const grid = buildWalkGrid(room);
     room.grid = grid;
@@ -758,7 +760,7 @@ function enterNode(floor, node, opts) {
   G.lastTheme = room.theme; G.lastShape = room.shapeId; if (room.hazard) G.lastHazard = room.hazard;
   G.boss = null; G.inSecret = false;
   pocketCoins();
-  G.zaps = []; G.allies = []; G.train = null; if (G.player) { G.player.noon = null; G.player.clockT = 0; } G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];
+  G.zaps = []; G.allies = []; G.train = null; G.ball = null; if (G.player) { G.player.noon = null; G.player.clockT = 0; } G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];
   G.fires = []; G.strikes = []; G.hazardT = 1.2 + Math.random() * 0.8; G.roomHit = false; G.contractProg = null;
   G.texts = []; G.casings = []; G.hats = []; G.pickups = []; G.chests = [];
   G.air = []; G.gusts = []; G.airAcc = 0; G.gustT = room.hazard === 'sabbia' ? (0.25 + Math.random() * 0.45) : (1.5 + Math.random() * 2); G.tumble = null; G.tumbleT = 4 + Math.random() * 4;

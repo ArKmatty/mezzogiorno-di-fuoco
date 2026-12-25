@@ -182,7 +182,7 @@ function updateBullets(dt) {
             const pr = room.dyn[k];
             if (pr.state === 'broken') continue;
             if (dynGap(pr, b.x, b.y) > b.r + 2) continue;
-            if (pr.big) damageProp(pr, b.dmg, ang);
+            if (pr.big) damageProp(pr, b.dmg, ang, true);
             else if (pr.kind === 'bottle') breakSmall(pr);
             else damageSmall(pr, ang, false);
             break;
@@ -226,7 +226,7 @@ function resolveSlash(e, def, ang) {
     if (pr.state === 'broken') continue;
     const c = dynCenter(pr), dd = Math.hypot(c.x - e.x, c.y - e.y);
     if (dd < def.slashReach + dynApproxR(pr) * 0.6 && Math.abs(angDiff(Math.atan2(c.y - e.y, c.x - e.x), ang)) < 1.0) {
-      if (pr.big) damageProp(pr, 1, ang);
+      if (pr.big) damageProp(pr, 1, ang, true);
       else if (pr.kind === 'bottle') breakSmall(pr);
       else damageSmall(pr, ang, false);
     }
@@ -897,7 +897,7 @@ function updateCaricatore(e, dt, p, d, ta, los) {
           if (pr.state === 'broken') continue;
           const c = dynCenter(pr);
           if (Math.hypot(c.x - ix, c.y - iy) < 32 + dynApproxR(pr) * 0.5) {
-            if (pr.big) damageProp(pr, 3, e.lockAng);
+            if (pr.big) damageProp(pr, 3, e.lockAng, true);
             else if (pr.kind === 'bottle') breakSmall(pr);
             else damageSmall(pr, e.lockAng, true);
           }
@@ -989,7 +989,7 @@ function updateCavaliere(e, dt, p, d, ta, los) {
           const c = dynCenter(pr);
           if (Math.hypot(c.x - ix, c.y - iy) < 34 + dynApproxR(pr) * 0.5) {
             if (pr.kind === 'powder') igniteKeg(pr);
-            else if (pr.big) damageProp(pr, 3, e.lockAng);
+            else if (pr.big) damageProp(pr, 3, e.lockAng, true);
             else if (pr.kind === 'bottle') breakSmall(pr);
             else damageSmall(pr, e.lockAng, true);
           }

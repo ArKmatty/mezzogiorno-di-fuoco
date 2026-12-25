@@ -802,6 +802,11 @@ const Sfx = (function () {
         noise({ type: 'bandpass', f0: 2600, f1: 2100, q: 0.7, dur: b[1], vol: 0.09, delay: b[0], attack: 0.03 });
       });
     },
+    bell() {
+      // campana dello sceriffo: colpo del batacchio e parziali non armonici che si spengono
+      noise({ type: 'bandpass', f0: 2600, dur: 0.03, vol: 0.2, q: 1.5, attack: 0.001 });
+      [[1, 0.2, 1.7], [2.02, 0.1, 1.2], [2.76, 0.1, 0.9], [5.4, 0.05, 0.4]].forEach(function (p) { tone({ type: 'sine', f0: 392 * p[0], dur: p[2], vol: p[1], attack: 0.003 }); });
+    },
     train() {
       // passaggio del treno: rombo e colpi delle ruote che accelerano
       noise({ type: 'lowpass', f0: 420, f1: 130, dur: 1.5, vol: 0.4, attack: 0.12 });
@@ -852,7 +857,7 @@ const Sfx = (function () {
     hit: ['hit', -4.1], kill: ['hit', -4.4],
     dash: ['self', 6.5], dodgeOk: ['self', 2.1], slash: ['self', 3.5], reloadStart: ['self', -5.6], reloadDone: ['self', 8.3], cock: ['self', -10.4], dry: ['self', -5.3], shockwave: ['self', 8.8], frenzy: ['self', -4.9], zap: ['self', 23.6],
     bark: ['enemy', -6], howl: ['enemy', 0.4], neigh: ['enemy', -7.2], bossRoar: ['enemy', -2.2], phase: ['enemy', 4.7],
-    explosion: ['world', -4.9], slam: ['world', 5.4], breakWood: ['world', -7.3], glass: ['world', -4.6], clank: ['world', -1.6], flip: ['world', 14.8], knock: ['world', 1.1], trap: ['world', 10.3], ignite: ['world', 9.7], molotov: ['world', 18.1], bombThrow: ['world', 15.9], secretOpen: ['world', -0.4], whistle: ['world', 1.3], train: ['world', 3.5], newRoom: ['world', 2.5],
+    explosion: ['world', -4.9], slam: ['world', 5.4], breakWood: ['world', -7.3], glass: ['world', -4.6], clank: ['world', -1.6], flip: ['world', 14.8], knock: ['world', 1.1], trap: ['world', 10.3], ignite: ['world', 9.7], molotov: ['world', 18.1], bombThrow: ['world', 15.9], secretOpen: ['world', -0.4], whistle: ['world', 1.3], train: ['world', 3.5], bell: ['world', 3], newRoom: ['world', 2.5],
     coin: ['coin', -8.4],
     impact: ['impact', 24.3], woodHit: ['impact', -11],
     step: ['minor', -12], eject: ['minor', 10.9],

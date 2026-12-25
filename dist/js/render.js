@@ -265,6 +265,7 @@ function drawPlank(g, pr) {
 
 function drawDynProp(g, pr, t) {
   if (pr.kind === 'plank') { drawPlank(g, pr); return; }
+  if (drawGimmickProp(g, pr, t)) return;
   if (pr.state === 'cover') { drawCoverProp(g, pr, t); drawDamage(g, pr); return; }
   const isRect = pr.rectMode;
   const cx = isRect ? pr.x + pr.w / 2 : pr.x;
@@ -291,6 +292,7 @@ function drawDynProp(g, pr, t) {
   }
 }
 function drawRubble(g, pr) {
+  if (pr.kind === 'candle') { drawFallenCandle(g, pr); return; }
   const rr = ART.rng((pr.seed || 3) + 17);
   const cx = pr.rectMode ? pr.x + pr.w / 2 : pr.x, cy = pr.rectMode ? pr.y + pr.h / 2 : pr.y;
   const big = pr.big;
@@ -1685,6 +1687,8 @@ function drawScene(g, t) {
   drawFires(g, t);
   drawPickups(g, t);
   drawRails(g, t);
+  drawTrack(g, t);
+  drawCannonAim(g, t);
   const items = [];
   if (G.tumble) items.push({ y: G.tumble.y + 6, k: 0 });
   for (let i = 0; i < room.dyn.length; i++) {
@@ -1703,6 +1707,8 @@ function drawScene(g, t) {
   }
   for (let i = 0; G.allies && i < G.allies.length; i++) items.push({ y: G.allies[i].y + 5, k: 5, ref: G.allies[i] });
   if (G.train) items.push({ y: G.train.y + ACTIVE.trainHalf - 8, k: 8 });
+  if (room.track && room.track.run) items.push({ y: room.track.y + GIMMICK.cartHalf, k: 10 });
+  if (G.ball) items.push({ y: G.ball.y + 6, k: 11 });
   items.sort(function (a, b) { return a.y - b.y; });
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
@@ -1715,6 +1721,8 @@ function drawScene(g, t) {
     else if (it.k === 8) drawTrain(g, t);
     else if (it.k === 7) drawEntity(g, it.ref, t);
     else if (it.k === 9) drawStall(g, it.ref, t);
+    else if (it.k === 10) drawCart(g, room.track, t);
+    else if (it.k === 11) itemFx(g, 'fx_cannone', fxFrame('fx_cannone', t), G.ball.x, G.ball.y - 6, { rot: G.ball.dir > 0 ? 0 : Math.PI, ax: 0.78, scale: 1.3 });
     else drawEntity(g, it.ref, t);
   }
   drawChamberPips(g, t);

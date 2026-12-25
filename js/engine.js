@@ -267,8 +267,9 @@ function damageSmall(pr, ang, force) {
     Sfx.play('woodHit');
   } else breakSmall(pr);
 }
-function damageProp(pr, dmg, ang) {
+function damageProp(pr, dmg, ang, foe) {
   if (pr.state === 'broken' || !pr.big) return;
+  if (hitGimmick(pr, ang, foe)) return;
   // il barile rosso non si rompe: qualunque colpo ne accende la miccia
   if (pr.kind === 'powder') { igniteKeg(pr); return; }
   if (pr.state === 'idle' && pr.pushable) {
@@ -385,7 +386,8 @@ function updateInteract() {
       if (pr.state === 'broken') continue;
       const d = dynGap(pr, pl.x, pl.y);
       let label = null;
-      if (pr.flippable && pr.state === 'idle') label = 'ROVESCIA';
+      if (pr.kind === 'cannon' && !pr.spent && pr.fuse < 0) label = 'ACCENDI';
+      else if (pr.flippable && pr.state === 'idle') label = 'ROVESCIA';
       else if (pr.pushable && Math.hypot(pr.vx, pr.vy) < 5) label = 'SPINGI';
       else if (pr.kickable && pr.state === 'idle') label = 'CALCIA';
       if (!label || d > 24) continue;
@@ -409,7 +411,8 @@ function doInteract() {
   if (it.type === 'crack') { breakCrack(); return; }
   if (it.type === 'prop') {
     const pr = it.ref;
-    if (pr.flippable && pr.state === 'idle') flipProp(pr);
+    if (pr.kind === 'cannon') lightCannon(pr);
+    else if (pr.flippable && pr.state === 'idle') flipProp(pr);
     else if (pr.pushable) kickProp(pr, pl.x, pl.y);
     else if (pr.kickable && pr.state === 'idle') kickSmall(pr, pl.x, pl.y);
   }
@@ -1105,6 +1108,7 @@ function updateHazards(dt) {
     s.t += dt;
     if (s.t >= s.T) { G.strikes.splice(i, 1); boomStrike(s); }
   }
+  updateGimmicks(dt);
   const room = G.room, p2 = G.player;
   if (room && room.hazard === 'dinamite' && p2 && !p2.dead) {
     let fighting = false;

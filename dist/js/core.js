@@ -574,6 +574,9 @@ function planNode(id) {
 function pickHazard(floor, kind, pnode) {
   if (kind !== 'combat' || !pnode || pnode.type === 'start') return null;
   const mod = G && G.runMod ? G.runMod.id : null;
+  // una stanza su tre ha la meccanica del luogo; meno nelle corse che promettono altri pericoli
+  const own = DATA.PLACE_HAZARDS[floorAreaIndex(floor)];
+  if (own && Math.random() < (mod === 'tempesta' || mod === 'polveriera' ? 0.2 : 0.34)) return own;
   const chance = mod === 'tempesta' ? 0.85 : mod === 'polveriera' ? 0.78 : 0.52;
   if (pnode.type !== 'elite' && Math.random() > chance) return null;
   let pool;
@@ -595,6 +598,8 @@ function pickShape(theme, avoid, node) {
   const all = (node && DATA.BIG_SHAPES[node.cut ? 'L' : node.w + 'x' + node.h]) || DATA.THEME_SHAPES[theme];
   let pool = all.filter(function (id) { return skip.indexOf(id) < 0; });
   if (!pool.length) pool = all;
+  // ai carrelli serve una riga libera da parete a parete
+  if (node && node.hazard === 'carrelli') { const ok = all.filter(function (id) { return shapeHasTrack(id, node); }); if (ok.length) pool = ok; }
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
