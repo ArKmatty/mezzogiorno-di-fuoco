@@ -19,7 +19,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 In ordine di importanza:
 
-1. **Boss senza le animazioni nuove:** montati El Jefe (`jefe.js` + `esporta6.js`) ed El Toro (`noonfire-arte/toro/`: `toro.js`, `esporta.js`, `gif.js`); scelta del fotogramma in `ART.jefePose`, comune ai due (`js/sprites.js`). Il Toro è stato guardato in scene ferme, non giocando. Restano Reverendo, Verdugo, Cuervo. Si fanno uno alla volta: anteprima GIF, ok dell'utente, montaggio.
+1. **Boss senza le animazioni nuove:** montati El Jefe (`jefe.js` + `esporta6.js`) ed El Toro (`noonfire-arte/toro/`: `toro.js`, `esporta.js`, `gif.js`); scelta del fotogramma in `ART.jefePose`, comune ai due (`js/sprites.js`). Il Toro è stato guardato in scene ferme, non giocando. Montato anche Il Reverendo (revolver e libro, scatto in fumo), guardato in scene ferme. Restano Verdugo e Cuervo. Si fanno uno alla volta: anteprima GIF, ok dell'utente, montaggio.
 2. **Piani diversi solo nell'aspetto:** manca una meccanica per piano (carrelli nella gola, cannoni al forte).
 3. **Rifugio povero:** acquisti e nuove armi primarie, anche corpo a corpo.
 4. SDK di CrazyGames.
@@ -41,7 +41,8 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 
 Proposta: **boss animati → meccaniche per piano → rifugio → SDK**.
 
-**Prossimo passo: Il Reverendo, in attesa dell'ok dell'utente.** Anteprima in `docs/ui-proposta/reverendo.gif` (non in git); disegno in `noonfire-arte/reverendo/` (`reverendo.js`, `gif.js`, sorgente `gruppo1/reverendo_*.png`). Revolver in una mano, libro nell'altra. Non montato.
-- Dopo l'ok: `esporta.js` come `noonfire-arte/toro/esporta.js` (si lancia da `noonfire-arte/`); poi `ART.animatedBoss`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
-- In più rispetto a Jefe e Toro: foglio `sparisci` per lo scatto (`bp === 'blink'` in `jefePose`, al contrario quando riappare). Stelle di `bstun`: i fogli non le hanno, restano quelle a codice.
-- Prova nel gioco: `m.render(1.3)`, sempre con il tempo (senza, gli aloni diventano pieni).
+**Prossimo passo: Il Verdugo animato** (poi il Cuervo). Anteprima GIF in `docs/ui-proposta/` (non in git), ok dell'utente, poi montaggio.
+- Modello più recente: `noonfire-arte/reverendo/` (`reverendo.js`, `gif.js`, `esporta.js`, da lanciare in `noonfire-arte/`).
+- Braccia in codice: la lunghezza delle ossa segue la distanza della mano, altrimenti i gomiti sporgono (segnalato dall'utente). El Jefe ha ancora ossa fisse: da sistemare se lo chiede.
+- Montaggio: `ART.animatedBoss` e `drawJefe` in `js/sprites.js`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
+- Prova nel gioco: serve un server http (con `file://` manca `window.__mdf`); `m.render(1.3)` sempre con il tempo.

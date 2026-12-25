@@ -8,7 +8,7 @@
 // ============================================================
 function bossCfg(e) { return DATA.BOSSES[e && e.bossId] || DATA.BOSSES.jefe; }
 function startBossPattern(e, name) {
-  e.bp = name; e.fired = false; e.volley = 0; e.fireT = 0; e.hitDone = false;
+  e.bp = name; e.fired = false; e.volley = 0; e.fireT = 0; e.hitDone = false; e.blinked = false;
   if (name === 'move') { e.bpT = 0.9 + Math.random() * 0.5; e.strafeDir = Math.random() < 0.5 ? -1 : 1; }
   else if (name === 'fan') { e.bpT = 0.5; Sfx.play('windup', e.x); }
   else if (name === 'ring') { e.bpT = 0.55; e.ringAng = Math.random() * TAU; Sfx.play('windup', e.x); }
@@ -109,6 +109,7 @@ function updateBoss(e, dt, p) {
     e.bpT -= dt;
     if (e.bpT <= 0) {
       bossBlink(e, p);
+      e.blinked = true;
       e.bp = 'fan'; e.bpT = 0.24; e.volley = 0; e.fired = false;
       e.lockAng = Math.atan2(p.y - 2 - e.y, p.x - e.x);
       Sfx.play('windup', e.x);

@@ -280,13 +280,14 @@
   };
   // El Jefe: un foglio per mossa (128x104, piedi alla riga 92; 1 pixel = 2.25 del canvas)
   const JEFE_TILT = { lato: [-22, 0, 22], davanti: [95, 115, 138], dietro: [-85, -65, -42] };
-  let jefeOk = false, toroOk = false;
+  let jefeOk = false, toroOk = false, reverendoOk = false;
   const sheetsReady = (id) => typeof SCENERY !== 'undefined' && !!SCENERY.get(id + '_a_morte') && !!SCENERY.get(id + '_a_spirale_lato') && !!SCENERY.get(id + '_a_furia_davanti') &&
     ['fermo', 'passo', 'mira', 'sparo', 'anello', 'bombe', 'lancio', 'carica', 'corsa', 'stordito', 'fischio'].every((m) => ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get(id + '_a_' + m + '_' + v)));
   ART.jefeReady = () => jefeOk || (jefeOk = sheetsReady('jefe'));
   ART.toroReady = () => toroOk || (toroOk = sheetsReady('toro'));
-  // boss con i fogli animati pronti (il Toro usa gli stessi stati di El Jefe)
-  ART.animatedBoss = (id) => (id === 'jefe' && ART.jefeReady()) || (id === 'toro' && ART.toroReady());
+  ART.reverendoReady = () => reverendoOk || (reverendoOk = sheetsReady('reverendo') && ['davanti', 'lato', 'dietro'].every((v) => SCENERY.get('reverendo_a_sparisci_' + v)));
+  // boss con i fogli animati pronti (Toro e Reverendo usano gli stessi stati di El Jefe)
+  ART.animatedBoss = (id) => (id === 'jefe' && ART.jefeReady()) || (id === 'toro' && ART.toroReady()) || (id === 'reverendo' && ART.reverendoReady());
   // quale foglio e fotogramma, dallo stato del boss
   ART.jefePose = function (e) {
     const t = e.t || 0, rec = e.recoil || 0, bp = e.bp;
@@ -303,6 +304,9 @@
     }
     if (bp === 'spiral') return { kind: 'spirale', i: Math.round(e.spiralAng / (Math.PI / 4)) & 7, face: 'lato', ax: 1 };
     if (bp === 'bstun') return pose('stordito', 0.95 - e.bpT < 0.14 ? 0 : 1 + Math.floor(t * 7) % 4);
+    // scatto: si scioglie in fumo, poi il foglio al contrario mentre riappare
+    if (bp === 'blink') return pose('sparisci', Math.max(0, Math.min(5, Math.floor((0.62 - e.bpT) / 0.62 * 6))));
+    if (bp === 'fan' && e.blinked && e.bpT > 0.12) return pose('sparisci', Math.max(1, Math.min(4, Math.ceil((e.bpT - 0.12) / 0.03))));
     if (bp === 'bcharge') return pose('corsa', Math.floor(t * 14) % 8);
     if (bp === 'charge') { const q = 1 - e.bpT / 0.62; return pose('carica', q < 0.45 ? Math.max(0, Math.floor(q / 0.15)) : 3 + Math.floor(t * 14) % 3); }
     // colpo appena partito (il rinculo cala di 20 al secondo)
@@ -323,7 +327,7 @@
   ART.drawJefe = function (g, e, color) {
     const p = ART.jefePose(e);
     if (e.bossId === 'toro') blitFrame(g, 'toro_a_' + p.kind, color, p.i, 200, 184, 172, p.face, p.ax, 1.35, 12);
-    else blitFrame(g, 'jefe_a_' + p.kind, color, p.i, 128, 104, 92, p.face, p.ax, 2.25, 12);
+    else blitFrame(g, (e.bossId === 'reverendo' ? 'reverendo' : 'jefe') + '_a_' + p.kind, color, p.i, 128, 104, 92, p.face, p.ax, 2.25, 12);
   };
   const heroTints = {};
   function heroSheet(pose, color) {

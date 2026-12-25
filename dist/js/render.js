@@ -46,7 +46,8 @@ const FALLS = {
   lupo: { w: 120, h: 76, x: 60, y: 66, u: 0.5, feet: 8 * 1.3, shift: 2, rx: 14, ry: 5 },
   cavaliere: { w: 244, h: 176, x: 152, y: 162, u: 0.5, feet: 10 * FOE_S, shift: -22, rx: 14, ry: 5 },
   jefe: { w: 200, h: 116, x: 84, y: 104, u: 0.75, feet: 12, shift: 24, rx: 14, ry: 6 },
-  toro: { w: 300, h: 190, x: 109, y: 172, u: 0.45, feet: 12, shift: 26, rx: 24, ry: 9 }
+  toro: { w: 300, h: 190, x: 109, y: 172, u: 0.45, feet: 12, shift: 26, rx: 24, ry: 9 },
+  reverendo: { w: 200, h: 116, x: 84, y: 104, u: 0.75, feet: 12, shift: 24, rx: 14, ry: 6 }
 };
 const FACE_DOWN = { melee: 1, pistolero: 1, piromane: 1 };
 function drawScaled(g, s, fn) {
@@ -1112,7 +1113,7 @@ function drawEntity(g, e, t) {
       for (let k = 0; k < 2; k++) { const a = t * 3 + k * Math.PI; ART.rect(g, Math.cos(a) * 12, -16 - (Math.floor(t * 10 + k * 5) % 5), 1, 2, '#ffb04a'); }
     }
     if (e.bp === 'bstun' && !(bcv.id === 'toro' && ART.toroReady())) { // il Toro ha le stelle nel foglio
-      for (let k = 0; k < 4; k++) { const a = t * 7 + k * TAU / 4; ART.rect(g, Math.cos(a) * 13, (bcv.id === 'jefe' ? -40 : -20) + Math.sin(a) * 4, 2, 2, '#ffe36a'); }
+      for (let k = 0; k < 4; k++) { const a = t * 7 + k * TAU / 4; ART.rect(g, Math.cos(a) * 13, (ART.animatedBoss(bcv.id) ? -40 : -20) + Math.sin(a) * 4, 2, 2, '#ffe36a'); }
     }
   } else {
     const set = ART.BANDIT_SETS[e.type][e.variant % ART.BANDIT_SETS[e.type].length];
