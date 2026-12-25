@@ -180,7 +180,7 @@ const DATA = (function () {
   };
   const HAZARD_IDS = ['polvere', 'sabbia', 'dinamite'];
   // la meccanica di ogni luogo, nell'ordine di FLOORS (gimmicks.js)
-  const PLACE_HAZARDS = [null, 'carrelli', 'ceri', null];
+  const PLACE_HAZARDS = ['campana', 'carrelli', 'ceri', null];
 
   // ---------------- BOSS ----------------
   // cyc: sequenza di mosse per fase. Mosse: fan, ring, bombs, move, spiral, charge, blink.
