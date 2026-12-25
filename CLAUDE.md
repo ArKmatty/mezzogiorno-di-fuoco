@@ -1,5 +1,7 @@
 # Noonfire
 
+@HANDOFF.md
+
 Roguelite western in JavaScript e canvas. Script classici in ordine, senza bundler né dipendenze.
 
 ## Prima di dire "fatto"
