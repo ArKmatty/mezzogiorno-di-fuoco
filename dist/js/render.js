@@ -837,7 +837,6 @@ function drawPlayer(g, t) {
     ART.ell(g, x - p.rollDX * (4 + k * 9), y + 2 - p.rollDY * (3 + k * 6), 7, 3.5, '#fff2cf');
     g.restore();
   }
-  const blink = p.iframe > 0 && Math.floor(p.iframe * 18) % 2 === 0;
   g.save();
   g.translate(x, y);
   if (rolling) {
@@ -858,7 +857,6 @@ function drawPlayer(g, t) {
     }
     g.globalAlpha = 1;
     // con i fotogrammi disegnati il giro e' gia' nelle pose; altrimenti si ruota il disegno a codice
-    if (p.rollIF > 0) g.globalAlpha = 0.88;
     if (!SCENERY.roll(g, p.rollAng, 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1), 12, function (face, i) { drawGear(g, GEAR_ROLL[face][i], 3); })) {
       // capriola: il corpo si accuccia in una palla, salta e compie un giro completo nella direzione del tuffo
       const ball = 1 - ROLL_TUCK_BALL * tuck;
@@ -872,7 +870,6 @@ function drawPlayer(g, t) {
       }
     }
   } else {
-    if (blink) g.globalAlpha = 0.45;
     if (p.rollRecT > 0) {
       const rk = clamp(p.rollRecT / CFG.player.rollRecover, 0, 1);
       g.scale(1 + 0.04 * rk, 1 - 0.10 * rk);
@@ -881,7 +878,14 @@ function drawPlayer(g, t) {
       t: t, phase: 0.4, moving: p.moving, walk: p.walk || 0,
       attack: clamp((p.recoil || 0) / 4.5, 0, 1), hit: p.hitFlash || 0, kx: p.kx || 0, ky: p.ky || 0
     });
-    drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, swing: p.active === 'primary' ? bladeSwing(p) : 0, bowler: false, flaps: false, hero: true, gear: true, t: t }, heroSet().pal); });
+    const body = (pal) => drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: heroSet().arm, swing: p.active === 'primary' ? bladeSwing(p) : 0, bowler: false, flaps: false, hero: true, gear: true, t: t }, pal); });
+    // invulnerabile dopo un colpo: contorno chiaro che pulsa, l'eroe resta pieno
+    if (p.iframe > 0 && p.hurtGlow) {
+      g.save(); g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 16);
+      for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.translate(ox, oy); body(flashPal(heroSet().pal)); g.translate(-ox, -oy); }
+      g.restore();
+    }
+    body(heroSet().pal);
     if (p.hitFlash > 0.02) {
       g.globalAlpha = clamp(p.hitFlash, 0, 1) * 0.7;
       drawScaled(g, HERO_S, function (o) { ART.drawGunslinger(o, { aim: p.aim, moving: p.moving, moveAng: p.moveAng, walk: p.walk, recoil: p.recoil, arm: null, bowler: false, flaps: false, hero: true, t: t }, flashPal(heroSet().pal)); });

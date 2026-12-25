@@ -1451,6 +1451,7 @@ function damagePlayer(p, dmg, fx, fy) {
   if (p.dead || p.iframe > 0 || p.rollIF > 0) return;
   p.hp = Math.max(0, p.hp - dmg);
   p.iframe = CFG.player.hitIFrames * (1 + 0.45 * (p.ups.sangue || 0));
+  p.hurtGlow = true;
   p.hitFlash = 1;
   p.canDodge = false;
   p.fireCD = Math.max(p.fireCD, 0.12);

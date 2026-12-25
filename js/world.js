@@ -771,7 +771,7 @@ function enterNode(floor, node, opts) {
   if (opts.spawnAt) sp = { x: clamp(opts.spawnAt.x, A.x0 + 26, A.x1 - 26), y: clamp(opts.spawnAt.y, A.y0 + 26, A.y1 - 26) };
   else if (opts.entry) sp = doorEntryPoint(room, opts.entry);
   p.x = sp.x; p.y = sp.y; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0;
-  p.rollT = 0; p.rollRecT = 0; p.rollCD = 0; p.rollIF = 0; p.iframe = 0.5; p.canDodge = false;
+  p.rollT = 0; p.rollRecT = 0; p.rollCD = 0; p.rollIF = 0; p.iframe = 0.5; p.hurtGlow = false; p.canDodge = false;
   p.recoil = 0; p.fireCD = 0; p.hitFlash = 0; p.dead = false; p.aim = -Math.PI / 2; p.moving = false; p.muzzleT = 0;
   p.switchCD = 0; p.secEmptyT = 0; p.frenzyT = 0; p.combo = 0; p.comboT = 0;
   const pri = p.wep.primary;
@@ -841,7 +841,6 @@ function enterNode(floor, node, opts) {
   if (opts.first) {
     G.state = 'playing'; G.fade = 0; G.runTime = 0; G.roomsVisited = 1;
     G.title = { main: T(floorAreaName(1)), sub: T('PIANO') + ' 1' + (G.runMod ? ' / ' + T(G.runMod.name) : '') + (G.daily ? ' / ' + T('SFIDA DEL GIORNO') + ' ' + G.daily.dateKey : ''), small: true, t: 0, life: 3.4 };
-    p.iframe = 0; // nessuno vicino: niente lampeggio sulla prima schermata
   } else {
     G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
     if (firstVisit) G.roomsVisited = (G.roomsVisited || 0) + 1;
@@ -885,7 +884,7 @@ function enterSecretRoom() {
   G.toast = null; G.interact = null; G.pendingToasts = []; G.prizes = [];
   const p = G.player;
   p.x = CFG.spawn.x; p.y = CFG.spawn.y; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0;
-  p.rollT = 0; p.rollRecT = 0; p.rollCD = 0; p.rollIF = 0; p.iframe = 0.5; p.canDodge = false; p.fireCD = 0; p.hitFlash = 0; p.aim = -Math.PI / 2; p.moving = false; p.muzzleT = 0;
+  p.rollT = 0; p.rollRecT = 0; p.rollCD = 0; p.rollIF = 0; p.iframe = 0.5; p.hurtGlow = false; p.canDodge = false; p.fireCD = 0; p.hitFlash = 0; p.aim = -Math.PI / 2; p.moving = false; p.muzzleT = 0;
   p.frenzyT = 0; p.combo = 0; p.comboT = 0;
   p.blade = null; p.recut = null;
   p.wep.primary.mag = primDef(p).mag; p.wep.primary.reloading = false; p.wep.primary.sinceShot = 0;

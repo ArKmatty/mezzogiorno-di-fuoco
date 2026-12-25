@@ -315,7 +315,7 @@ function pullBeforeBoom(b, dt) {
 function lastBreath(p) {
   if (!synOn('respiro') || p.breathFloor === G.floor) return false;
   p.breathFloor = G.floor;
-  p.hp = 1; p.iframe = 2;
+  p.hp = 1; p.iframe = 2; p.hurtGlow = true;
   Sfx.play('synergy');
   addText(p.x, p.y - 34, 'ULTIMO RESPIRO!', '#ff8a8a', 1.4);
   spawnRing(p.x, p.y - 4, 8, 170, 0.45, '255,120,110', 0.8);
