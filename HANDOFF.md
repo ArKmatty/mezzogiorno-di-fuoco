@@ -17,17 +17,16 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 In ordine di importanza:
 
-1. **Nessuno l'ha provato.** Serve la prova con 3-5 persone nuove (rimandata): guardare dove muoiono, cosa non capiscono, se rifanno una corsa.
-2. **Boss senza le animazioni nuove:** sono ancora disegnati a codice, accanto a nemici a fotogrammi.
-3. **Piani diversi solo nell'aspetto:** manca una meccanica per piano (carrelli nella gola, cannoni al forte).
-4. **Rifugio povero:** acquisti e nuove armi primarie, anche corpo a corpo.
-5. SDK di CrazyGames.
-6. Da controllare giocando: campioni audio (mai confermati a orecchio), leggibilità di mira e colpi in movimento, barre vita in stanze affollate.
-7. Minori: ritratti veri nei dialoghi; skin (nascoste, disegno vecchio); sfida del giorno (nascosta, serve un seed pulito).
+1. **Boss senza le animazioni nuove:** sono ancora disegnati a codice, accanto a nemici a fotogrammi.
+2. **Piani diversi solo nell'aspetto:** manca una meccanica per piano (carrelli nella gola, cannoni al forte).
+3. **Rifugio povero:** acquisti e nuove armi primarie, anche corpo a corpo.
+4. SDK di CrazyGames.
+5. Da controllare giocando: campioni audio (mai confermati a orecchio), leggibilità di mira e colpi in movimento, barre vita in stanze affollate.
+6. Minori: ritratti veri nei dialoghi; skin (nascoste, disegno vecchio); sfida del giorno (nascosta, serve un seed pulito).
 
 ## Parere sullo stato del gioco
 
-Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi da controllare con la prova.
+Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi da controllare giocando.
 
 - **Grafica:** il punto più forte. Ambiente, arredi, interfaccia e nemici comuni stanno insieme. Stona quello che è rimasto a codice, boss per primi.
 - **Combattimento:** base completa (capriola, ripari, barili, esplosioni, nemici con ruoli diversi, segnali di attacco). Non so dire se si sente bene al mouse.
@@ -38,4 +37,4 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 
 ## Come continuare
 
-Proposta: **prova con persone → boss animati → meccaniche per piano → rifugio → SDK**. La prova viene prima perché può cambiare l'ordine del resto. Se si vuole rimandarla ancora, partire dai boss.
+Proposta: **boss animati → meccaniche per piano → rifugio → SDK**.

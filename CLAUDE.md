@@ -55,7 +55,7 @@ Il suono di mira dei nemici e' stato tolto apposta (in stanze affollate era un c
 - Salvataggio nuovo: `Gioca` porta subito alla stanza 1, con oggetto e consigli a terra; il rifugio si apre alla prima corsa finita (`SAVE.finished`).
 - Skin e sfida del giorno sono nascoste, non cancellate: le skin non hanno le animazioni nuove, la sfida non era riproducibile (serve un seed pulito).
 - Il gioco sta in un iframe (focus al clic) e tace fuori focus. Il gancio `?debug` viene tolto da `dist/` in `scripts/build.js`.
-- Resta da fare: prova con 3-5 persone nuove; SDK di CrazyGames.
+- Resta da fare: SDK di CrazyGames.
 
 ## Bilanciamento
 
