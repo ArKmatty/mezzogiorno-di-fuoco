@@ -16,7 +16,7 @@ const DATA = (function () {
     // lama: niente cartucce, "mag" sono i fendenti della combo (l'ultimo pesa di piu') e la ricarica e' la pausa
     machete: {
       id: 'machete', name: 'MACHETE', kind: 'primary', melee: true, mag: 3,
-      dmg: 1, r: 2.6, reach: 40, spread: 0,
+      dmg: 1, r: 2.6, reach: 52, spread: 0,
       fireDelay: 0.26, reloadIdle: 0.6, reloadIdleEmpty: 0, reloadTime: 0.5,
       knock: 120, shake: 0, recoil: 0, snd: 'slash',
       desc: 'TAGLIA I BANDITI E I LORO PROIETTILI',

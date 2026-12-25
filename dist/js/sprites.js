@@ -62,7 +62,9 @@
     const p = typeof G !== 'undefined' && G && G.player;
     const sec = p && p.active === 'secondary' && p.wep.secondary;
     if (sec && IMG['arma_' + sec.id]) return 'arma_' + sec.id;
-    if (p && !sec && IMG['arma_' + p.wep.primary.id]) return 'arma_' + p.wep.primary.id;
+    // senza corsa (rifugio, menu) vale l'arma scelta da Roco
+    const pri = p ? !sec && p.wep.primary.id : typeof SAVE !== 'undefined' && SAVE.primary;
+    if (pri && IMG['arma_' + pri]) return 'arma_' + pri;
     return sec && (sec.id === 'carabina' || sec.id === 'winchester') ? 'carabina' : 'revolver';
   }
 
@@ -425,11 +427,18 @@
       const gy = -h * (blade ? 0.5 : long ? 0.55 : 0.68);
       // Canna doppia: una seconda arma gemella appena dietro la prima
       if (s.gear && upN('doppia')) g.drawImage(im, gx + (3 * PX) / k, gy - (4 * PX) / k, w, h);
+      // la lama a riposo sta alzata, non puntata come una canna; nel fendente segue l'arco
+      if (isHero && blade && !s.swing) { g.translate(hand, 0); g.rotate(-0.85); g.translate(-hand, 0); }
       g.drawImage(im, gx, gy, w, h);
       drawFlash(gx + w);
       if (isHero) {
         const q = PX / k, px = (dx, dy, pw, ph, c) => ART.rect(g, hand - 3 * q + dx * q, -2.5 * q + dy * q, pw * q, ph * q, color || c);
-        px(1, 0, 3, 5, '#2a140e'); px(0, 1, 5, 3, '#2a140e'); px(1, 1, 3, 3, '#8a4a2a'); px(2, 1, 2, 1, '#b06a3c');
+        if (blade) {
+          // pugno chiuso intorno al manico
+          px(1, 0, 3, 5, '#2a140e'); px(0, 1, 5, 3, '#2a140e'); px(1, 1, 3, 3, '#e59a62'); px(1, 3, 3, 1, '#b46c42'); px(2, 2, 1, 2, '#b46c42');
+        } else {
+          px(1, 0, 3, 5, '#2a140e'); px(0, 1, 5, 3, '#2a140e'); px(1, 1, 3, 3, '#8a4a2a'); px(2, 1, 2, 1, '#b06a3c');
+        }
       }
       g.restore();
     };

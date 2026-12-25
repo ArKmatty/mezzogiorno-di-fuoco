@@ -6,24 +6,18 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 ## Stato adesso
 
-**Il machete è fatto ma NON pubblicato:** commit locale "Rifugio: arma primaria a scelta da Roco e il machete" sul ramo `freebuff/gioco-web-rogue-like-western`, worktree `~/.freebuff/worktrees/3f96f49c/7f82e5c5342615d5ed6131e9fdc926e18f642b698b07127a`. La nuova chat va aperta su questa cartella. Test (17 + 61) e build a posto.
+**Machete con i quattro punti corretti, NON pubblicato:** due commit locali sul ramo `freebuff/gioco-web-rogue-like-western` (worktree `~/.freebuff/worktrees/3f96f49c/7f82e5c5342615d5ed6131e9fdc926e18f642b698b07127a`). Test (17 + 62) e build a posto; mandate le immagini prima/dopo, si aspetta il suo ok per `git push origin HEAD:main`.
 
-L'utente l'ha provato: **il machete è figo, aggiunge difficoltà, forse troppa.** Poi ha chiesto di non fare nulla in quella chat.
-
-## Da fare (segnalato dall'utente, niente ancora toccato)
-
-1. **Difficoltà del machete:** secondo l'utente il limite è la portata più che il danno. Oggi `reach: 40` in `js/data.js` (`WEAPONS.machete`).
-2. **Font rotto nei banner:** a inizio piano la scritta "PIANO 1 - LA FRONTIERA" è minuscola dentro un banner rosso molto grande (sotto, "Ingresso - Trova il boss" è normale). Screenshot dell'utente. Causa non cercata: verificare anche se c'era già prima del machete e gli altri banner.
-3. **Rifugio:** dopo aver cambiato arma l'eroe nella lobby impugna ancora la pistola. Ipotesi: `gunName` in `js/sprites.js` legge l'arma da `G.player`, non da `SAVE.primary`.
-4. **Impugnatura:** il machete non è tenuto come un machete. Ipotesi: in `js/sprites.js` (`drawSpriteArm`) sopra la mano dell'eroe si disegna ancora il calcio del revolver, e la lama punta come una canna. Mostrare il prima/dopo all'utente.
-
-Quando l'utente è contento: push su `main`.
+- Portata 40 → 52 (`js/data.js`).
+- Banner, numeri volanti e insegne erano scritti a 1-3 px (`glyphPass` in `js/art.js`): c'era da prima del machete.
+- Rifugio: senza corsa `gunName` usa `SAVE.primary`.
+- Impugnatura: pugno al posto del calcio della pistola, lama alzata a riposo (`js/sprites.js`).
 
 ## Armi primarie
 
-Progetto approvato in `docs/superpowers/specs/2026-12-25-armi-primarie-design.md` (provviste per corsa scartate dall'utente). Passo 1 (schede di Roco, machete in `js/melee.js`, `DATA.PRIMARIES`) da rifinire con i punti sopra; poi derringer, poi tomahawk.
+Progetto approvato in `docs/superpowers/specs/2026-12-25-armi-primarie-design.md` (provviste per corsa scartate dall'utente). Passo 1 (schede di Roco, machete in `js/melee.js`, `DATA.PRIMARIES`) fatto; poi derringer, poi tomahawk.
 
-Bot (36 semi, `natural`): revolver identico a prima (piano 1,67); machete 1,22 e 0 vittorie, ma il bot combatte male da vicino.
+Bot (36 semi, `natural`): revolver identico a prima (piano 1,67); machete 1,67 con portata 52 (era 1,19 con 40), 0 vittorie; il bot combatte male da vicino.
 
 ## Contenuti oggi
 

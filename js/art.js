@@ -187,7 +187,7 @@ const ART = (function () {
   }
 
   function glyphPass(g, str, ox, oy, s, col) {
-    uiGlyphPass(g, str, ox, oy, s, col, false);
+    uiGlyphPass(g, str, ox, oy, facePx(s), col, false);
   }
 
   const DIR4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];

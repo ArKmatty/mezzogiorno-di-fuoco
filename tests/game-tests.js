@@ -967,6 +967,15 @@ test('primaria: scelta salvata, salvataggi vecchi o rovinati col revolver, mai n
   assert.ok(g.run('G.player.wep.primary.mag === 3 && !G.player.recut'), 'nuova stanza, combo intera e nessun taglio in sospeso');
   assert.ok(g.run('weaponPool().indexOf("machete") < 0'));
 });
+test('titoli: il carattere ha il corpo della scala, non la scala in pixel', function () {
+  // ART qui e' finto: si carica quello vero in un contesto a parte
+  const c = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'art.js'), 'utf8') + ';this.A = ART;', c);
+  const fonts = [], g = { fillText: function () { fonts.push(parseFloat(this.font)); } };
+  c.A.title(g, 'PIANO', 0, 0, 3);
+  assert.ok(fonts.length && fonts.every(function (px) { return px === 28.5; }), String(fonts));
+});
+
 test('machete: combo, arco, muri, scudo, proiettili e arredi', function () {
   const g = bladeGame();
   g.run('arena([], [[230, 180], [220, 205], [170, 180], [270, 180]]); cut();');
