@@ -201,8 +201,9 @@ function drawKeyPill(g, label, x, y, opt) {
   return w;
 }
 function drawBossBar(g, t) {
-  const b = G.boss; if (!b || b.dead) return;
-  const w = 252, x = 194, y = 23, f = clamp(b.hp / b.maxHp, 0, 1);
+  const b = G.boss; if (!b || b.dead || (G.title && G.title.boss)) return;
+  if (b.barAt === undefined) b.barAt = t;
+  const w = 252, x = 194, y = 23, f = clamp(b.hp / b.maxHp, 0, 1) * clamp((t - b.barAt) / 0.5, 0, 1);
   const col = b.phase === 1 ? '#b3222a' : b.phase === 2 ? '#c94a1c' : '#d92f2b';
   const hi = b.phase === 1 ? '#e8564a' : b.phase === 2 ? '#f08a3a' : '#ff7a62';
   ART.rect(g, x - 4, y - 3, w + 8, 20, INK); ART.rect(g, x - 3, y - 2, w + 6, 18, OTTD); ART.rect(g, x - 3, y - 2, w + 6, 1, OTTH);
@@ -294,11 +295,11 @@ function hudTag(g, y, label, col, icon) {
 }
 function drawHUD(g, t) {
   const p = G.player; if (!p) return;
-  const covered = (r) => [p].concat(G.enemies, G.boss ? [G.boss] : []).some((e) => !e.dead && e.x - view.x > r.x - 8 && e.x - view.x < r.x + r.w + 8 && e.y - view.y > r.y - 8 && e.y - view.y < r.y + r.h + 30);
+  const covered = (r) => [p].concat(G.enemies, G.boss ? [G.boss] : []).some((e) => !e.dead && e.x - view.x + 6 > r.x && e.x - view.x - 6 < r.x + r.w && e.y - view.y + 4 > r.y && e.y - view.y - 20 < r.y + r.h);
 
   // ---- alto a sinistra: vita, armi, capriola e oggetto ----
-  const L = { x: 6, y: 5, w: 170, h: 90 };
-  g.save(); if (covered(L)) g.globalAlpha = 0.35;
+  const L = { x: 6, y: 5, w: 130, h: p.wep.secondary ? 90 : 74 };
+  g.save(); if (covered(L)) g.globalAlpha = 0.75;
   const nHearts = Math.min(p.maxHp, 12);
   for (let i = 0; i < nHearts; i++) {
     g.save(); g.translate(9 + (i % 10) * 16.67, 8 + (i / 10 | 0) * 14); g.scale(5 / 3, 5 / 3); ART.icons.heart(g, 0, 0, i < p.hp); g.restore();
@@ -321,7 +322,7 @@ function drawHUD(g, t) {
 
   // ---- alto a destra: stanza, piano, dollari, minimappa ----
   const R = { x: 500, y: 5, w: 134, h: 36 };
-  g.save(); if (covered(R)) g.globalAlpha = 0.35;
+  g.save(); if (covered(R)) g.globalAlpha = 0.75;
   const floorTxt = T('Piano') + ' ' + G.floor + '/' + DATA.FLOOR_COUNT;
   ART.uiText(g, floorTxt, 632, 8, CREMA, { align: 'right', size: 10, outline: INK });
   ART.uiText(g, T('Stanza') + ' ' + (G.roomsVisited || 1), 632 - uiMeasure(floorTxt, 10) - 10, 8, '#cdb68e', { align: 'right', size: 10, outline: INK });
@@ -435,6 +436,7 @@ function drawTitleCard(g, t) {
     ART.uiText(g, sentence(ti.sub), 320, 129, '#ffe9c0', { align: 'center', size: 11, weight: 600, outline: '#1d110b' });
   } else {
     const w = Math.min(600, ART.textWidth(ti.main, 2) + 44);
+    if (ti.boss) g.translate(0, 150);
     ART.ribbon(g, 320, 70, w, 22, { col: '#7c1c22', hi: '#c23a2e', dk: '#4a0e14', edge: '#f2b134' });
     ART.title(g, ti.main, 320, 74, 2, { align: 'center' });
     ART.uiText(g, sentence(ti.sub), 320, 98, '#ffe9c0', { align: 'center', size: 11, weight: 600, outline: '#1d110b' });

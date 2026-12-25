@@ -201,18 +201,17 @@ function render(t) {
   if (G.state === 'hub') { drawHub(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'loot') { drawScene(g, t); drawLoot(g, t); drawSoundMsg(g, t); return; }
   if (G.state === 'pausedKeys') { drawScene(g, t); drawPausedKeys(g); drawSoundMsg(g, t); return; }
-  g.save();
+  let ox = 0, oy = 0;
   if (G.shakeT > 0) {
     const k = (G.shakeT / G.shakeDur) * G.shakeMag;
-    g.translate(Math.round((Math.random() * 2 - 1) * k), Math.round((Math.random() * 2 - 1) * k));
+    ox = Math.round((Math.random() * 2 - 1) * k); oy = Math.round((Math.random() * 2 - 1) * k);
   }
   // rinculo dell'arma: la vista arretra per un attimo, nella direzione opposta al colpo
   if (G.player && !G.player.dead && G.player.recoil > 0.2) {
     const rc = G.player.recoil * 0.7;
-    g.translate(Math.round(Math.cos(G.player.aim) * rc), Math.round(Math.sin(G.player.aim) * rc));
+    ox += Math.round(Math.cos(G.player.aim) * rc); oy += Math.round(Math.sin(G.player.aim) * rc);
   }
-  drawScene(g, t);
-  g.restore();
+  drawScene(g, t, ox, oy);
   if (G.hurtFlash > 0 || (G.player && !G.player.dead && G.player.hp <= 1) || (G.player && G.player.dead)) drawHurt(g, t);
   if (G.state === 'gameover') drawGameOver(g, t);
   else if (G.state === 'victory') drawVictory(g, t);

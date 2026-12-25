@@ -478,7 +478,7 @@ function baseState() {
     air: [], gusts: [], airAcc: 0, gustT: 2.2, tumble: null, tumbleT: 4.5, runTime: 0,
     deathT: 0, muteMsg: 0, volMsg: 0, volVal: Sfx.getVolume(), muted: Sfx.isMuted(),
     roomsCleared: 0, kills: 0, roomsVisited: 0,
-    runCredits: 0, coins: 0, coinsGot: 0, creditFlash: 0, bossFirstReward: null, runUnlocks: [], pendingToasts: [], daily: null,
+    runCredits: 0, coins: 0, coinsGot: 0, creditFlash: 0, bossFirstReward: null, runUnlocks: [], pendingToasts: [], prizes: [], daily: null,
     runStats: Contracts.emptyStats(), roomHit: false, hazardT: 0, contractDone: false, contractProg: null,
     mapOpen: false, mapT: 0,
   };

@@ -1,4 +1,4 @@
-# Handoff (25/12/2026)
+# Handoff (26/12/2026)
 
 **Obiettivo:** portare Noonfire sui portali (CrazyGames, itch.io) come roguelite che si ha voglia di rigiocare.
 
@@ -15,7 +15,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 ## Da fare
 
-1. Analisi approfondita dell'art design (chat nuova, solo analisi, rapporto in `docs/analisi-art-design.md`): chiesta prima del derringer.
+1. Art design (rapporto in `docs/analisi-art-design.md`, figure nella cartella omonima, non in un commit). Fatte e pubblicate le correzioni 3.1, 7.2, 5.4, 5.3, 6.1, 5.5. Restano: 3.3 eroe sempre pieno, 5.1 fuoco, 2.1 lampo dalla punta dell'arma, 1.3 dischi piatti, 4.1 cima dei blocchi, 3.2 bordo chiaro sui nemici (cambia lo stile approvato: prova affiancata). In 5.5 l'annuncio "le fiamme" del Reverendo è rimasto.
 2. Passo 2 delle armi primarie: derringer.
 
 ## Armi primarie

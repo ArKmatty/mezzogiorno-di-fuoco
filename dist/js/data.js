@@ -229,7 +229,7 @@ const DATA = (function () {
       id: 'verdugo', floor: 4, name: 'EL VERDUGO', title: 'IL CARNEFICE DELLA FRONTIERA',
       hp: 70, r: 14, speed: 46, speed2: 58, speed3: 70, ringSpeed: 142, fanSpeed: 180, spiralSpeed: 154, chargeSpeed: 405, bombT: 0.9,
       sprite: 'gunslinger', pal: 'VERDUGO_PAL', arena: 'confine', hazard: null, credits: 180,
-      phase2: 'FASE 2: LA FALCE!', phase3: 'FASE 3: SENTENZA!',
+      phase2: 'FASE 2: LA SCURE!', phase3: 'FASE 3: SENTENZA!',
       summon: { ph: 3, type: 'lupo', n: 2, text: 'EVOCA I LUPI!' },
       cyc: { 1: ['fan', 'ring', 'move', 'blink'], 2: ['ring', 'bombs', 'charge', 'fan', 'blink'], 3: ['summon', 'spiral', 'charge', 'fan', 'bombs', 'blink'] },
       fanCount: [3, 4, 5], ringCount: [10, 14, 16],

@@ -764,7 +764,7 @@ function enterNode(floor, node, opts) {
   G.fires = []; G.strikes = []; G.hazardT = 1.2 + Math.random() * 0.8; G.roomHit = false; G.contractProg = null;
   G.texts = []; G.casings = []; G.hats = []; G.pickups = []; G.chests = [];
   G.air = []; G.gusts = []; G.airAcc = 0; G.gustT = room.hazard === 'sabbia' ? (0.25 + Math.random() * 0.45) : (1.5 + Math.random() * 2); G.tumble = null; G.tumbleT = 4 + Math.random() * 4;
-  G.toast = null; G.interact = null; G.bossFirstReward = null; G.pendingToasts = [];
+  G.toast = null; G.interact = null; G.bossFirstReward = null; G.pendingToasts = []; G.prizes = [];
   const p = G.player;
   // posizione d'ingresso: davanti alla porta da cui si arriva (o al centro in basso)
   let sp = CFG.spawn;
@@ -840,13 +840,14 @@ function enterNode(floor, node, opts) {
   G.mapOpen = false;
   if (opts.first) {
     G.state = 'playing'; G.fade = 0; G.runTime = 0; G.roomsVisited = 1;
-    G.title = { main: T(G.daily ? 'SFIDA DEL GIORNO' : 'NOONFIRE'), sub: T('PIANO') + ' 1 - ' + T(floorAreaName(1)) + (G.runMod ? ' / ' + T(G.runMod.name) : '') + (G.daily ? ' / ' + G.daily.dateKey : ''), big: true, t: 0, life: 3.4 };
+    G.title = { main: T(floorAreaName(1)), sub: T('PIANO') + ' 1' + (G.runMod ? ' / ' + T(G.runMod.name) : '') + (G.daily ? ' / ' + T('SFIDA DEL GIORNO') + ' ' + G.daily.dateKey : ''), small: true, t: 0, life: 3.4 };
+    p.iframe = 0; // nessuno vicino: niente lampeggio sulla prima schermata
   } else {
     G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
     if (firstVisit) G.roomsVisited = (G.roomsVisited || 0) + 1;
     let ti = null;
     if (!wasCleared || (room.ev && !room.ev.done) || (room.shop && firstVisit)) {
-      if (room.kind === 'boss') { const bc = DATA.BOSSES[room.defs.bossId] || DATA.BOSSES.jefe; ti = { main: bc.name, sub: bc.title, t: 0, life: 2.6 }; }
+      if (room.kind === 'boss') { const bc = DATA.BOSSES[room.defs.bossId] || DATA.BOSSES.jefe; ti = { main: bc.name, sub: bc.title, t: 0, life: 2.6, boss: true }; }
       else if (room.ev) ti = { main: EVENTS[room.ev.type].main, sub: EVENTS[room.ev.type].sub, t: 0, life: 2.6 };
       else if (room.shop) ti = { main: 'LA BOTTEGA', sub: 'TUTTO HA UN PREZZO', t: 0, life: 2.4 };
       else if (room.kind === 'secret') ti = { main: 'STANZA SEGRETA', sub: 'UN TESORO NASCOSTO', t: 0, life: 2.4 };
@@ -881,7 +882,7 @@ function enterSecretRoom() {
   G.enemies = []; G.pb = []; G.eb = []; G.bombs = []; G.booms = []; G.parts = []; G.ghosts = [];
   G.fires = []; G.strikes = []; G.hazardT = 2; G.roomHit = false;
   G.texts = []; G.casings = []; G.hats = []; G.pickups = []; G.chests = []; G.air = []; G.gusts = []; G.tumble = null; G.tumbleT = 4;
-  G.toast = null; G.interact = null; G.pendingToasts = [];
+  G.toast = null; G.interact = null; G.pendingToasts = []; G.prizes = [];
   const p = G.player;
   p.x = CFG.spawn.x; p.y = CFG.spawn.y; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0;
   p.rollT = 0; p.rollRecT = 0; p.rollCD = 0; p.rollIF = 0; p.iframe = 0.5; p.canDodge = false; p.fireCD = 0; p.hitFlash = 0; p.aim = -Math.PI / 2; p.moving = false; p.muzzleT = 0;
@@ -921,7 +922,7 @@ function enterSecretRoom() {
   if (room.defs.sb && !wasCleared) Sfx.play('bossRoar');
   G.mapOpen = false;
   G.state = 'transitionIn'; G.stateT = CFG.transition.in; G.fade = 1;
-  if (room.defs.sb && !wasCleared) { const sb = room.defs.sb; G.title = { main: sb.name, sub: sb.title, t: 0, life: 2.8 }; }
+  if (room.defs.sb && !wasCleared) { const sb = room.defs.sb; G.title = { main: sb.name, sub: sb.title, t: 0, life: 2.8, boss: true }; }
   else if (!wasCleared) G.title = { main: 'STANZA SEGRETA', sub: 'UN TESORO NASCOSTO', t: 0, life: 2.4 };
   else G.title = null;
   if (!wasCleared) G.roomsVisited++;

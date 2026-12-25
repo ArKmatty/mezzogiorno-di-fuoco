@@ -998,7 +998,7 @@ function drawEntity(g, e, t) {
         g.drawImage(horse, Math.floor(dt0 * 20) % 8 * 184, 0, 184, 176, -92 * hu, f.feet - 162 * hu, 184 * hu, 176 * hu);
         g.restore();
       }
-      g.globalAlpha = clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
+      g.globalAlpha = boss ? 1 : clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
       g.translate(x + Math.cos(e.killAng || 0) * 18 * q, y + Math.sin(e.killAng || 0) * 10 * q);
       g.scale(sd, 1);
       ART.ell(g, 1 + (FACE_DOWN[e.type] ? 14 : f.shift) * lie, 7, f.rx + 9 * lie, f.ry, 'rgba(0,0,0,0.35)');
@@ -1008,7 +1008,7 @@ function drawEntity(g, e, t) {
     }
     // il cane ha la morte disegnata: niente rotazione, e resta visibile un po' di piu'
     const drawn = e.type === 'cane';
-    const k = clamp(1 - (dt0 - (drawn ? 0.55 : 0.42)) / (drawn ? 0.3 : 0.43), 0, 1);
+    const k = e.type === 'boss' ? 1 : clamp(1 - (dt0 - (drawn ? 0.55 : 0.42)) / (drawn ? 0.3 : 0.43), 0, 1);
     const f = clamp(dt0 / 0.2, 0, 1);
     g.save(); g.globalAlpha = k;
     g.translate(x, y);
@@ -1689,18 +1689,32 @@ function drawDoorWarns(g, t) {
 // consigli della prima corsa, scritti sul pavimento dell'ingresso
 function drawIntroHints(g) {
   const lines = [
-    keyLabel('roll') + ': ' + T('capriola, passa tra i colpi'),
-    keyLabel('interact') + ': ' + T('ribalta un tavolo e riparati'),
-    T('La chiave del boss è nella stanza elite'),
+    [keyLabel('roll'), T('capriola, passa tra i colpi')],
+    [keyLabel('interact'), T('ribalta un tavolo e riparati')],
+    ['', T('La chiave del boss è nella stanza elite')],
   ];
-  for (let i = 0; i < lines.length; i++) ART.uiText(g, lines[i], 320, 196 + i * 16, '#fff0cd', { align: 'center', size: 11, weight: 600, shadow: '#140804' });
+  const opt = { size: 11, weight: 600, shadow: '#140804' };
+  lines.forEach(([key, text], i) => {
+    const y = 196 + i * 18, kw = key ? uiMeasure(key, 10, 700) + 10 : 0;
+    let x = Math.round(320 - (uiMeasure(text, 11, 600) + (key ? kw + 6 : 0)) / 2);
+    if (key) {
+      ART.rect(g, x, y - 2, kw, 15, '#1d110b'); ART.rect(g, x + 1, y - 1, kw - 2, 12, '#e2b85f'); ART.rect(g, x + 1, y - 1, kw - 2, 1, '#ffe9a0');
+      ART.uiText(g, key, x + kw / 2, y + 1, '#1d110b', { align: 'center', size: 10, weight: 700 });
+      x += kw + 6;
+    }
+    ART.uiText(g, text, x, y, '#fff0cd', opt);
+  });
 }
-function drawScene(g, t) {
+function drawScene(g, t, ox = 0, oy = 0) {
   const room = G.room; if (!room) return;
   updateCamera();
+  // scossa: si sposta la visuale solo mentre si disegna il mondo, l'interfaccia resta ferma
+  const stillX = view.x, stillY = view.y;
+  view.x -= ox; view.y -= oy;
   const camX = view.x, camY = view.y;
   g.save();
   g.translate(-camX, -camY);
+  if (ox || oy) g.drawImage(room.bg, -16, -16, (room.w || W) + 32, (room.h || H) + 32);
   g.drawImage(room.bg, 0, 0, room.w || W, room.h || H);
   if (room.shop) itemFx(g, 'fx_bottega_tappeto', 0, room.shop.x, SHOP.rowY + 4);
   drawDoors(g, t);
@@ -1769,6 +1783,7 @@ function drawScene(g, t) {
   g.save(); g.translate(-camX, -camY);
   drawDoorWarns(g, t);
   g.restore();
+  view.x = stillX; view.y = stillY;
   const overlay = G.state === 'paused' || G.state === 'pausedKeys' || G.state === 'loot' || G.mapOpen;
   if (G.state !== 'gameover' && G.state !== 'victory' && !overlay) drawHUD(g, t);
   drawTitleCard(g, t);

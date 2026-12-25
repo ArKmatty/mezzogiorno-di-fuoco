@@ -121,7 +121,9 @@ function killEnemy(e, ang) {
       const o = G.enemies[i];
       if (o !== e && !o.dead && o.type !== 'boss') killEnemy(o, Math.atan2(o.y - e.y, o.x - e.x));
     }
-    addText(e.x, e.y - 38, T(bcfg.name) + ' ' + T('CADUTO'), '#ffe36a', 1.3);
+    const card = (main, sub, t0) => ({ main: main, sub: sub || '', small: true, t: t0 || 0, life: 1.6 });
+    // t negativo: la scritta aspetta che il corpo sia caduto
+    G.title = card(T(bcfg.name) + ' ' + T('CADUTO'), '', -0.9);
     if (bcfg.sprite === 'brute') { for (let i = 0; i < 8; i++) spawnDust(e.x + (Math.random() - 0.5) * 44, e.y + (Math.random() - 0.5) * 30, 2, 'big'); }
     else addHat(e.x, e.y - 12, (ART.BOSS_SETS[bcfg.id] || ART.BOSS_SET).pal, -Math.PI / 2, 180);
     G.eb = []; G.bombs = []; G.strikes = [];
@@ -131,14 +133,15 @@ function killEnemy(e, ang) {
     if (bcfg.secret) {
       // boss segreto: solo trofeo, crediti e il forziere della stanza segreta
       SAVE.secretBoss = true; saveGame();
-      addText(e.x, e.y - 58, T('TROFEO') + ': ' + T(bcfg.name), '#ffe36a', 1.6);
-      addCredits(bcfg.credits || 120, e.x, e.y - 48);
+      G.prizes = [card(T('TROFEO') + ': ' + T(bcfg.name), '+' + (bcfg.credits || 120) + ' ' + T('CREDITI'))];
+      addCredits(bcfg.credits || 120);
       Sfx.play('itemGet');
       return;
     }
     // crediti del boss + prima vittoria: sblocca un'arma nuova per sempre
     const fl = G.floor, rw = DATA.BOSS_REWARDS[bcfg.id];
-    addCredits([60, 90, 140, 180][fl - 1] || 60, e.x, e.y - 48);
+    let gain = [60, 90, 140, 180][fl - 1] || 60, prize = 'BOTTINO DEL BOSS';
+    addCredits(gain);
     {
       const key = bcfg.id;
       if (SAVE.bossKills.indexOf(key) < 0) {
@@ -147,15 +150,16 @@ function killEnemy(e, ang) {
           SAVE.unlocked.push(rw);
           G.bossFirstReward = rw;
           G.runUnlocks = G.runUnlocks || []; G.runUnlocks.push(rw);
-          addText(e.x, e.y - 58, T('ARMA SBLOCCATA') + ': ' + T(DATA.WEAPONS[rw].name), '#ffe36a', 1.6);
+          prize = T('ARMA SBLOCCATA') + ': ' + T(DATA.WEAPONS[rw].name);
           Sfx.play('itemGet');
         } else if (rw) {
-          addText(e.x, e.y - 58, 'ARMA GIA TUA: +40 CREDITI', '#ffe36a', 1.4);
-          addCredits(40, null, null, true);
-        } else addText(e.x, e.y - 58, 'BOTTINO DEL BOSS', '#ffe36a', 1.4);
+          prize = 'ARMA GIA TUA'; gain += 40;
+          addCredits(40);
+        }
         saveGame();
-      } else addText(e.x, e.y - 58, 'BOSS GIA BATTUTO', '#c9b48a', 1.2);
+      } else prize = 'BOSS GIA BATTUTO';
     }
+    G.prizes = [card(T(prize), '+' + gain + ' ' + T('CREDITI'))];
     saveGame();
     return;
   }
@@ -214,7 +218,7 @@ function openDoor() {
   Sfx.play('doorOpen');
   addShake(CFG.shake.door, CFG.shake.doorT);
   // nella stanza d'ingresso la porta e gia aperta: niente striscione che coprirebbe il titolo del piano
-  G.bannerT = (room && room.kind === 'start') ? 0 : 2.8;
+  G.bannerT = (room && room.kind === 'start') || (G.boss && G.boss.dead) ? 0 : 2.8; // dopo un boss parlano i premi
   if (freshClear) G.roomsCleared++;
   if (freshClear && room.kind !== 'start' && room.kind !== 'secret') chargeActive(G.player);
   Sfx.setMusicMood('explore');
@@ -282,7 +286,7 @@ function updateWorld(dt) {
       e.deadT = (e.deadT || 0) + dt;
       if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 10);
       if (!e.fellDust && e.deadT > 0.08) { e.fellDust = true; spawnDust(e.x, e.y + 2, 4, 'big'); }
-      if (e.deadT > (ART.FRAMED[e.type] ? 1.25 : 0.85)) G.enemies.splice(i, 1);
+      if (e.type !== 'boss' && e.deadT > (ART.FRAMED[e.type] ? 1.25 : 0.85)) G.enemies.splice(i, 1);
       continue;
     }
     if (!p.dead) updateEnemy(e, dt * foeTime(e), p); else { e.vx = 0; e.vy = 0; e.moving = false; }
@@ -425,6 +429,7 @@ function update(dt) {
   if (G.muteMsg > 0) G.muteMsg -= dt;
   if (G.bannerT > 0) G.bannerT -= dt;
   if (G.title) { G.title.t += dt; if (G.title.t >= G.title.life) G.title = null; }
+  if (!G.title && G.prizes && G.prizes.length) G.title = G.prizes.shift();
   if (G.toast) { G.toast.t += dt; if (G.toast.t >= G.toast.life) G.toast = null; }
   if (!G.toast && G.pendingToasts && G.pendingToasts.length && (G.state === 'playing' || G.state === 'transitionIn')) {
     G.toast = G.pendingToasts.shift(); G.toast.t = 0; G.toast.life = G.toast.life || 3.2;
