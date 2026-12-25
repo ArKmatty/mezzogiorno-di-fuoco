@@ -41,7 +41,7 @@ Basato su codice, scene ferme e bot, non su partite vere: va preso come ipotesi 
 
 Proposta: **boss animati → meccaniche per piano → rifugio → SDK**.
 
-**Prossimo passo: Il Cuervo animato.** Anteprima GIF in `docs/ui-proposta/` (non in git), ok dell'utente, poi montaggio.
+**Prossimo passo: ok dell'utente su `docs/ui-proposta/cuervo.gif`** (revolver e bastone con lanterna, piume, luce azzurra), poi montaggio. Sorgenti in `noonfire-arte/cuervo/` (`cuervo.js`, `gif.js`; `genera.py` non va rilanciato; `esporta.js` è da scrivere).
 - Modello più recente: `noonfire-arte/verdugo/` (`verdugo.js`, `gif.js`, `esporta.js`, da lanciare in `noonfire-arte/`).
 - Braccia in codice: la lunghezza delle ossa segue la distanza della mano, altrimenti i gomiti sporgono (segnalato dall'utente). El Jefe ha ancora ossa fisse: da sistemare se lo chiede.
 - Montaggio: `ART.animatedBoss` e `drawJefe` in `js/sprites.js`, `FALLS` in `js/render.js`, il ciclo sui boss nel test dei fotogrammi.
