@@ -1615,7 +1615,8 @@ function drawLighting(g, t) {
 }
 function drawFog(g, t) {
   const room = G.room, p = G.player; if (!room || !p) return;
-  const px = p.x - view.x, py = p.y - 4 - view.y;
+  // al pixel intero: a mezzo pixel, tra il quadrato e il velo attorno resta una linea chiara
+  const px = Math.round((p.x - view.x) * ART.RS) / ART.RS, py = Math.round((p.y - 4 - view.y) * ART.RS) / ART.RS;
   const R = fogRadius();
   const fc = fogSprite(R);
   g.save();

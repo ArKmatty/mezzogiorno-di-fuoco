@@ -25,7 +25,7 @@ Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 
 1. Arredi quasi tutti in piedi, di fronte: sembrano finti e messi a caso. Vuole un'atmosfera alla Enter the Gungeon (`3-riferimento-gungeon`). Tocca le regole attuali degli arredi in `CLAUDE.md`: ridiscuterle con lui.
 2. Le stanze sembrano recintate.
-3. Bug: nella tempesta di sabbia c'è una linea verticale a schermo (`4-linea-tempesta`, sotto il cartello).
+3. Linea verticale nella tempesta: corretta (`drawFog` in `js/render.js`, centro della nebbia agganciato ai pixel).
 4. Il negozio è di gran lunga la cosa fatta meglio (animazione e stile): prenderlo come riferimento.
 5. Vuole animazioni più lineari e progressive (da chiarire quali).
 
