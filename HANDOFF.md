@@ -16,7 +16,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 ## Da fare
 
 1. Art design (rapporto in `docs/analisi-art-design.md`, figure nella cartella omonima, non in un commit). Fatte e pubblicate le correzioni 3.1, 7.2, 5.4, 5.3, 6.1, 5.5, 3.3 (contorno solo dopo un colpo; il lampo bianco è rimasto). Fatto e pubblicato anche 5.1 (fuoco a lingue su bruciatura, in `drawFires`). 1.3 (dischi piatti) fatto e pubblicato. 2.1 (lampo, fumo e colpo dalla punta dell'arma: `ART.heroTip` in `js/sprites.js`, `gunTip` in `js/engine.js`) fatto e pubblicato. 4.1 cima dei blocchi fatto e pubblicato (`massTop` in `js/art-room.js`, versione tenue). 3.2 (bordo chiaro sui nemici) chiuso senza modifiche: l'utente ha visto la prova e non lo vuole. In 5.5 l'annuncio "le fiamme" del Reverendo è rimasto.
-2. **Prossimo (scelto dall'utente): 1.1 parete della missione** (`assets/sprites/amb_missione_parete.png`): pixel circa 6 volte più grossi del resto, va ridisegnata a 1 pixel del file = 2 del canvas, colori del posto; mostrare accanto alla vecchia prima di montarla. Nel rapporto restano anche 4.3 crepa, 5.2 proiettili per boss, 4.2 arene uniche (serve l'ok).
+2. 1.1 parete della missione fatta e pubblicata (400x300, immagine generata dall'utente, tutta terracotta; sorgenti in `noonfire-arte/stanze/parete_missione/`, `conv.py`). Nel rapporto restano 4.3 crepa, 5.2 proiettili per boss, 4.2 arene uniche (serve l'ok).
 3. Passo 2 delle armi primarie: derringer.
 
 ## Armi primarie
