@@ -532,6 +532,8 @@ function buildRoom(cfg) {
       // colonne con una porta a nord
       north: Array.from({ length: sx }, function (_, i) { return Array.isArray(cfg.north) ? !!cfg.north[i] : cfg.north !== false; }), cleared: false, rewarded: false, defs: null,
       sx: sx, sy: sy, cut: cut, w: roomW, h: roomH,
+      // porte presenti: le pareti della Gola ci disegnano la pista battuta
+      trail: Object.keys(cfg.doors || {}).filter(function (k) { return cfg.doors[k] != null; }),
     };
     cellRects(grid0.cells, 'M').forEach(function (m) { m.kind = 'mass'; solids.push(m); });
     for (let i = 0; i < solids.length; i++) room.colliders.push({ type: 'rect', x: solids[i].x, y: solids[i].y, w: solids[i].w, h: solids[i].h, solid: true });

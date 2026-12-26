@@ -1664,6 +1664,7 @@ function drawDoors(g, t) {
 }
 function drawOneDoor(g, t, d, open) {
   const shake = d.knockT > 0 ? Math.round(Math.sin(t * 52) * 1.8) : 0;
+  if (floorAreaIndex(G.room.floor) === 1 && ART.gorge.door(g, d, open, shake)) return;
   if (d.dir === 'W' || d.dir === 'E') {
     if (!ART.drawThinDoor(g, d.x, d.y + shake, d.dir === 'W' ? Math.PI / 2 : -Math.PI / 2, open)) ART.drawSideDoor(g, d.x, d.y + shake, d.dir === 'W' ? -1 : 1, open, t);
     return;

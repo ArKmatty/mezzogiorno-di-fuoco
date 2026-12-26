@@ -40,6 +40,8 @@ Stile approvato: ombreggiato, con volume (bordo chiaro in alto a sinistra, ombra
 
 Ridisegnati così: tavolo, sedia, barile, muretti del forte, baule, cassa, abbeveratoio, panca di missione, altare, rastrelliera, muretti di missione, fieno, sassi, carrello (questi tre e i muretti del forte disegnati da script), cactus (quest'ultimo partito da un'immagine generata, convertita e ripulita: e' il metodo che rende di piu').
 
+Gola (`js/gorge.js`, stile alla Gungeon approvato): pareti di roccia, massi con la parete alta, imbocco di miniera e varchi con palizzata, pista battuta fra le porte, casse e barili visti dall'alto; niente cornici dorate. I pezzi sono `arr_gola_*`, `arr_*_gola`, fatti da `~/.claude/noonfire-arte/stanze/gungeon/esporta.py`. I massi si tagliano o si ripetono a misura (`runs`), mai in scala. E' il modello per gli altri luoghi, che per ora hanno gli arredi di fronte.
+
 ## Meccaniche dei luoghi
 
 `js/gimmicks.js`: campana, carrelli, ceri, cannone. Sono pericoli della stanza (`room.hazard`, scelti in `pickHazard` da `DATA.PLACE_HAZARDS`); i numeri stanno in `GIMMICK`. Se non trovano posto la stanza resta senza. I colpi arrivano da `damageProp(pr, dmg, ang, foe)`: quelli dei banditi (`foe`) non suonano la campana e non accendono il cannone.

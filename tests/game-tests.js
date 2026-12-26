@@ -976,6 +976,25 @@ test('titoli: il carattere ha il corpo della scala, non la scala in pixel', func
   assert.ok(fonts.length && fonts.every(function (px) { return px === 28.5; }), String(fonts));
 });
 
+test('Gola: i massi si tagliano a ogni misura senza buchi e senza uscire dal disegno', function () {
+  const c = vm.createContext({ ART: {} });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'gorge.js'), 'utf8'), c);
+  const go = c.ART.gorge, Z = go.sizes;
+  const check = function (L, want, cuts, loop) {
+    for (let j = -4; j <= 4; j++) {
+      let at = 0;
+      go.runs(L, want, cuts, loop, j).forEach(function (r) {
+        assert.ok(r[1] === at && r[0] >= 0 && r[0] + r[2] <= L, [L, want, j, r].join());
+        at += r[2];
+      });
+      assert.strictEqual(at, want, [L, want, j].join());
+    }
+  };
+  // da una a sette caselle, anche con la parte che entra nei muri
+  for (let w = 76; w < 620; w++) check(146, w, [[Math.round(w / 2), 146]], Z.LOOP_W);
+  for (let h = 72; h < 620; h++) check(135, h, Z.CUT_H, Z.LOOP_H);
+});
+
 test('machete: combo, arco, muri, scudo, proiettili e arredi', function () {
   const g = bladeGame();
   g.run('arena([], [[230, 180], [220, 205], [170, 180], [270, 180]]); cut();');

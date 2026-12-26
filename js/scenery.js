@@ -58,7 +58,7 @@ var SCENERY = (function () {
   Object.keys(manifest).filter((id) => /^arr_/.test(id)).forEach((id) => { SPEC[id] = {}; });
   // velo scuro sui pavimenti: le texture sono chiare, cosi' personaggi e colpi staccano
   const VEIL = {
-    paese: ['rgba(30,14,8,0.42)', 'rgba(44,24,12,0.36)'], gola: ['rgba(34,14,6,0.24)', 'rgba(40,12,8,0.30)'],
+    paese: ['rgba(30,14,8,0.42)', 'rgba(44,24,12,0.36)'], gola: ['rgba(34,14,6,0.32)', 'rgba(38,12,8,0.42)'],
     missione: ['rgba(34,14,10,0.30)', 'rgba(24,18,16,0.20)'], forte: ['rgba(24,16,14,0.34)', 'rgba(40,22,10,0.30)'],
   };
   let env = null; // ambiente dello sfondo che si sta disegnando

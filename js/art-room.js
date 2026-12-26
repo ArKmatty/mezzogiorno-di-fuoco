@@ -1077,7 +1077,7 @@
   // dirupo: parete di roccia in vista sul bordo lontano, poi il buio
   function paintPits(g, room) {
     const st = room.theme === 'street', rw = room.w || W;
-    const lip = st ? '#b8905e' : '#a9713f';
+    const lip = envName === 'gola' ? '#5a2c1c' : st ? '#b8905e' : '#a9713f';
     const tex = function (id, x, y, w, h, ox) { return typeof SCENERY !== 'undefined' && SCENERY.strip(g, id, x, y, w, h, ox); };
     for (const p of room.pits || []) {
       const L = p.x <= A.x0 + 1, R = p.x + p.w >= A.x1 - 1;
@@ -1170,7 +1170,19 @@
     g.imageSmoothingEnabled = false;
     g.scale(RS, RS);
     const rand = rng(room.seed);
-    if (room.theme === 'saloon') {
+    // la Gola ha pareti, massi e porte suoi (js/gorge.js)
+    const gorge = envName === 'gola' && ART.gorge && ART.gorge.ready();
+    if (gorge) {
+      const street = room.theme === 'street';
+      if (!floorArt('ground', g, rand, !street, A.x0, A.y0, A.x1 - A.x0, A.y1 - A.y0)) paintStreetFloor(g, rand, rw, rh);
+      ART.gorge.trail(g, room, rw, rh, rand);
+      paintPits(g, room);
+      if (room.arena) paintArenaMark(g, room, rand);
+      ART.gorge.paint(g, room, rw, rh, rand);
+      paintSolids(g, room.solids, room.theme, rand);
+      paintDrapes(g, room.drapes, room.theme, rand);
+      paintProps(g, room.props || []);
+    } else if (room.theme === 'saloon') {
       const rug = envName && envName !== 'paese' ? 'none' : rugOf(room);
       paintSaloonFloor(g, rand, rw, rh, rug !== 'runner' || (envName && envName !== 'paese'));
       paintPits(g, room);
@@ -1192,8 +1204,7 @@
       paintNorthWall(g, 'street', rand, room.north);
       paintWalls(g, 'street', rand, rw, rh);
     }
-    paintVoid(g, room.solids, room.theme, rw, rh);
-    paintMass(g, room.solids, room.theme, rw, rh);
+    if (!gorge) { paintVoid(g, room.solids, room.theme, rw, rh); paintMass(g, room.solids, room.theme, rw, rh); }
     // il menu e il rifugio restano com'erano
     envName = null;
     if (typeof SCENERY !== 'undefined') SCENERY.setEnv(null);

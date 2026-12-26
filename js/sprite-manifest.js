@@ -353,6 +353,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_barile_gola": {
+  "file": "assets/sprites/arr_barile_gola.png",
+  "rects": [
+   [
+    0,
+    0,
+    33,
+    41
+   ]
+  ]
+ },
  "arr_cactus": {
   "file": "assets/sprites/arr_cactus.png",
   "rects": [
@@ -423,10 +434,10 @@ var SPRITE_MANIFEST = {
   "file": "assets/sprites/arr_carrello.png",
   "rects": [
    [
-    2,
-    1,
-    82,
-    55
+    0,
+    0,
+    86,
+    69
    ]
   ]
  },
@@ -438,6 +449,17 @@ var SPRITE_MANIFEST = {
     0,
     38,
     44
+   ]
+  ]
+ },
+ "arr_cassa_gola": {
+  "file": "assets/sprites/arr_cassa_gola.png",
+  "rects": [
+   [
+    0,
+    0,
+    33,
+    43
    ]
   ]
  },
@@ -529,6 +551,105 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_gola_binario": {
+  "file": "assets/sprites/arr_gola_binario.png",
+  "rects": [
+   [
+    0,
+    0,
+    44,
+    60
+   ]
+  ]
+ },
+ "arr_gola_masso": {
+  "file": "assets/sprites/arr_gola_masso.png",
+  "rects": [
+   [
+    0,
+    0,
+    146,
+    135
+   ]
+  ]
+ },
+ "arr_gola_porta_n_aperta": {
+  "file": "assets/sprites/arr_gola_porta_n_aperta.png",
+  "rects": [
+   [
+    0,
+    0,
+    176,
+    95
+   ]
+  ]
+ },
+ "arr_gola_porta_n_chiusa": {
+  "file": "assets/sprites/arr_gola_porta_n_chiusa.png",
+  "rects": [
+   [
+    0,
+    0,
+    176,
+    95
+   ]
+  ]
+ },
+ "arr_gola_porta_o_aperta": {
+  "file": "assets/sprites/arr_gola_porta_o_aperta.png",
+  "rects": [
+   [
+    0,
+    0,
+    38,
+    125
+   ]
+  ]
+ },
+ "arr_gola_porta_o_chiusa": {
+  "file": "assets/sprites/arr_gola_porta_o_chiusa.png",
+  "rects": [
+   [
+    0,
+    0,
+    38,
+    125
+   ]
+  ]
+ },
+ "arr_gola_porta_s_aperta": {
+  "file": "assets/sprites/arr_gola_porta_s_aperta.png",
+  "rects": [
+   [
+    0,
+    6,
+    164,
+    46
+   ]
+  ]
+ },
+ "arr_gola_porta_s_chiusa": {
+  "file": "assets/sprites/arr_gola_porta_s_chiusa.png",
+  "rects": [
+   [
+    0,
+    6,
+    164,
+    46
+   ]
+  ]
+ },
+ "arr_gola_roccia": {
+  "file": "assets/sprites/arr_gola_roccia.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    320
+   ]
+  ]
+ },
  "arr_piano_forte": {
   "file": "assets/sprites/arr_piano_forte.png",
   "rects": [
@@ -600,9 +721,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    0,
-    60,
-    46
+    1,
+    61,
+    59
    ]
   ]
  },

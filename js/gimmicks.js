@@ -227,8 +227,9 @@ function drawTrack(g, t) {
   const tr = G.room.track; if (!tr) return;
   const warn = !tr.run && tr.t > GIMMICK.cartEvery, jit = warn || tr.run ? Math.round(Math.sin(t * 70)) / 3 : 0;
   g.save();
-  g.beginPath(); g.rect(A.x0, tr.y - 20, A.x1 - A.x0, 44); g.clip();
-  for (let x = A.x0 + 16; x < A.x1 + 16; x += 32) if (x > view.x - 20 && x < view.x + W + 20) itemFx(g, 'fx_binari', 0, x, tr.y + 3 + jit, {});
+  const rw = G.room.w;
+  g.beginPath(); g.rect(0, tr.y - 20, rw, 44); g.clip();
+  if (!SCENERY.strip(g, 'arr_gola_binario', 0, tr.y - 20 + jit, rw, 40)) for (let x = A.x0 + 16; x < A.x1 + 16; x += 32) if (x > view.x - 20 && x < view.x + W + 20) itemFx(g, 'fx_binari', 0, x, tr.y + 3 + jit, {});
   if (warn) {
     // frecce che scorrono nel verso di arrivo
     g.globalAlpha = 0.8 + 0.2 * Math.sin(t * 18);
@@ -243,7 +244,7 @@ function drawTrack(g, t) {
 function drawCart(g, tr, t) {
   const img = SCENERY.get('arr_carrello'), cx = tr.x - tr.dir * GIMMICK.cartLen / 2, by = tr.y + 13 + Math.round(Math.sin(t * 44) * 0.6) / 1.5;
   g.save();
-  g.beginPath(); g.rect(A.x0, tr.y - 60, A.x1 - A.x0, 90); g.clip();
+  g.beginPath(); g.rect(0, tr.y - 60, G.room.w, 90); g.clip();
   if (img) SCENERY.put(g, img, cx, by);
   else ART.rect(g, cx - GIMMICK.cartLen / 2, by - 30, GIMMICK.cartLen, 28, '#7d4a28');
   g.restore();

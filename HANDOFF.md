@@ -29,9 +29,9 @@ Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 4. Il negozio è di gran lunga la cosa fatta meglio (animazione e stile): prenderlo come riferimento.
 5. Vuole animazioni più lineari e progressive (da chiarire quali).
 
-**In attesa di ok (punti 1 e 2):** bozza di saloon alla Gungeon in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js` (solo sfondo, arredi finti; non e' nel gioco). Stessa bozza nella Gola: `docs/stanza-gungeon/confronto_gola.png` (`gola.js`). Attenzione: il binario disegnato somiglia al pericolo dei carrelli, se si approva va cambiato con una pista di terra o usato solo nelle stanze coi carrelli. Regole proposte: niente cornici dorate, blocchi con facciata alta 40 unita' (stesso ingombro), zoccolo ai muri, tappeto che divide il pavimento, arredi visti dall'alto e appoggiati a qualcosa.
+**Punti 1 e 2, stile alla Gungeon (approvato):** la Gola è montata e pubblicata (`js/gorge.js`): tutte le forme, stanze a L, arena, bottega, porte aperte e chiuse, carrelli e binario nuovi. Da provare giocando. Restano di fronte, nella Gola: fieno, abbeveratoio, staccionata, cataste di tronchi, carro.
 
-**Stile approvato (26/12)**, con la Gola ritoccata (`docs/stanza-gungeon/gola_dopo.png`). I 4 disegni generati sono convertiti (`noonfire-arte/stanze/gungeon/`: `sorgenti/`, `converti.py`, `pezzi/`; scelto `carrello_a`) e provati in `docs/stanza-gungeon/gola_disegni.png`: manca l'ok dell'utente. Poi si montano saloon e Gola; pista di terra al posto del binario dove non ci sono carrelli.
+Poi il saloon: bozza in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js`. Idee: niente cornici dorate, blocchi con facciata alta, zoccolo ai muri, tappeto che divide il pavimento, arredi dall'alto appoggiati a qualcosa. Conviene farsi generare prima i disegni, come per la Gola (`converti.py`, `esporta.py`).
 
 ## Armi primarie
 
