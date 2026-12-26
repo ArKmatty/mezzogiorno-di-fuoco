@@ -19,6 +19,16 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 2. 1.1 parete della missione fatta e pubblicata (400x300, immagine generata dall'utente, tutta terracotta; sorgenti in `noonfire-arte/stanze/parete_missione/`, `conv.py`). Nel rapporto restano 4.3 crepa, 5.2 proiettili per boss, 4.2 arene uniche (serve l'ok).
 3. Passo 2 delle armi primarie: derringer.
 
+## Segnalazioni dell'utente dal gioco (26/12, solo annotate: non ancora affrontate)
+
+Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
+
+1. Arredi quasi tutti in piedi, di fronte: sembrano finti e messi a caso. Vuole un'atmosfera alla Enter the Gungeon (`3-riferimento-gungeon`). Tocca le regole attuali degli arredi in `CLAUDE.md`: ridiscuterle con lui.
+2. Le stanze sembrano recintate.
+3. Bug: nella tempesta di sabbia c'è una linea verticale a schermo (`4-linea-tempesta`, sotto il cartello).
+4. Il negozio è di gran lunga la cosa fatta meglio (animazione e stile): prenderlo come riferimento.
+5. Vuole animazioni più lineari e progressive (da chiarire quali).
+
 ## Armi primarie
 
 Progetto approvato in `docs/superpowers/specs/2026-12-25-armi-primarie-design.md` (provviste per corsa scartate dall'utente). Passo 1 (schede di Roco, machete in `js/melee.js`, `DATA.PRIMARIES`) fatto; poi derringer, poi tomahawk.
