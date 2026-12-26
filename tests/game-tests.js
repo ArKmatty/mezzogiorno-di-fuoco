@@ -995,6 +995,19 @@ test('Gola: i massi si tagliano a ogni misura senza buchi e senza uscire dal dis
   for (let h = 72; h < 620; h++) check(135, h, Z.CUT_H, Z.LOOP_H);
 });
 
+test('saloon: muri e blocchi coprono le caselle piene, con i lati in vista giusti', function () {
+  const c = vm.createContext({ ART: {} });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'saloon.js'), 'utf8'), c);
+  const a = { x0: 16, x1: 624, y0: 44, y1: 338 };
+  const room = { w: 640, h: 360, solids: [{ kind: 'mass', x: 16, y: 44, w: 94, h: 42 }, { kind: 'pillar', x: 300, y: 100, w: 30, h: 26 }] };
+  const q = c.ART.saloon.plan(room, a), at = function (x, y) { return q.filter(function (k) { return x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h; }); };
+  assert.strictEqual(q.length, 7 * 2 + 15 + 2, 'lati, fondo e le due caselle del blocco');
+  assert.ok(at(50, 80)[0].s && at(50, 80)[0].e === false && at(150, 80)[0].e, 'il blocco mostra facciata e lato destro');
+  assert.ok(at(10, 80)[0].e === false && at(10, 200)[0].e, 'il muro ha il bordo solo dove c\'e\' la stanza');
+  assert.strictEqual(at(480, 170).length, 0, 'i ripari non sono muri');
+  assert.ok(at(959, 539).length === 1 && at(480, 539)[0].n, 'arriva fino in fondo');
+});
+
 test('machete: combo, arco, muri, scudo, proiettili e arredi', function () {
   const g = bladeGame();
   g.run('arena([], [[230, 180], [220, 205], [170, 180], [270, 180]]); cut();');

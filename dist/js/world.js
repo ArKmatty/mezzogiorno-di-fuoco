@@ -225,7 +225,7 @@ function furnish(room, cells, rnd) {
       else if (t === 'T' && saloon) {
         const tb = putCircle(room, 'table', x, y, 16, rnd, { flippable: true, hp: 8, maxHp: 8 });
         // una sedia sola, dalla parte del muro
-        addSmallAt(room, 'chair', 6, tb.x + (x < CFG.door.centerX ? -26 : 26), tb.y + 4, rnd);
+        addSmallAt(room, 'chair', 6, tb.x + (x < CFG.door.centerX ? -26 : 26), tb.y + 4, rnd, { flip: x >= CFG.door.centerX });
       } else if (t === 'T') putRect(room, 'wagon', x - 32, y - 15, 64, 30, rnd, { flippable: true, hp: 12, maxHp: 12 });
       else if (t === 'K' && saloon) {
         const bar = putRect(room, 'counter', x - 17, y - 20, 34, 116, rnd, { flippable: true, hp: 10, maxHp: 10, side: 'right' });

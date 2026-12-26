@@ -276,7 +276,7 @@ function drawDynProp(g, pr, t) {
   let rot = 0;
   if (pr.state === 'loose') rot = clamp(Math.hypot(pr.vx, pr.vy) / 260, 0, 1) * 0.6 * (pr.seed % 2 ? 1 : -1);
   const p = isRect ? DYN_PROP_RECT : DYN_PROP_DOT;
-  p.kind = pr.kind; p.seed = pr.seed; p.col = pr.col; p.hi = pr.hi; p.side = pr.side;
+  p.kind = pr.kind; p.seed = pr.seed; p.col = pr.col; p.hi = pr.hi; p.side = pr.side; p.flip = pr.flip;
   g.save();
   g.translate(Math.round(cx + hw), Math.round(cy + hv));
   if (rot) g.rotate(rot);

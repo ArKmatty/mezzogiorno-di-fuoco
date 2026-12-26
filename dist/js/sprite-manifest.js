@@ -342,6 +342,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_bancone_v_paese_int": {
+  "file": "assets/sprites/arr_bancone_v_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    52,
+    186
+   ]
+  ]
+ },
  "arr_barile": {
   "file": "assets/sprites/arr_barile.png",
   "rects": [
@@ -361,6 +372,17 @@ var SPRITE_MANIFEST = {
     0,
     33,
     41
+   ]
+  ]
+ },
+ "arr_barile_paese_int": {
+  "file": "assets/sprites/arr_barile_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    34,
+    42
    ]
   ]
  },
@@ -463,6 +485,17 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_cassa_paese_int": {
+  "file": "assets/sprites/arr_cassa_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    34,
+    40
+   ]
+  ]
+ },
  "arr_doppio_forte_est": {
   "file": "assets/sprites/arr_doppio_forte_est.png",
   "rects": [
@@ -536,7 +569,7 @@ var SPRITE_MANIFEST = {
     0,
     0,
     140,
-    49
+    52
    ]
   ]
  },
@@ -690,7 +723,7 @@ var SPRITE_MANIFEST = {
     0,
     0,
     74,
-    74
+    59
    ]
   ]
  },
@@ -766,8 +799,8 @@ var SPRITE_MANIFEST = {
    [
     0,
     0,
-    62,
-    61
+    56,
+    68
    ]
   ]
  },
@@ -779,6 +812,17 @@ var SPRITE_MANIFEST = {
     0,
     36,
     48
+   ]
+  ]
+ },
+ "arr_saloon_blocco": {
+  "file": "assets/sprites/arr_saloon_blocco.png",
+  "rects": [
+   [
+    0,
+    0,
+    240,
+    182
    ]
   ]
  },
@@ -801,6 +845,28 @@ var SPRITE_MANIFEST = {
     1,
     40,
     32
+   ]
+  ]
+ },
+ "arr_sedia_paese_int": {
+  "file": "assets/sprites/arr_sedia_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    32,
+    49
+   ]
+  ]
+ },
+ "arr_sgabello_paese_int": {
+  "file": "assets/sprites/arr_sgabello_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    25,
+    31
    ]
   ]
  },
@@ -866,7 +932,7 @@ var SPRITE_MANIFEST = {
     0,
     0,
     76,
-    47
+    62
    ]
   ]
  },
@@ -889,6 +955,17 @@ var SPRITE_MANIFEST = {
     0,
     65,
     60
+   ]
+  ]
+ },
+ "arr_tavolo_paese_int": {
+  "file": "assets/sprites/arr_tavolo_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    65,
+    69
    ]
   ]
  },

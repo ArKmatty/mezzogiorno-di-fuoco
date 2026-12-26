@@ -62,12 +62,8 @@
     const spanW = A.x1 - A.x0, spanH = A.y1 - A.y0;
     if (!floorArt('ground', g, rand, true, A.x0, A.y0, spanW, spanH) && !floorArt('planks', g, rand, A.x0, A.y0, spanW, spanH)) paintSaloonBoards(g, rand, spanW, spanH);
     // ombreggiatura dei bordi (bande nette)
-    rect(g, A.x0, A.y0, spanW, 6, 'rgba(10,5,4,0.40)');
-    rect(g, A.x0, A.y1 - 14, spanW, 14, 'rgba(10,5,4,0.34)');
-    rect(g, A.x0, A.y0, 8, spanH, 'rgba(10,5,4,0.34)');
-    rect(g, A.x1 - 8, A.y0, 8, spanH, 'rgba(10,5,4,0.34)');
-    rect(g, A.x0 + 8, A.y0, 1, spanH, 'rgba(255,200,120,0.08)');
-    rect(g, A.x1 - 9, A.y0, 1, spanH, 'rgba(255,200,120,0.08)');
+    rect(g, A.x0, A.y0, spanW, 5, ART.SHADOW);
+    rect(g, A.x0, A.y0 + 5, 4, spanH - 5, ART.SHADOW);
 
     if (noRug) return;
     if (typeof SCENERY !== 'undefined' && SCENERY.has('prop_tappeto')) {
@@ -184,17 +180,13 @@
     // marciapiede di assi davanti alla facciata
     rect(g, A.x0, 44, spanW, 20, '#6e4a2a');
     paintPlankFloor(g, A.x0, 44, spanW, 20, ['#7c5430', '#744d2a', '#845a34', '#704a28', '#78502c'], '#3a2414', rand, { rowH: 10 });
-    for (let x = A.x0 + 12; x < A.x1 - 6; x += 34) { rect(g, x, 49, 1, 1, 'rgba(230,180,110,0.8)'); rect(g, x + 15, 58, 1, 1, 'rgba(230,180,110,0.8)'); }
-    rect(g, A.x0, 44, spanW, 1, 'rgba(255,210,150,0.25)');
-    rect(g, A.x0, 63, spanW, 1, '#a87c48');
     rect(g, A.x0, 64, spanW, 2, 'rgba(14,8,4,0.6)');
     rect(g, A.x0, 66, spanW, 4, 'rgba(14,8,4,0.28)');
     rect(g, A.x0, 70, spanW, 3, 'rgba(14,8,4,0.14)');
     // ombreggiatura bordi
-    rect(g, A.x0, A.y0, spanW, 4, 'rgba(14,8,4,0.30)');
-    rect(g, A.x0, A.y1 - 16, spanW, 16, 'rgba(14,8,4,0.32)');
-    rect(g, A.x0, A.y0, 8, spanH, 'rgba(14,8,4,0.30)');
-    rect(g, A.x1 - 8, A.y0, 8, spanH, 'rgba(14,8,4,0.30)');
+    // come negli interni: ombra solo sotto le pareti a nord e a ovest
+    rect(g, A.x0, A.y0, spanW, 5, ART.SHADOW);
+    rect(g, A.x0, A.y0 + 5, 4, spanH - 5, ART.SHADOW);
   }
 
   // ---------------- arredi ----------------
@@ -714,7 +706,6 @@
     const planks = st ? ['#5c3d28', '#573824', '#61412c', '#523424', '#5a3b26'] : ['#6e2f24', '#672b21', '#753327', '#60281f', '#6b2d23'];
     const seam = st ? '#2a1a10' : '#34120c';
     const beam = st ? '#3e281a' : '#47201a';
-    const beamHi = st ? '#a87c44' : '#c06a3c';
     const trim = st ? '#c2924e' : '#d9a04a';
     const trimHi = st ? '#f0cf92' : '#ffe2a0';
     const trimDk = '#24120c';
@@ -727,12 +718,9 @@
         rect(g, x + 3 + Math.floor(rand() * 10), 4 + Math.floor(rand() * 24), 1, 3 + Math.floor(rand() * 6), 'rgba(0,0,0,0.16)');
       }
     }
-    // trave orizzontale
-    rect(g, 0, 33, rw, 11, beam);
-    rect(g, 0, 33, rw, 2, beamHi);
-    rect(g, 0, 35, rw, 1, 'rgba(20,10,6,0.45)');
+    // la parete scende fino al pavimento, con il solo battiscopa
+    rect(g, 0, 39, rw, 5, beam);
     rect(g, 0, 43, rw, 1, '#0d0706');
-    for (let x = 8; x < rw; x += 22) { rect(g, x, 38, 2, 2, '#120a08'); rect(g, x, 38, 1, 1, trimHi); }
     // una porta per ogni casella della mappa
     for (let x = 0; x < Math.round((rw - 32) / 608); x++) { g.save(); g.translate(608 * x, 0); paintFrontDoor(g, st, rand, trim, trimHi, trimDk); g.restore(); }
   }
@@ -789,8 +777,6 @@
     // muri laterali
     const wall = st ? '#3e3526' : '#3a2018';
     const wallSeam = st ? '#282116' : '#24120c';
-    const trim = st ? '#94794a' : '#9a6234';
-    const trimHi = st ? '#d4b074' : '#e6aa5c';
     rect(g, 0, y0, 16, spanH, wall);
     rect(g, rx, y0, 16, spanH, wall);
     const texL = wallTex(g, theme, 0, y0, 16, spanH), texR = wallTex(g, theme, rx, y0, 16, spanH);
@@ -804,23 +790,14 @@
         rect(g, rx + 2 + rand() * 9, y + 3 + rand() * 4, 3, 1, 'rgba(255,220,160,0.16)');
       }
     }
-    rect(g, 11, y0, 1, spanH, '#120a08');
-    rect(g, 12, y0, 4, spanH, trim);
-    rect(g, 13, y0, 1, spanH, trimHi);
-    rect(g, 16, y0, 1, spanH, '#120a08');
-    rect(g, rx - 1, y0, 1, spanH, '#120a08');
-    rect(g, rx, y0, 4, spanH, trim);
-    rect(g, rx + 2, y0, 1, spanH, trimHi);
-    rect(g, rx + 4, y0, 1, spanH, '#120a08');
+    rect(g, 15, y0, 2, spanH, '#120a08');
+    rect(g, rx - 1, y0, 2, spanH, '#120a08');
     // muro in basso
     const bot = st ? '#1e1712' : '#1b0e0a';
     const by = rh - 22;
     rect(g, 0, by, rw, 22, bot);
     if (wallTex(g, theme, 0, by, rw, 22)) rect(g, 0, by, rw, 22, 'rgba(12,6,4,0.62)');
-    rect(g, 0, by, rw, 1, '#8a5e2e');
-    rect(g, 0, by + 1, rw, 1, '#5a3a20');
-    rect(g, 0, by + 2, rw, 4, 'rgba(0,0,0,0.25)');
-    for (let x = 14; x < rw; x += 40) { rect(g, x, by + 3, 2, 2, '#0b0706'); rect(g, x, by + 3, 1, 1, '#b8843e'); }
+    rect(g, 0, by, rw, 2, '#120a08');
   }
 
   // muro chiuso al posto della porta nord, quando la stanza non ha uscite a nord
@@ -978,7 +955,6 @@
 
   function paintVoid(g, solids, theme, rw, rh) {
     const st = theme === 'street';
-    const trim = st ? '#94794a' : '#9a6234', trimHi = st ? '#d4b074' : '#e6aa5c';
     for (const s of solids) {
       if (s.kind !== 'void') continue;
       const left = s.x <= A.x0;
@@ -986,12 +962,8 @@
       rect(g, x, s.y, w, h, st ? '#1e1712' : '#1b0e0a');
       if (wallTex(g, theme, x, s.y, w, h)) rect(g, x, s.y, w, h, 'rgba(12,6,4,0.8)');
       const side = left ? x + w - 5 : x;
-      rect(g, side, s.y, 5, s.h, '#120a08');
-      rect(g, side + (left ? 0 : 1), s.y, 4, s.h, trim);
-      rect(g, side + 2, s.y, 1, s.h, trimHi);
-      rect(g, x, s.y, w, 5, '#120a08');
-      rect(g, x, s.y + 1, w, 3, trim);
-      rect(g, x, s.y + 2, w, 1, trimHi);
+      rect(g, side + (left ? 3 : 0), s.y, 2, s.h, '#120a08');
+      rect(g, x, s.y, w, 2, '#120a08');
     }
   }
 
@@ -1036,7 +1008,6 @@
 
   function paintMass(g, solids, theme, rw, rh) {
     const st = theme === 'street';
-    const trim = st ? '#94794a' : '#9a6234', trimHi = st ? '#d4b074' : '#e6aa5c';
     const mass = solids.filter(function (s) { return s.kind === 'mass'; });
     if (!mass.length) return;
     // fuori dalla stanza vale come muro: i pezzi che si toccano fanno un blocco solo, senza cornici in mezzo
@@ -1063,14 +1034,13 @@
         const fy = yb - 20;
         if (!wallTex(g, theme, x0, fy, w, 20)) rect(g, x0, fy, w, 20, st ? '#5c422c' : '#4a2716');
         rect(g, x0, fy, w, 3, 'rgba(12,6,4,0.35)'); rect(g, x0, yb - 6, w, 6, 'rgba(12,6,4,0.3)');
-        rect(g, x0, fy - 4, w, 4, '#120a08'); rect(g, x0, fy - 3, w, 3, trim); rect(g, x0, fy - 2, w, 1, trimHi);
+        rect(g, x0, fy - 2, w, 2, '#120a08');
         rect(g, x0, yb - 1, w, 1, '#120a08');
         rect(g, x0, yb, w, 6, 'rgba(0,0,0,0.3)');
       }
-      const low = south ? y1 - 20 : y1;
-      if (!full(xa - 9, ya + 9)) { rect(g, x0, y0, 1, y1 - y0, '#120a08'); rect(g, x0 + 1, y0, 3, low - y0, trim); rect(g, x0 + 2, y0, 1, low - y0, trimHi); }
-      if (!full(xb + 9, ya + 9)) { rect(g, x1 - 1, y0, 1, y1 - y0, '#120a08'); rect(g, x1 - 4, y0, 3, low - y0, trim); rect(g, x1 - 3, y0, 1, low - y0, trimHi); }
-      if (!full(xa + 9, ya - 9)) { rect(g, x0, y0, w, 1, '#120a08'); rect(g, x0, y0 + 1, w, 3, trim); rect(g, x0, y0 + 2, w, 1, trimHi); }
+      if (!full(xa - 9, ya + 9)) rect(g, x0, y0, 2, y1 - y0, '#120a08');
+      if (!full(xb + 9, ya + 9)) rect(g, x1 - 2, y0, 2, y1 - y0, '#120a08');
+      if (!full(xa + 9, ya - 9)) rect(g, x0, y0, w, 2, '#120a08');
     });
   }
 
@@ -1204,7 +1174,9 @@
       paintNorthWall(g, 'street', rand, room.north);
       paintWalls(g, 'street', rand, rw, rh);
     }
-    if (!gorge) { paintVoid(g, room.solids, room.theme, rw, rh); paintMass(g, room.solids, room.theme, rw, rh); }
+    // al Paese muri e blocchi degli interni sono visti dall'alto (js/saloon.js)
+    const above = envName === 'paese' && room.theme === 'saloon' && ART.saloon && ART.saloon.paint(g, room);
+    if (!gorge && !above) { paintVoid(g, room.solids, room.theme, rw, rh); paintMass(g, room.solids, room.theme, rw, rh); }
     // il menu e il rifugio restano com'erano
     envName = null;
     if (typeof SCENERY !== 'undefined') SCENERY.setEnv(null);

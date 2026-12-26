@@ -278,12 +278,23 @@ var SCENERY = (function () {
     for (const id of [role + '_' + place + (st ? '_est' : '_int'), role + '_' + place, role]) if (art['arr_' + id]) return art['arr_' + id];
     return null;
   }
-  const cast = (g, x, y, w, h) => ART.shadow(g, x + w / 2, y + h - 2, w / 2);
+  // l'ombra e' la sagoma del disegno spostata in basso a destra, come quella di muri e blocchi
+  const shades = new Map();
+  function cast(g, img, x, y, w, h) {
+    let c = shades.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const s = c.getContext('2d');
+      s.drawImage(img, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = ART.SHADOW; s.fillRect(0, 0, c.width, c.height);
+      shades.set(img, c);
+    }
+    g.save(); g.imageSmoothingEnabled = false; g.drawImage(c, x + 3, y + 3, w, h); g.restore();
+  }
   // un arredo con la base centrata in (cx, by), sempre alla sua misura; only = 'ombra' o 'disegno' per farne meta'
   function put(g, img, cx, by, only) {
     const w = img.width * UNIT, h = img.height * UNIT;
     const x = Math.round((cx - w / 2) * 3) / 3, y = Math.round((by - h) * 3) / 3;
-    if (only !== 'disegno') cast(g, x, y, w, h);
+    if (only !== 'disegno') cast(g, img, x, y, w, h);
     if (only === 'ombra') return;
     g.save();
     g.imageSmoothingEnabled = false;
@@ -312,17 +323,24 @@ var SCENERY = (function () {
     };
   });
   // carro, staccionata, sedie, sgabelli e bottiglie hanno gia' il file alla grandezza di schermo
-  [['wagon', 'prop_carro', 3], ['fence', 'prop_staccionata', 1], ['chair', 'prop_sedia', 1], ['stool', 'prop_sgabello', 1], ['bottle', 'prop_bottiglia', 1]].forEach(([kind, id, drop]) => {
+  [['wagon', 'prop_carro', 3], ['fence', 'prop_staccionata', 1], ['chair', 'prop_sedia', 1, 'sedia'], ['stool', 'prop_sgabello', 1, 'sgabello'], ['bottle', 'prop_bottiglia', 1]].forEach(([kind, id, drop, role]) => {
     const code = ART.PROP_PAINTERS[kind];
     ART.PROP_PAINTERS[kind] = function (g, p) {
+      const cx = p.w ? p.x + p.w / 2 : p.x, by = (p.w ? p.y + p.h : p.y + (p.r || 5)) + drop, img = role && furniture(role);
+      if (img) {
+        // la sedia guarda il suo tavolo
+        g.save(); if (p.flip) { g.translate(2 * cx, 0); g.scale(-1, 1); }
+        put(g, img, cx, by + 1); g.restore();
+        return;
+      }
       if (!art[id]) return code.apply(this, arguments);
-      shaded(g, id, p.w ? p.x + p.w / 2 : p.x, (p.w ? p.y + p.h : p.y + (p.r || 5)) + drop);
+      shaded(g, id, cx, by);
     };
   });
   // come stand, ma con l'ombra
   function shaded(g, id, cx, by, w) {
     const [dw, dh] = size(id, w);
-    cast(g, Math.round(cx * 3) / 3 - dw / 2, Math.round(by * 3) / 3 - dh, dw, dh);
+    cast(g, art[id], Math.round(cx * 3) / 3 - dw / 2, Math.round(by * 3) / 3 - dh, dw, dh);
     stand(g, id, cx, by, w);
   }
   // bancone verticale: il piano si accorcia, la facciata in fondo resta intera
