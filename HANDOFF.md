@@ -19,6 +19,15 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 2. 1.1 parete della missione fatta e pubblicata (400x300, immagine generata dall'utente, tutta terracotta; sorgenti in `noonfire-arte/stanze/parete_missione/`, `conv.py`). Nel rapporto restano 4.3 crepa, 5.2 proiettili per boss, 4.2 arene uniche (serve l'ok).
 3. Passo 2 delle armi primarie: derringer.
 
+## Prossimo giro grafico (proposto il 26/12 dopo il parere di Gemini; da confermare all'avvio)
+
+1. Forte dall'alto: pavimento (lastre piu' piccole, fughe meno contrastate) e muretti (cima con grana, contorno bruno invece che nero).
+2. Bossoli e bruciature che restano a terra (oggi i bossoli spariscono in 2,2 s). Da chiedere: nascondere i proiettili attorno all'eroe a caricatore pieno.
+3. Terreno degli esterni, meno sfumato (confronto con la Gola).
+4. Rifugio meno simmetrico, a piccoli angoli. Le arene restano simmetriche e con pochi pezzi.
+
+Regola per i disegni nuovi: 1 pixel del file = 2 del canvas. Fuori misura oggi: carro, forzieri, personaggi del rifugio e alcuni oggetti (1:1), lupo e cavaliere (1,5); vanno allineati quando si tocca il loro posto. Prima di ogni punto, fare le schermate attuali come riferimento.
+
 ## Segnalazioni dell'utente dal gioco (26/12)
 
 Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
