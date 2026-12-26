@@ -1325,6 +1325,11 @@ function tryFire(p) {
     if (Math.hypot(e.x - p.x, e.y - p.y) < 340 || n > 1) e.state = 'chase';
   }
 }
+// punta dell'arma dell'eroe nel mondo (solo disegno: la traiettoria non cambia)
+function gunTip(p, a) {
+  const t = ART.heroTip;
+  return t ? { x: p.x + t[0] * HERO_S, y: p.y + t[1] * HERO_S } : { x: p.x + Math.cos(a) * 24, y: p.y - 14 + Math.sin(a) * 24 };
+}
 // rinculo, vampa, bossolo e fumo di un'arma da fuoco
 function shotKick(p, def, baseA, mx, my, n) {
   p.recoil = def.recoil || 4;
@@ -1334,11 +1339,12 @@ function shotKick(p, def, baseA, mx, my, n) {
   if ((def.shake || 0) >= 1.6) addShake(def.shake, CFG.shake.shootT);
   const ca = baseA + Math.PI / 2 + (Math.random() - 0.5) * 0.6;
   G.casings.push({ x: mx, y: my, h: 9, vh: 70 + Math.random() * 30, vx: Math.cos(ca) * (40 + Math.random() * 30), vy: Math.sin(ca) * (22 + Math.random() * 16) - 6, ang: Math.random() * TAU, va: (Math.random() - 0.5) * 16, life: 2.2, landed: false, spin: 2 });
-  spawnSmoke(mx + Math.cos(baseA) * 10, my + Math.sin(baseA) * 10, n > 1 ? 1.5 : 1);
-  spawnSmoke(mx + Math.cos(baseA) * 6 + (Math.random() - 0.5) * 5, my + Math.sin(baseA) * 6 - 2, n > 1 ? 1.2 : 0.8);
+  const tip = gunTip(p, baseA);
+  spawnSmoke(tip.x + Math.cos(baseA) * 4, tip.y + Math.sin(baseA) * 4, n > 1 ? 1.5 : 1);
+  spawnSmoke(tip.x + (Math.random() - 0.5) * 5, tip.y - 2, n > 1 ? 1.2 : 0.8);
   for (let i = 0; i < (n > 1 ? 8 : 5); i++) {
     const fa = baseA + (Math.random() - 0.5) * (n > 1 ? 1.1 : 0.7), fs = 60 + Math.random() * 120;
-    spawnSpark(mx + Math.cos(baseA) * 4, my + Math.sin(baseA) * 4, Math.cos(fa) * fs, Math.sin(fa) * fs, i % 2 ? '#ffe36a' : '#ffb04a', 0.10 + Math.random() * 0.07, i % 3 === 0 ? 2 : 1);
+    spawnSpark(tip.x, tip.y, Math.cos(fa) * fs, Math.sin(fa) * fs, i % 2 ? '#ffe36a' : '#ffb04a', 0.10 + Math.random() * 0.07, i % 3 === 0 ? 2 : 1);
   }
 }
 function updateWeapons(p, dt) {

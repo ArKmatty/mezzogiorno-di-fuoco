@@ -15,7 +15,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 ## Da fare
 
-1. Art design (rapporto in `docs/analisi-art-design.md`, figure nella cartella omonima, non in un commit). Fatte e pubblicate le correzioni 3.1, 7.2, 5.4, 5.3, 6.1, 5.5, 3.3 (contorno solo dopo un colpo; il lampo bianco è rimasto). Fatto e pubblicato anche 5.1 (fuoco a lingue su bruciatura, in `drawFires`). 1.3 (dischi piatti) fatto e pubblicato. Restano: 2.1 lampo dalla punta dell'arma, 4.1 cima dei blocchi, 3.2 bordo chiaro sui nemici (cambia lo stile approvato: prova affiancata). In 5.5 l'annuncio "le fiamme" del Reverendo è rimasto.
+1. Art design (rapporto in `docs/analisi-art-design.md`, figure nella cartella omonima, non in un commit). Fatte e pubblicate le correzioni 3.1, 7.2, 5.4, 5.3, 6.1, 5.5, 3.3 (contorno solo dopo un colpo; il lampo bianco è rimasto). Fatto e pubblicato anche 5.1 (fuoco a lingue su bruciatura, in `drawFires`). 1.3 (dischi piatti) fatto e pubblicato. 2.1 (lampo, fumo e colpo dalla punta dell'arma: `ART.heroTip` in `js/sprites.js`, `gunTip` in `js/engine.js`) fatto e pubblicato. Restano: 4.1 cima dei blocchi, 3.2 bordo chiaro sui nemici (cambia lo stile approvato: prova affiancata). In 5.5 l'annuncio "le fiamme" del Reverendo è rimasto.
 2. Passo 2 delle armi primarie: derringer.
 
 ## Armi primarie

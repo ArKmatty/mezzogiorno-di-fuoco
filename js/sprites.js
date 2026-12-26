@@ -431,6 +431,11 @@
       if (isHero && blade && !s.swing) { g.translate(hand, 0); g.rotate(-0.85); g.translate(-hand, 0); }
       g.drawImage(im, gx, gy, w, h);
       drawFlash(gx + w);
+      // punta dell'arma disegnata, in unita d'arte: da qui partono lampo, fumo e scia
+      if (isHero && s.gear) {
+        const a = s.aim + (s.swing || 0), tx = gx + w - (s.recoil || 0), ty = (gy + h * 0.13) * (ax < 0 ? -1 : 1); // la canna sta in alto nel disegno
+        ART.heroTip = [sx + Math.cos(a) * tx - Math.sin(a) * ty, -10 + breath + Math.sin(a) * tx + Math.cos(a) * ty];
+      }
       if (isHero) {
         const q = PX / k, px = (dx, dy, pw, ph, c) => ART.rect(g, hand - 3 * q + dx * q, -2.5 * q + dy * q, pw * q, ph * q, color || c);
         if (blade) {

@@ -895,7 +895,7 @@ function drawPlayer(g, t) {
   // lampo alla bocca della pistola, breve e leggibile
   if (p.muzzleT > 0) {
     const k = clamp(p.muzzleT / 0.07, 0, 1), s = (1.3 + k * 1.1) * (p.muzzleS || 1);
-    const mx = p.x + Math.cos(p.muzzleA) * 24, my = p.y - 14 + Math.sin(p.muzzleA) * 24;
+    const tip = gunTip(p, p.muzzleA), mx = tip.x, my = tip.y;
     const ax = Math.cos(p.muzzleA), ay = Math.sin(p.muzzleA);
     g.save(); g.globalAlpha = 0.9 * k;
     ART.rect(g, mx - 1, my - 1, 3, 3, '#fff6d0');
@@ -903,7 +903,7 @@ function drawPlayer(g, t) {
       const a2 = p.muzzleA + (i - 1) * 0.5, l = (i === 1 ? 9 : 6) * s;
       ART.line(g, mx, my, mx + Math.cos(a2) * l, my + Math.sin(a2) * l, i === 1 ? '#fff6d0' : '#ffd24a', 1.5);
     }
-    ART.line(g, mx, my, mx - ax * 6 * s, my - ay * 6 * s, '#ff9a3a', 1);
+    ART.line(g, mx, my, mx - ax * 2 * s, my - ay * 2 * s, '#ff9a3a', 1);
     g.restore();
   }
   // anello "schivata pronta" dopo un colpo andato a segno
@@ -1272,9 +1272,15 @@ const ENEMY_SHOT_PAL = { k: '#2a1a12', r: '#e8371f', o: '#ff8a1e', y: '#ffd84a',
 function drawBullets(g, t) {
   for (let i = 0; i < G.pb.length; i++) {
     const b = G.pb[i];
-    if (b.ox === undefined) { b.ox = b.px === undefined ? b.x : b.px; b.oy = b.py === undefined ? b.y : b.py; }
-    const lift = 12.8 * Math.max(0, 1 - Math.hypot(b.x - b.ox, b.y - b.oy) / 70);
-    g.save(); g.translate(0, -lift);
+    if (b.ox === undefined) {
+      b.ox = b.px === undefined ? b.x : b.px; b.oy = b.py === undefined ? b.y : b.py;
+      // i colpi usciti dall'arma partono dalla sua punta e rientrano sulla traiettoria vera
+      const p = G.player, sx = p.x + Math.cos(p.aim) * 13, sy = p.y - 5 + Math.sin(p.aim) * 13;
+      b.lx = 0; b.ly = -12.8;
+      if (b.shot && Math.cos(b.ang - p.aim) > 0.7 && Math.hypot(b.ox - sx, b.oy - sy) < 16) { const tip = gunTip(p, p.aim); b.lx = tip.x - sx; b.ly = tip.y - sy; }
+    }
+    const near = Math.max(0, 1 - Math.hypot(b.x - b.ox, b.y - b.oy) / 70);
+    g.save(); g.translate(b.lx * near, b.ly * near);
     const tx = b.x - b.vx * 0.016, ty = b.y - b.vy * 0.016;
     // scia del colpo in capriola e scia del rimbalzo
     if (b.tuffo) ART.line(g, b.x - b.vx * 0.045, b.y - b.vy * 0.045, b.x, b.y, 'rgba(155,224,138,0.55)', 2.5);
