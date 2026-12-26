@@ -11,6 +11,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 1. Eroe: **prova in GIF pronta, manca l'ok dell'utente; nel gioco non è stato toccato niente.** GIF in `docs/stanza-gungeon/eroe_confronto.gif` e `_lento.gif` (non in un commit). Sorgenti in `noonfire-arte/`: `anim2.js`, `eroe2/mosse.js` (fotogrammi), `eroe2/gif.js` (confronto e regole di montaggio), da lanciare in `noonfire-arte/`.
    - Gambe e busto su due livelli: le azioni del busto (sparo 5, colpito 5, ricarica 12, giro 3) valgono anche camminando. Gambe: passo 16, partenza 4, frenata 4 per 4 fasi, ginocchia piegate 7.
    - Capriola a 12 fotogrammi dalle 4 pose di oggi, ridotta alla grana del corpo (oggi è a pixel più fini), poi 3 per rialzarsi.
+   - Stivali ridisegnati in Aseprite (`noonfire-arte/eroe2/stivali.aseprite`/`.png`, usati da `anim2.js`), richiesta dell'utente; confronto `docs/stanza-gungeon/eroe_stivali.png`. La morte (`anim.js`, `morte.js`) e la capriola hanno ancora le gambe vecchie.
    - Dopo l'ok: esportare i fogli, montarli in `heroPose`/`body` (`js/sprites.js`) e `SCENERY.roll`, togliere `procTransform` dall'eroe, rifare `GEAR_ROLL` per 12 pose, provare tutte le armi e il machete. Mano sinistra, cartuccia e bossoli della prova sono provvisori: disegnarli in Aseprite.
 2. Effetti di combattimento in sprite: lampo, proiettili nemici, bossoli, fumo, scintille, fendente, scudo, comparsa, stordito, dinamite che cade.
 3. Mondo che si muove: porte, forzieri, tavoli che si rovesciano, casse e barili che si rompono, crepa segreta.
