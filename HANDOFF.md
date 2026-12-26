@@ -31,6 +31,8 @@ Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 
 **In attesa di ok (punti 1 e 2):** bozza di saloon alla Gungeon in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js` (solo sfondo, arredi finti; non e' nel gioco). Stessa bozza nella Gola: `docs/stanza-gungeon/confronto_gola.png` (`gola.js`). Attenzione: il binario disegnato somiglia al pericolo dei carrelli, se si approva va cambiato con una pista di terra o usato solo nelle stanze coi carrelli. Regole proposte: niente cornici dorate, blocchi con facciata alta 40 unita' (stesso ingombro), zoccolo ai muri, tappeto che divide il pavimento, arredi visti dall'alto e appoggiati a qualcosa.
 
+**Stile approvato (26/12)**, con la Gola ritoccata (`docs/stanza-gungeon/gola_dopo.png`). Prima del montaggio l'utente genera 4 disegni (carrello, imbocco di miniera, masso, parete di roccia senza travi), da convertire in pixel. Poi si montano saloon e Gola; pista di terra al posto del binario dove non ci sono carrelli.
+
 ## Armi primarie
 
 Progetto approvato in `docs/superpowers/specs/2026-12-25-armi-primarie-design.md` (provviste per corsa scartate dall'utente). Passo 1 (schede di Roco, machete in `js/melee.js`, `DATA.PRIMARIES`) fatto; poi derringer, poi tomahawk.
