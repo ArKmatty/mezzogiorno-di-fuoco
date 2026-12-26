@@ -4,7 +4,7 @@
 
 Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come verificare: i quattro comandi in `CLAUDE.md`; per guardare, `index.html?debug` (`window.__mdf`). Sorgenti dei disegni in `~/.claude/noonfire-arte/`.
 
-**Prossimo lavoro (scelto dall'utente il 26/12):** animazioni di più, più fluide e continue (vedi "Animazioni più fluide e continue" sotto e il punto 5 delle segnalazioni). Partire da un piano.
+**Prossimo lavoro (scelto dall'utente il 26/12):** animazioni di più, più fluide e continue (vedi "Animazioni più fluide e continue" sotto e il punto 5 delle segnalazioni). Insieme (stessa richiesta): sostituire con sprite veri tutto quello che oggi è disegnato a codice su canvas. Partire da un piano: prima l'inventario di cosa è a codice, poi sprite e animazioni insieme, pezzo per pezzo.
 
 ## Stato adesso
 
