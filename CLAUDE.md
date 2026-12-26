@@ -8,7 +8,7 @@ Roguelite western in JavaScript e canvas. Script classici in ordine, senza bundl
 
 ```
 node tests/run-tests.js
-node tests/game-tests.js
+node tests/game-tests.js        # 40 s; --part 1/4 ... 4/4 insieme: circa 20 s
 node scripts/build.js          # rigenera dist/, che è la cartella pubblicata
 node scripts/build.js --check
 ```

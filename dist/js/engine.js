@@ -1371,7 +1371,15 @@ function updateWeapons(p, dt) {
     if (slot.reloading) {
       slot.reloadT -= dt;
       const total = def.reloadTime * modReload(p);
-      if (!slot.ejected && slot.reloadT <= total * 0.45) { slot.ejected = true; if (!def.melee) Sfx.play('eject'); }
+      // l'arma si apre e i bossoli cadono (vedi 'ricarica' in sprites.js)
+      if (!slot.ejected && slot.reloadT <= total * 0.84) {
+        slot.ejected = true;
+        if (!def.melee) {
+          Sfx.play('eject');
+          const d = Math.cos(p.aim) < 0 ? -1 : 1;
+          for (let i = 0; i < 3; i++) G.casings.push({ x: p.x + d * 9, y: p.y + 4 + i, h: 14, vh: 25 + i * 12, vx: d * (i * 16 - 8), vy: 0, ang: i * 2, va: 6 - i * 5 });
+        }
+      }
       if (slot.reloadT <= 0) finishReload(p, which);
       continue;
     }
@@ -1416,7 +1424,7 @@ function rollSpin(p) {
 }
 function addGhost(p) {
   // la scia conserva il giro: ogni ombra resta inclinata come il corpo in quel punto del tuffo
-  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true, spin: rollSpin(p), tuck: rollTuck(p) });
+  G.ghosts.push({ x: p.x, y: p.y, aim: p.aim, walk: p.walk, moveAng: p.rollAng, life: 0.2, max: 0.2, roll: true, k: rollProgress(p), spin: rollSpin(p), tuck: rollTuck(p) });
 }
 function collectDodge(p) {
   if (p.dead || !p.canDodge) return;
@@ -1561,6 +1569,7 @@ function updatePlayer(dt) {
     p.vx += (ix * sp - p.vx) * Math.min(1, dt * 16);
     p.vy += (iy * sp - p.vy) * Math.min(1, dt * 16);
     if (ix !== 0 || iy !== 0) {
+      if (!p.moving) p.walk = 0; // si parte sempre dallo stesso piede
       p.moving = true; p.moveAng = Math.atan2(iy, ix);
       const before = Math.floor(p.walk / Math.PI);
       p.walk += dt * (9.5 + 2 * Math.min(1, Math.hypot(p.vx, p.vy) / sp));

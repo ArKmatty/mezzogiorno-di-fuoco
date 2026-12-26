@@ -7,15 +7,14 @@ var SCENERY = (function () {
     npc_viejo: { rows: 64 }, npc_arsenale: { rows: 64 }, npc_pianista: { rows: 64 }, npc_sarto: { rows: 64 },
     prop_pianoforte: { w: 50 }, prop_tavolino: { w: 42 }, prop_bacheca: { w: 46 }, prop_bancone: { w: 96 },
     prop_tappeto: { w: 64 }, prop_carro: { w: 84 }, prop_staccionata: { w: 56 }, prop_veranda: { w: 138 },
-    eroe_roll_davanti: { strip: true }, eroe_roll_lato: { strip: true }, eroe_roll_dietro: { strip: true },
     proj_player: {}, proj_pellet: {}, proj_boss_bomb: {}, fx_dust_puff: {},
     floor_saloon: {}, floor_strada: {}, floor_sassi: { strip: true },
     wall_saloon: {}, wall_strada: {}, door_leaf: {}, fx_boom: {},
     // effetti degli oggetti: fogli a fotogrammi, disegnati da item-art.js
     fx_fiamma: {}, fx_gas: {}, fx_stella: {}, fx_cannone: {}, fx_scheggia: {}, fx_pozza: {}, fx_vortice: {}, fx_scarica: {},
     fx_treno: {}, fx_fumo: {}, fx_cappello: {}, fx_fiasca: {}, fx_serpe: {}, fx_scintille: {},
-    // eroe: fogli a fotogrammi 64x82 (la morte 164x92), usati da sprites.js
-    eroe_a_fermo_davanti: {}, eroe_a_fermo_lato: {}, eroe_a_fermo_dietro: {}, eroe_a_passo_davanti: {}, eroe_a_passo_lato: {}, eroe_a_passo_dietro: {}, eroe_a_sparo_davanti: {}, eroe_a_sparo_lato: {}, eroe_a_sparo_dietro: {}, eroe_a_morte: {},
+    // eroe: gambe e busto 64x82, 16 per riga; capriola 88x82, mani 8x8, morte 164x92 (sprites.js)
+    eroe_a_gambe_davanti: {}, eroe_a_gambe_lato: {}, eroe_a_gambe_dietro: {}, eroe_a_busto_davanti: {}, eroe_a_busto_lato: {}, eroe_a_busto_dietro: {}, eroe_a_capriola_davanti: {}, eroe_a_capriola_lato: {}, eroe_a_capriola_dietro: {}, eroe_a_mani: {}, eroe_a_morte: {},
     // bandito (pistolero): stessa misura dell'eroe
     bandito_a_fermo_davanti: {}, bandito_a_fermo_lato: {}, bandito_a_fermo_dietro: {}, bandito_a_passo_davanti: {}, bandito_a_passo_lato: {}, bandito_a_passo_dietro: {}, bandito_a_mira_davanti: {}, bandito_a_mira_lato: {}, bandito_a_mira_dietro: {}, bandito_a_sparo_davanti: {}, bandito_a_sparo_lato: {}, bandito_a_sparo_dietro: {}, bandito_a_colpito_davanti: {}, bandito_a_colpito_lato: {}, bandito_a_colpito_dietro: {}, bandito_a_morte: {},
     // spadaccino (128x100), bandolero e tiratore
@@ -409,29 +408,24 @@ var SCENERY = (function () {
     g.restore();
   };
 
-  // capriola dell'eroe: 4 pose per direzione, k = avanzamento 0..1, piedi in basso
-  // over(vista, figura) disegna sopra, con le coordinate in pixel del foglio
-  function roll(g, ang, k, feet, over) {
+  // capriola dell'eroe: 12 fotogrammi 88x82 per direzione, piedi alla riga 80, k = avanzamento 0..1
+  // over(vista, figura) disegna sopra, con le coordinate in pixel del fotogramma; color = sagoma a tinta unita
+  const ROLL_N = 12;
+  const hasRoll = () => !!art.eroe_a_capriola_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
+  function roll(g, ang, k, over, color) {
     const ax = Math.cos(ang), ay = Math.sin(ang), face = ay > 0.7 ? 'davanti' : ay < -0.7 ? 'dietro' : 'lato';
-    const set = art['eroe_roll_' + face];
-    if (!set || (typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico')) return false;
-    const i = Math.max(0, Math.min(set.length - 1, Math.floor(k * set.length))), c = set[i];
-    // fotogrammi alla risoluzione di schermo: 3 pixel del file per unita' di gioco
-    const w = c.width / 3, h = c.height / 3;
+    const id = 'eroe_a_capriola_' + face, sheet = art[id];
+    if (!sheet || !hasRoll()) return false;
+    const i = Math.max(0, Math.min(ROLL_N - 1, Math.floor(k * ROLL_N)));
     g.save();
     g.imageSmoothingEnabled = false;
-    if (ax < 0 && Math.abs(ay) <= 0.7) g.scale(-1, 1);
-    g.drawImage(c, -w / 2, feet - h, w, h);
-    if (over) {
-      const rc = manifest['eroe_roll_' + face].rects[i];
-      g.translate(-w / 2, feet - h); g.scale(1 / 3, 1 / 3); g.translate(-rc[0], -rc[1]);
-      over(face, i);
-    }
+    if (ax < 0 && face === 'lato') g.scale(-1, 1);
+    g.scale(2 / 3, 2 / 3); g.translate(-44, 17 - 80); // 2 pixel del canvas per pixel, piedi dove li ha da fermo
+    g.drawImage(ART.tintSheet({ sheet: sheet, id: id }, color), i * 88, 0, 88, 82, 0, 0, 88, 82);
+    if (over) over(face, i);
     g.restore();
     return true;
   }
-
-  const hasRoll = () => !!art.eroe_roll_lato && !(typeof SAVE !== 'undefined' && SAVE.skin && SAVE.skin !== 'classico');
 
   return { put, strip, setEnv, ground, furniture, covers, coversReady, shaded, get, nine, roll, hasRoll, has, size, stand, shot, runner, centred, porch, planks, sand, wall, leaf, frames: (id) => art[id] || null };
 })();

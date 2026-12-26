@@ -61,7 +61,11 @@ const HELPERS = `
   }`;
 
 let passed = 0;
+// --part 1/4: una prova ogni quattro, per lanciare le parti insieme
+const part = (process.argv[process.argv.indexOf('--part') + 1] || '').match(/^(\d+)\/(\d+)$/);
+let count = 0;
 function test(name, fn) {
+  if (part && count++ % +part[2] !== part[1] - 1) return;
   try { fn(); passed++; console.log('  ok  ' + name); }
   catch (e) { console.error('FAIL  ' + name + '\n      ' + (e && e.message)); process.exitCode = 1; }
 }
@@ -1092,6 +1096,21 @@ test('tavolo rovesciato: cade dalla parte opposta a chi lo spinge', function () 
     return g.run('G.room.dyn = []; G.room.colliders = []; G.room.solids = []; var tb = putCircle(G.room, "table", 320, 180, 16, Math.random, { flippable: true, hp: 8, maxHp: 8 }); G.player.x = 320 + ' + dx + '; G.player.y = 180 + ' + dy + '; flipProp(tb); tb.fall');
   };
   assert.strictEqual([push(0, 50), push(0, -50), push(-50, 0), push(50, 0)].join(), 'n,s,e,o');
+});
+
+test('eroe: i fogli hanno tutti i fotogrammi che il codice chiede, e i file si leggono', function () {
+  const js = path.join(__dirname, '..', 'js'), read = function (f) { return fs.readFileSync(path.join(js, f), 'utf8'); };
+  fs.readdirSync(js).forEach(function (f) { new vm.Script(read(f), { filename: f }); });
+  const M = new Function(read('sprite-manifest.js') + '; return SPRITE_MANIFEST;')(), size = function (id) { return M[id].rects[0].slice(2).join('x'); };
+  const gear = new Function(read('item-art.js').match(/const GEAR_ROLL = \{[\s\S]*?\n\};/)[0] + ' return GEAR_ROLL;')();
+  ['davanti', 'lato', 'dietro'].forEach(function (v) {
+    // 43 gambe e 65 busti, 16 per riga da 64x82; 12 pose di capriola da 88x82
+    assert.strictEqual(size('eroe_a_gambe_' + v), '1024x246');
+    assert.strictEqual(size('eroe_a_busto_' + v), '1024x410');
+    assert.strictEqual(size('eroe_a_capriola_' + v), '1056x82');
+    assert.strictEqual(gear[v].length, 12, v);
+  });
+  assert.strictEqual(size('eroe_a_morte'), '1640x92');
 });
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
