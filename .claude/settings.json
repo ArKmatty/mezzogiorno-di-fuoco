@@ -10,7 +10,8 @@
   },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
-    "pr-review-toolkit@claude-plugins-official": true
+    "pr-review-toolkit@claude-plugins-official": true,
+    "aseprite@aseprite-ai-artist": true
   },
   "hooks": {
     "PreToolUse": [

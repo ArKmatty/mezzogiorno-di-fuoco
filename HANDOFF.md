@@ -4,7 +4,15 @@
 
 Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come verificare: i quattro comandi in `CLAUDE.md`; per guardare, `index.html?debug` (`window.__mdf`). Sorgenti dei disegni in `~/.claude/noonfire-arte/`.
 
-**Prossimo lavoro (scelto dall'utente il 26/12):** animazioni di più, più fluide e continue (vedi "Animazioni più fluide e continue" sotto e il punto 5 delle segnalazioni). Insieme (stessa richiesta): sostituire con sprite veri tutto quello che oggi è disegnato a codice su canvas. Partire da un piano: prima l'inventario di cosa è a codice, poi sprite e animazioni insieme, pezzo per pezzo.
+**Lavoro in corso (scelto dall'utente il 26/12):** animazioni di più, più fluide e continue, e sprite veri al posto dei disegni a codice. Inventario fatto: `docs/inventario-animazioni.md`. **Piano proposto, manca l'ok dell'utente** (niente è stato toccato nel gioco):
+
+1. Eroe, come prova da approvare in GIF e poi nel gioco: passo a 16 fotogrammi, passaggi fra le mosse, sparo camminando, ricarica, colpito, capriola più fitta.
+2. Effetti di combattimento in sprite: lampo, proiettili nemici, bossoli, fumo, scintille, fendente, scudo, comparsa, stordito, dinamite che cade.
+3. Mondo che si muove: porte, forzieri, tavoli che si rovesciano, casse e barili che si rompono, crepa segreta.
+4. Nemici a gruppi, poi boss uno alla volta, poi gli abitanti del rifugio.
+5. Aree di pericolo a pixel (stessa misura di oggi), HUD, e via il codice di riserva (dipende da cosa si decide per le skin).
+
+Restano a codice: testi, luci, nebbia, barre della vita. Tempi, danni e collisioni non cambiano. Aseprite sta in `C:\aseprite\build\bin\aseprite.exe`; il plugin è acceso per il progetto.
 
 ## Stato adesso
 
