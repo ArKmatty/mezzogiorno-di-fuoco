@@ -21,7 +21,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 
 ## Prossimo giro grafico (proposto il 26/12 dopo il parere di Gemini; da confermare all'avvio)
 
-1. Forte dall'alto: pavimento (lastre piu' piccole, fughe meno contrastate) e muretti (cima con grana, contorno bruno invece che nero).
+1. Forte dall'alto: **pubblicato, da provare giocando** (confronto `docs/stanza-gungeon/forte-prima-dopo.png`, non in un commit). Lastre piccole, blocchi e muri `arr_forte_blocco` (`KIT` in `js/saloon.js`, interni ed esterni), muretti bassi `arr_*_forte_est`; sorgente `noonfire-arte/stanze/forte/disegna.py`. Restano di fronte bauli, sacchi, parete nord.
 2. Bossoli e bruciature che restano a terra (oggi i bossoli spariscono in 2,2 s). Da chiedere: nascondere i proiettili attorno all'eroe a caricatore pieno.
 3. Terreno degli esterni, meno sfumato (confronto con la Gola).
 4. Rifugio meno simmetrico, a piccoli angoli. Le arene restano simmetriche e con pochi pezzi.

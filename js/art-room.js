@@ -1185,8 +1185,8 @@
       paintNorthWall(g, 'street', rand, room.north);
       paintWalls(g, 'street', rand, rw, rh);
     }
-    // al Paese muri e blocchi degli interni sono visti dall'alto (js/saloon.js)
-    const above = envName === 'paese' && room.theme === 'saloon' && ART.saloon && ART.saloon.paint(g, room);
+    // interni del Paese e tutto il Forte: muri e blocchi visti dall'alto (js/saloon.js)
+    const above = (envName === 'forte' || (envName === 'paese' && room.theme === 'saloon')) && ART.saloon && ART.saloon.paint(g, room, envName);
     if (!gorge && !above) { paintVoid(g, room.solids, room.theme, rw, rh); paintMass(g, room.solids, room.theme, rw, rh); }
     // il menu e il rifugio restano com'erano
     envName = null;

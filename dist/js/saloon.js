@@ -1,12 +1,14 @@
 'use strict';
 /* NOONFIRE - saloon.js
-   gli interni del Paese visti dall'alto: muri attorno alla stanza e blocchi, un disegno solo.
+   interni del Paese e Forte visti dall'alto: muri attorno alla stanza e blocchi, un disegno solo.
    Si lavora in pixel del file: 1 = 2 pixel del canvas = 2/3 di unita' di gioco. */
 (function () {
   const U = 2 / 3, K = '#1a0c09';
-  // fette di arr_saloon_blocco: assi della cima e facciata
-  const FACE = 139, PLANK = { x: 7, y: 9, w: 226, h: 75 };
-  const art = function () { return typeof SCENERY !== 'undefined' ? SCENERY.get('arr_saloon_blocco') : null; };
+  // fette del disegno: cima (si ripete), poi la facciata fino in fondo; line = filo sul pavimento, dim = velo sulla cima
+  const KIT = {
+    paese: { id: 'arr_saloon_blocco', top: [7, 9, 226, 75], face: [12, 139, 216], line: K, dim: 'rgba(20,8,6,0.34)' },
+    forte: { id: 'arr_forte_blocco', top: [0, 0, 320, 192], face: [0, 192, 320], line: '#33211a', dim: null },
+  };
 
   // caselle piene (blocchi, angolo mancante e tutto cio' che sta fuori) con i lati in vista
   function plan(room, a) {
@@ -32,11 +34,11 @@
   }
 
   // false = manca il disegno, si usano i muri di sempre
-  function paint(g0, room) {
-    const im = art();
+  function paint(g0, room, place) {
+    const kit = KIT[place], im = kit && typeof SCENERY !== 'undefined' ? SCENERY.get(kit.id) : null;
     if (!im) return false;
     const c = document.createElement('canvas'); c.width = Math.round(room.w / U); c.height = Math.round(room.h / U);
-    const g = c.getContext('2d'), cells = plan(room, ART.A), face = im.height - FACE;
+    const g = c.getContext('2d'), cells = plan(room, ART.A), face = im.height - kit.face[1], t = kit.top, f = kit.face;
     // ripete una fetta del disegno su un'area, allineata alla stanza: le caselle vicine combaciano
     const tile = function (sx, sy, sw, sh, x, y, w, h, oy) {
       g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
@@ -48,11 +50,11 @@
     g.beginPath(); cells.forEach(function (q) { g.rect(q.x, q.y + 5, q.w + 5, q.h); }); g.fill('nonzero');
     cells.forEach(function (q) {
       const top = q.h - (q.s ? face : 0);
-      tile(PLANK.x, PLANK.y, PLANK.w, PLANK.h, q.x, q.y, q.w, q.h);
-      g.fillStyle = 'rgba(20,8,6,0.34)'; g.fillRect(q.x, q.y, q.w, q.h);
-      if (q.s) tile(12, FACE, 216, face, q.x, q.y + top, q.w, face, q.y + top);
+      tile(t[0], t[1], t[2], t[3], q.x, q.y, q.w, q.h);
+      if (kit.dim) { g.fillStyle = kit.dim; g.fillRect(q.x, q.y, q.w, q.h); }
+      if (q.s) tile(f[0], f[1], f[2], face, q.x, q.y + top, q.w, face, q.y + top);
       // un solo filo scuro sul pavimento: niente cornici
-      g.fillStyle = K;
+      g.fillStyle = kit.line;
       if (q.n) g.fillRect(q.x, q.y, q.w, 2);
       if (q.o) g.fillRect(q.x, q.y, 2, q.h);
       if (q.e) g.fillRect(q.x + q.w - 2, q.y, 2, q.h);

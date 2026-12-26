@@ -556,9 +556,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    1,
+    0,
     138,
-    59
+    60
    ]
   ]
  },
@@ -636,6 +636,17 @@ var SPRITE_MANIFEST = {
     1,
     48,
     41
+   ]
+  ]
+ },
+ "arr_forte_blocco": {
+  "file": "assets/sprites/arr_forte_blocco.png",
+  "rects": [
+   [
+    0,
+    0,
+    320,
+    232
    ]
   ]
  },
@@ -787,9 +798,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    2,
+    0,
     60,
-    58
+    60
    ]
   ]
  },
@@ -930,9 +941,9 @@ var SPRITE_MANIFEST = {
   "rects": [
    [
     0,
-    2,
+    0,
     68,
-    58
+    60
    ]
   ]
  },
