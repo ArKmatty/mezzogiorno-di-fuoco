@@ -165,14 +165,14 @@
     // velo sul pavimento: assi meno contrastate, cosi' staccano personaggi e arredi
     rect(g, A.x0, A.y0, A.x1 - A.x0, A.y1 - A.y0, 'rgba(70,40,25,0.34)');
     paintProps(g, [
-      { kind: 'piano', x: 535, y: 70, w: 50, h: 26, seed: 11, art: 'prop_pianoforte' },
+      { kind: 'piano', x: 41, y: 194, w: 50, h: 28, seed: 11, art: 'prop_pianoforte' },
       { kind: 'counter', x: 28, y: 120, w: 96, h: 30, side: 'right', seed: 22, art: 'prop_bancone' },
-      { kind: 'table', x: 66, y: 206, r: 17, seed: 33, art: 'prop_tavolino' },
-      { kind: 'table', x: 134, y: 234, r: 17, seed: 44, art: 'prop_tavolino' },
-      { kind: 'barrel', x: 586, y: 216, r: 10, seed: 55 },
-      { kind: 'barrel', x: 592, y: 246, r: 10, seed: 66 },
-      { kind: 'barrel', x: 34, y: 172, r: 10, seed: 88 },
-      { kind: 'crate', x: 528, y: 218, w: 24, h: 24, seed: 77 },
+      { kind: 'table', x: 74, y: 268, r: 17, seed: 33, art: 'prop_tavolino' },
+      { kind: 'table', x: 168, y: 292, r: 17, seed: 44, art: 'prop_tavolino' },
+      { kind: 'barrel', x: 588, y: 262, r: 10, seed: 55 },
+      { kind: 'barrel', x: 592, y: 292, r: 10, seed: 66 },
+      { kind: 'barrel', x: 142, y: 134, r: 10, seed: 88 },
+      { kind: 'crate', x: 544, y: 282, w: 24, h: 24, seed: 77 },
     ].filter((p) => !p.art || !ready(p.art)));
     paintFacade(g, 'saloon', rand);
     paintWalls(g, 'saloon', rand, W, H, false);

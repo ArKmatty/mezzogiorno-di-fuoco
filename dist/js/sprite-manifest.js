@@ -881,6 +881,28 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_rifugio_armeria": {
+  "file": "assets/sprites/arr_rifugio_armeria.png",
+  "rects": [
+   [
+    0,
+    0,
+    76,
+    70
+   ]
+  ]
+ },
+ "arr_rifugio_banco": {
+  "file": "assets/sprites/arr_rifugio_banco.png",
+  "rects": [
+   [
+    0,
+    0,
+    92,
+    52
+   ]
+  ]
+ },
  "arr_saloon_blocco": {
   "file": "assets/sprites/arr_saloon_blocco.png",
   "rects": [

@@ -24,7 +24,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 1. Forte dall'alto: **pubblicato, da provare giocando** (confronto `docs/stanza-gungeon/forte-prima-dopo.png`, non in un commit). Lastre piccole, blocchi e muri `arr_forte_blocco` (`KIT` in `js/saloon.js`, interni ed esterni), muretti bassi `arr_*_forte_est`; sorgente `noonfire-arte/stanze/forte/disegna.py`. Restano di fronte bauli, sacchi, parete nord.
 2. Bossoli e bruciature a terra: **pubblicati, da provare giocando** (`leaveMark` in `js/engine.js`, `ART.mark` in `js/art-room.js`: dipinti sullo sfondo, lista `room.stains`). I proiettili attorno all'eroe non si disegnano a caricatore pieno (pubblicato).
 3. Terreno degli esterni di Paese, Gola e Frontiera: **pubblicato, da provare giocando** (tinte piatte, sassi e crepe; sorgente `noonfire-arte/stanze/terreno/disegna.py`; la Missione resta com'era).
-4. Rifugio meno simmetrico, a piccoli angoli. Le arene restano simmetriche e con pochi pezzi.
+4. Rifugio a tre angoli (bancone, piano e tavolini, armeria di Roco con `arr_rifugio_banco` e `arr_rifugio_armeria`; passatoia ridotta a zerbino): **pubblicato, da provare giocando**. Disegni da immagine generata, `noonfire-arte/stanze/rifugio/converti.py`. Le arene restano simmetriche e con pochi pezzi.
 
 Regola per i disegni nuovi: 1 pixel del file = 2 del canvas. Fuori misura oggi: carro, forzieri, personaggi del rifugio e alcuni oggetti (1:1), lupo e cavaliere (1,5); vanno allineati quando si tocca il loro posto. Prima di ogni punto, fare le schermate attuali come riferimento.
 

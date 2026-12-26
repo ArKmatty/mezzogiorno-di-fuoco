@@ -625,25 +625,27 @@ function drawVictory(g, t) {
 const HUB_POSTS = [
   { id: 'road', label: 'La strada', desc: 'Parti per la spedizione', x: 320, y: 46, w: 92, h: 50, npc: null, ax: 320, ay: 68, reach: 36, pmx: 320, pmy: 78 },
   { id: 'bullets', label: 'Viejo', desc: 'Il bancone: storie e consigli', x: 76, y: 140, w: 96, h: 60, npc: 'Viejo', ax: 76, ay: 164, reach: 36, pmx: 76, pmy: 54 },
-  { id: 'arsenal', label: 'Arsenale', desc: 'Armi da sbloccare per il pool', x: 500, y: 224, w: 62, h: 64, npc: 'Roco', ax: 498, ay: 228, reach: 34, pmx: 500, pmy: 166 },
-  { id: 'piano', label: 'El pianista', desc: 'Due parole e un motivetto', x: 540, y: 90, w: 66, h: 50, npc: 'El Pianista', ax: 510, ay: 114, reach: 34, pmx: 510, pmy: 46 },
+  { id: 'arsenal', label: 'Arsenale', desc: 'Armi da sbloccare per il pool', x: 508, y: 250, w: 62, h: 64, npc: 'Roco', ax: 508, ay: 284, reach: 36, pmx: 508, pmy: 186 },
+  { id: 'piano', label: 'El pianista', desc: 'Due parole e un motivetto', x: 66, y: 210, w: 66, h: 50, npc: 'El Pianista', ax: 120, ay: 240, reach: 34, pmx: 118, pmy: 160 },
   { id: 'contracts', label: 'Contratti', desc: 'Firma un contratto: tre obiettivi, una ricompensa', x: 404, y: 80, w: 52, h: 36, npc: null, ax: 404, ay: 108, reach: 34, pmx: 404, pmy: 32 },
   { id: 'trophies', label: 'Trofei', desc: 'La bacheca dei boss sconfitti', x: 164, y: 73, w: 56, h: 28, npc: null, ax: 164, ay: 96, reach: 32, pmx: 164, pmy: 40 },
 ];
 // arredi solidi del saloon del rifugio (stessi del fondale)
 const HUB_COLLIDERS = [
   { type: 'rect', x: 28, y: 100, w: 96, h: 50 },   // bancone e Viejo
-  { type: 'circle', x: 66, y: 206, r: 17 },
-  { type: 'circle', x: 134, y: 234, r: 17 },
-  { type: 'circle', x: 34, y: 172, r: 10 },
+  { type: 'circle', x: 74, y: 268, r: 17 },    // tavolini accanto al piano
+  { type: 'circle', x: 168, y: 292, r: 17 },
+  { type: 'circle', x: 142, y: 134, r: 10 },   // barile in fondo al bancone
   { type: 'rect', x: 136, y: 60, w: 56, h: 26 },   // trofei
   { type: 'rect', x: 382, y: 66, w: 44, h: 30 },   // bacheca
-  { type: 'rect', x: 535, y: 70, w: 50, h: 26 },   // pianoforte
-  { type: 'circle', x: 510, y: 102, r: 7 },
-  { type: 'circle', x: 500, y: 222, r: 7 },
-  { type: 'rect', x: 528, y: 218, w: 24, h: 24 },
-  { type: 'circle', x: 586, y: 216, r: 10 },
-  { type: 'circle', x: 592, y: 246, r: 10 },
+  { type: 'rect', x: 41, y: 194, w: 50, h: 28 },    // pianoforte
+  { type: 'circle', x: 120, y: 216, r: 7 },     // pianista
+  { type: 'rect', x: 478, y: 244, w: 61, h: 24 },  // banco da lavoro
+  { type: 'circle', x: 508, y: 240, r: 7 },     // Roco
+  { type: 'rect', x: 544, y: 196, w: 50, h: 22 },  // armeria
+  { type: 'rect', x: 544, y: 282, w: 24, h: 24 },
+  { type: 'circle', x: 588, y: 262, r: 10 },
+  { type: 'circle', x: 592, y: 292, r: 10 },
 ];
 function hubPal(over) {
   const p = {};
@@ -860,9 +862,15 @@ function drawHub(g, t) {
   if (!hub.bg) hub.bg = ART.buildMenuBackground(false);
   g.drawImage(hub.bg, 0, 0, W, H);
   ART.drawDoor(g, { openT: 1 }, t); // l'uscita verso la strada, aperta e illuminata
-  if (SCENERY.has('prop_tappeto')) SCENERY.stand(g, 'prop_tappeto', 320, 336);
+  // zerbino davanti alla porta: le due frange della passatoia, senza il mezzo
+  const rug = SCENERY.get('prop_tappeto');
+  if (rug) {
+    const k = 64 / rug.width, sh = Math.round(17 / k);
+    g.drawImage(rug, 0, 0, rug.width, sh, 288, 68, 64, 17);
+    g.drawImage(rug, 0, rug.height - sh, rug.width, sh, 288, 85, 64, 17);
+  }
   // luce calda su bancone, arsenale e pianoforte
-  for (const [lx, ly, lr] of [[78, 130, 100], [528, 224, 92], [540, 90, 96]]) {
+  for (const [lx, ly, lr] of [[78, 130, 100], [536, 234, 96], [80, 222, 96]]) {
     const glow = g.createRadialGradient(lx, ly, 4, lx, ly, lr);
     glow.addColorStop(0, 'rgba(255,170,70,0.20)'); glow.addColorStop(1, 'rgba(255,170,70,0)');
     g.fillStyle = glow; g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
@@ -930,13 +938,15 @@ function drawHub(g, t) {
   const people = [];
   const npc = (x, y, id, pal, aim, n, mirror) => people.push({ x: x, y: y, art: id, pal: pal, aim: aim, npc: n, mirror: mirror });
   npc(76, 104, 'npc_viejo', HUB_NPC_PALS.viejo, 0.15 + Math.sin(t * 0.8) * 0.05, 0);
-  npc(500, 222, 'npc_arsenale', HUB_NPC_PALS.roco, -1.25, 1);
-  npc(510, 102, 'npc_pianista', HUB_NPC_PALS.piano, 0.4, 3);
+  npc(508, 240, 'npc_arsenale', HUB_NPC_PALS.roco, -1.25, 1);
+  npc(120, 216, 'npc_pianista', HUB_NPC_PALS.piano, 0.4, 3);
   const prop = (id, x, base, y) => { if (SCENERY.has(id)) people.push({ x: x, y: y, prop: id, base: base }); };
   prop('prop_bancone', 76, 150, 136);
-  prop('prop_tavolino', 66, 225, 212);
-  prop('prop_tavolino', 134, 253, 240);
-  prop('prop_pianoforte', 560, 98, 90);
+  prop('prop_tavolino', 74, 287, 274);
+  prop('prop_tavolino', 168, 311, 298);
+  prop('prop_pianoforte', 66, 222, 214);
+  prop('arr_rifugio_armeria', 568, 218, 210);
+  prop('arr_rifugio_banco', 508, 268, 258);
   let heroAim = hub.aim;
   if (!hub.moving && hub.near >= 0) { const hp = HUB_POSTS[hub.near]; heroAim = Math.atan2(hp.ay - hub.py, hp.ax - hub.px); }
   people.push({ x: hub.px, y: hub.py, pal: heroSet().pal, arm: heroSet().arm, aim: heroAim, moving: hub.moving, walk: hub.walk, moveAng: hub.aim, hero: true });
@@ -946,10 +956,10 @@ function drawHub(g, t) {
     if (q.prop) {
       // ombra sotto l'oggetto, sfumata in due passate; i tavoli poggiano sulle gambe, piu' in alto
       const table = q.prop === 'prop_tavolino';
-      const sw = q.prop === 'prop_bancone' ? 50 : q.prop === 'prop_pianoforte' ? 27 : 18, sy = q.base - (table ? 5 : 2);
+      const sw = { prop_bancone: 50, prop_pianoforte: 27, arr_rifugio_armeria: 25, arr_rifugio_banco: 31 }[q.prop] || 18, sy = q.base - (table ? 5 : 2);
       ART.ell(g, q.x + 1, sy, sw + 3, table ? 8 : 6, 'rgba(0,0,0,0.20)');
       ART.ell(g, q.x + 1, sy, sw - 3, table ? 5 : 4, 'rgba(0,0,0,0.28)');
-      SCENERY.stand(g, q.prop, q.x, q.base); continue;
+      SCENERY.stand(g, q.prop, q.x, q.base, /^arr_/.test(q.prop) ? SCENERY.get(q.prop).width * 2 / 3 : 0); continue;
     }
     if (q.art && SCENERY.has(q.art)) {
       ART.ell(g, q.x + 1, q.y + 7, 12, 4.5, 'rgba(0,0,0,0.35)');
