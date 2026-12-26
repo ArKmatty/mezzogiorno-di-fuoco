@@ -1328,7 +1328,8 @@ function tryFire(p) {
 // punta dell'arma dell'eroe nel mondo (solo disegno: la traiettoria non cambia)
 function gunTip(p, a) {
   const t = ART.heroTip;
-  return t ? { x: p.x + t[0] * HERO_S, y: p.y + t[1] * HERO_S } : { x: p.x + Math.cos(a) * 24, y: p.y - 14 + Math.sin(a) * 24 };
+  // HERO_S sta in render.js, che i test senza schermo non caricano
+  return t && typeof HERO_S === 'number' ? { x: p.x + t[0] * HERO_S, y: p.y + t[1] * HERO_S } : { x: p.x + Math.cos(a) * 24, y: p.y - 14 + Math.sin(a) * 24 };
 }
 // rinculo, vampa, bossolo e fumo di un'arma da fuoco
 function shotKick(p, def, baseA, mx, my, n) {
