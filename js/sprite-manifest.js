@@ -331,6 +331,61 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_assi_cima_paese_int": {
+  "file": "assets/sprites/arr_assi_cima_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    280,
+    20
+   ]
+  ]
+ },
+ "arr_assi_fronte_paese_int": {
+  "file": "assets/sprites/arr_assi_fronte_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    280,
+    30
+   ]
+  ]
+ },
+ "arr_assi_taglio_paese_int": {
+  "file": "assets/sprites/arr_assi_taglio_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    15,
+    280
+   ]
+  ]
+ },
+ "arr_bancone_giu_e_paese_int": {
+  "file": "assets/sprites/arr_bancone_giu_e_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    52,
+    186
+   ]
+  ]
+ },
+ "arr_bancone_giu_o_paese_int": {
+  "file": "assets/sprites/arr_bancone_giu_o_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    52,
+    186
+   ]
+  ]
+ },
  "arr_bancone_v": {
   "file": "assets/sprites/arr_bancone_v.png",
   "rects": [
@@ -958,6 +1013,50 @@ var SPRITE_MANIFEST = {
    ]
   ]
  },
+ "arr_tavolo_giu_e_paese_int": {
+  "file": "assets/sprites/arr_tavolo_giu_e_paese_int.png",
+  "rects": [
+   [
+    1,
+    1,
+    42,
+    70
+   ]
+  ]
+ },
+ "arr_tavolo_giu_n_paese_int": {
+  "file": "assets/sprites/arr_tavolo_giu_n_paese_int.png",
+  "rects": [
+   [
+    0,
+    1,
+    65,
+    44
+   ]
+  ]
+ },
+ "arr_tavolo_giu_o_paese_int": {
+  "file": "assets/sprites/arr_tavolo_giu_o_paese_int.png",
+  "rects": [
+   [
+    1,
+    1,
+    42,
+    70
+   ]
+  ]
+ },
+ "arr_tavolo_giu_s_paese_int": {
+  "file": "assets/sprites/arr_tavolo_giu_s_paese_int.png",
+  "rects": [
+   [
+    0,
+    0,
+    65,
+    46
+   ]
+  ]
+ },
  "arr_tavolo_paese_int": {
   "file": "assets/sprites/arr_tavolo_paese_int.png",
   "rects": [
@@ -966,6 +1065,17 @@ var SPRITE_MANIFEST = {
     0,
     65,
     69
+   ]
+  ]
+ },
+ "arr_tenda_paese_int": {
+  "file": "assets/sprites/arr_tenda_paese_int.png",
+  "rects": [
+   [
+    2,
+    0,
+    22,
+    142
    ]
   ]
  },

@@ -106,9 +106,9 @@ var SCENERY = (function () {
     img.src = ent.file;
   });
 
-  // riempie un riquadro ripetendo una texture; ox, oy = punto da cui si comincia a leggerla
+  // riempie un riquadro ripetendo una texture (nome o disegno gia' scelto); ox, oy = punto da cui si comincia a leggerla
   function strip(g, id, x, y, w, h, ox, oy) {
-    const img = art[id];
+    const img = typeof id === 'string' ? art[id] : id;
     if (!img) return false;
     const tw = img.width * UNIT, th = img.height * UNIT;
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();

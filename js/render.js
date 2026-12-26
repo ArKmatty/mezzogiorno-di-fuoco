@@ -148,6 +148,15 @@ function entityProc(g, e, t) {
 function drawCoverProp(g, pr, t) {
   const cx = Math.round(pr.x + pr.w / 2), cy = Math.round(pr.y + pr.h / 2);
   const hor = pr.w >= pr.h;
+  // interni del Paese: tavolo e bancone rovesciati visti dall'alto, con le gambe dalla parte giusta
+  const top = SCENERY.furniture((pr.orig === 'counter' ? 'bancone' : pr.orig === 'table' ? 'tavolo' : '') + '_giu_' + pr.fall);
+  if (top) {
+    // di lato il disco del tavolo copre l'ingombro e le gambe sporgono
+    const legs = pr.orig === 'table' && !hor ? (pr.fall === 'o' ? 3 : -3) : 0;
+    SCENERY.put(g, top, cx + legs, pr.y + pr.h + (pr.orig === 'counter' ? 2 : hor ? 4 : 3));
+    drawCoverBar(g, pr, cx);
+    return;
+  }
   // tavolo e carro rovesciati hanno lo sprite; il bancone resta a codice
   const id = pr.orig === 'wagon' ? 'prop_carro_giu' : pr.orig === 'table' ? (hor ? 'prop_tavolo_giu' : 'prop_tavolo_taglio') : null;
   if (id && SCENERY.has(id)) {
@@ -258,8 +267,8 @@ function drawPlank(g, pr) {
   const l = pr.jl ? x : x + 1, r = pr.jr ? x + w : x + w - 1;
   ART.rect(g, x, y - up, w, h + up, '#1d110b');
   // la venatura segue la stanza, non il singolo pezzo
-  if (!(h > w ? SCENERY.strip(g, 'muro_assi_taglio', x + 1, y - up + 1, w - 2, h - H + up - 1, 0, y) : SCENERY.strip(g, 'muro_assi_cima', l, y - H + 1, r - l, h - 1, l, 0))) ART.rect(g, l, y - H + 1, r - l, h - 1, '#a9713f');
-  if (!SCENERY.strip(g, 'muro_assi', l, fy, r - l, H - 1, l, 0)) ART.rect(g, l, fy + 1, r - l, H - 2, '#7a4a2a');
+  if (!(h > w ? SCENERY.strip(g, SCENERY.furniture('assi_taglio') || 'muro_assi_taglio', x + 1, y - up + 1, w - 2, h - H + up - 1, 0, y) : SCENERY.strip(g, SCENERY.furniture('assi_cima') || 'muro_assi_cima', l, y - H + 1, r - l, h - 1, l, 0))) ART.rect(g, l, y - H + 1, r - l, h - 1, '#a9713f');
+  if (!SCENERY.strip(g, SCENERY.furniture('assi_fronte') || 'muro_assi', l, fy, r - l, H - 1, l, 0)) ART.rect(g, l, fy + 1, r - l, H - 2, '#7a4a2a');
   if (pr.hp < pr.maxHp) drawDamage(g, { big: true, rectMode: true, x: x, y: fy, w: w, h: H, hp: pr.hp, maxHp: pr.maxHp, seed: pr.seed });
 }
 

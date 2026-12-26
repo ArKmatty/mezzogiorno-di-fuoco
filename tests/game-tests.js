@@ -1075,6 +1075,14 @@ test('Roco: le primarie si comprano, si vincono e si impugnano', function () {
   g.run('mouse.x = HUB_TABS[1].x + 5; mouse.y = 48; hubClick();');
   assert.strictEqual(g.run('hub.tab'), 1, 'schede col mouse');
 });
+test('tavolo rovesciato: cade dalla parte opposta a chi lo spinge', function () {
+  const g = loadGame();
+  g.run('startRun({}); G.enemies = [];');
+  const push = function (dx, dy) {
+    return g.run('G.room.dyn = []; G.room.colliders = []; G.room.solids = []; var tb = putCircle(G.room, "table", 320, 180, 16, Math.random, { flippable: true, hp: 8, maxHp: 8 }); G.player.x = 320 + ' + dx + '; G.player.y = 180 + ' + dy + '; flipProp(tb); tb.fall');
+  };
+  assert.strictEqual([push(0, 50), push(0, -50), push(-50, 0), push(50, 0)].join(), 'n,s,e,o');
+});
 
 if (process.exitCode) console.error('\nAlcuni test sono falliti.');
 else console.log('\nTutti i test passano (' + passed + ').');

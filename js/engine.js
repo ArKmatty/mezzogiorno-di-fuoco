@@ -343,6 +343,8 @@ function flipProp(pr) {
   }
   if (bx === null) { addText(c.x, c.y - 22, 'TROPPO STRETTO', '#e0a070'); Sfx.play('empty'); return false; }
   pr.state = 'cover'; pr.rectMode = true; pr.x = bx; pr.y = by; pr.w = nw; pr.h = nh;
+  // da che parte e' caduto: le gambe restano verso chi lo ha rovesciato
+  pr.fall = nw < nh ? (dx < 0 ? 'o' : 'e') : dy < 0 ? 'n' : 's';
   pr.blocks = true; pr.tall = true; pr.pushable = false; pr.flippable = false; pr.kickable = false;
   pr.hp = pr.orig === 'table' ? 7 : pr.orig === 'counter' ? 10 : 12; pr.maxHp = pr.hp; pr.wob = 1; pr.t = 0;
   Sfx.play('flip'); addShake(2.0, 0.14);

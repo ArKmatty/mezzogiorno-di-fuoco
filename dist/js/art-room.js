@@ -582,6 +582,17 @@
     const vert = h > w, st = theme === 'street';
     const img = SCENERY.get((st ? 'telo' : 'tenda') + (vert ? '_stretta' : ''));
     const narrow = SCENERY.get(st ? 'telo_stretto' : 'tenda_stretta');
+    // vista dall'alto: palo e orlo restano interi, il tratto di pieghe si ripete (24 pixel)
+    const top = vert && SCENERY.furniture('tenda', st);
+    if (top) {
+      const U = 2 / 3, head = 9, fold = 24, foot = 16, tx = Math.round(x + w / 2 - top.width * U / 2), n = Math.max(1, Math.round(((h + 14) / U - head - foot) / fold)), ty = y - 16;
+      const H = (head + n * fold + foot) * U, part = (sy, sh, dy) => g.drawImage(top, 0, sy, top.width, sh, tx, ty + dy * U, top.width * U, sh * U);
+      g.save(); g.imageSmoothingEnabled = false;
+      ART.shadowBox(g, tx + 3, ty + 4, 11, H - 6);
+      part(0, head, 0); for (let i = 0; i < n; i++) part(head, fold, head + i * fold); part(top.height - foot, foot, head + n * fold);
+      g.restore();
+      return true;
+    }
     ART.shadowBox(g, x, y, w, h);
     if (vert) {
       if (!narrow) return false;
