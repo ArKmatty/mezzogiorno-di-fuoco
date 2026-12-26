@@ -996,6 +996,44 @@
   }
 
   // muri pieni: cambiano il contorno della stanza, con la parete in vista sul lato sud
+  // cima dei blocchi vista dall'alto, una per luogo: allineata alla stanza, cosi' i pezzi vicini combaciano
+  const TOPS = {
+    paese: { base: '#5a4030', dark: '#4b3427', lite: '#644835', w: 14, h: 9 },   // scandole
+    gola: { base: '#6e3f2a', dark: '#633825', lite: '#74422d', w: 26, h: 20 },   // roccia
+    missione: { base: '#8a4a32', dark: '#7a3f2b', lite: '#945237', w: 10, h: 13 }, // coppi
+    forte: { base: '#5e5048', dark: '#50433c', lite: '#685950', w: 30, h: 22 },  // lastre
+  };
+  function massTop(g, x, y, w, h) {
+    const kind = TOPS[envName] ? envName : 'paese', c = TOPS[kind];
+    const hash = function (i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); };
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    rect(g, x, y, w, h, c.base);
+    for (let j = Math.floor(y / c.h); j * c.h < y + h; j++) {
+      const off = kind === 'missione' ? 0 : (j % 2) * Math.floor(c.w / 2);
+      for (let i = Math.floor((x - off) / c.w); i * c.w + off < x + w; i++) {
+        const px = i * c.w + off, py = j * c.h, r = hash(i, j);
+        if (kind === 'gola') { // lastroni di roccia dagli angoli storti
+          const pt = function (u, v) { return [u * c.w + (hash(u, v) - 0.5) * 14, v * c.h + (hash(v, u + 7) - 0.5) * 11]; };
+          const u = Math.floor(px / c.w), q = [pt(u, j), pt(u + 1, j), pt(u + 1, j + 1), pt(u, j + 1)];
+          g.beginPath(); q.forEach(function (v, k) { if (k) g.lineTo(v[0], v[1]); else g.moveTo(v[0], v[1]); }); g.closePath();
+          g.fillStyle = r < 0.25 ? c.lite : r > 0.8 ? c.dark : c.base; g.fill();
+          g.strokeStyle = c.dark; g.lineWidth = 1; g.stroke();
+          line(g, q[0][0] + 2, q[0][1] + 2, q[1][0] - 2, q[1][1] + 2, c.lite, 1);
+          continue;
+        }
+        if (kind === 'missione') { // coppo: canale scuro, dorso chiaro, sormonto tondo
+          rect(g, px, py, 2, c.h, c.dark); rect(g, px + 4, py, 3, c.h, c.lite);
+          rect(g, px + 2, py + c.h - 2, 2, 1, c.dark); rect(g, px + 4, py + c.h - 1, 3, 1, c.dark); rect(g, px + 7, py + c.h - 2, 3, 1, c.dark);
+          continue;
+        }
+        if (r < 0.3) rect(g, px, py, c.w, c.h, c.lite);
+        rect(g, px, py + c.h - 1, c.w, 1, c.dark); rect(g, px, py, 1, c.h, c.dark);
+        rect(g, px + 1, py, c.w - 1, 1, c.lite);
+      }
+    }
+    g.restore();
+  }
+
   function paintMass(g, solids, theme, rw, rh) {
     const st = theme === 'street';
     const trim = st ? '#94794a' : '#9a6234', trimHi = st ? '#d4b074' : '#e6aa5c';
@@ -1015,9 +1053,7 @@
     for (const s of mass) {
       const L = s.x <= A.x0 + 1, R = s.x + s.w >= A.x1 - 1, T = s.y <= A.y0 + 1, B = s.y + s.h >= A.y1 - 1;
       const x0 = L ? 0 : s.x, y0 = T ? 0 : s.y, w = (R ? rw : s.x + s.w) - x0, h = (B ? rh : s.y + s.h) - y0;
-      rect(g, x0, y0, w, h, st ? '#1e1712' : '#1b0e0a');
-      // un edificio in mezzo alla stanza ha il tetto piu chiaro: non deve sembrare una buca
-      if (wallTex(g, theme, x0, y0, w, h)) rect(g, x0, y0, w, h, L || R || T || B ? 'rgba(12,6,4,0.72)' : 'rgba(20,10,6,0.5)');
+      massTop(g, x0, y0, w, h);
     }
     each(function (xa, xb, ya, yb) {
       const L = xa <= A.x0 + 1, R = xb >= A.x1 - 1;
