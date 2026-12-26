@@ -29,7 +29,7 @@ Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 4. Il negozio è di gran lunga la cosa fatta meglio (animazione e stile): prenderlo come riferimento.
 5. Vuole animazioni più lineari e progressive (da chiarire quali).
 
-**In attesa di ok (punti 1 e 2):** bozza di saloon alla Gungeon in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js` (solo sfondo, arredi finti; non e' nel gioco). Regole proposte: niente cornici dorate, blocchi con facciata alta 40 unita' (stesso ingombro), zoccolo ai muri, tappeto che divide il pavimento, arredi visti dall'alto e appoggiati a qualcosa.
+**In attesa di ok (punti 1 e 2):** bozza di saloon alla Gungeon in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js` (solo sfondo, arredi finti; non e' nel gioco). Stessa bozza nella Gola: `docs/stanza-gungeon/confronto_gola.png` (`gola.js`). Attenzione: il binario disegnato somiglia al pericolo dei carrelli, se si approva va cambiato con una pista di terra o usato solo nelle stanze coi carrelli. Regole proposte: niente cornici dorate, blocchi con facciata alta 40 unita' (stesso ingombro), zoccolo ai muri, tappeto che divide il pavimento, arredi visti dall'alto e appoggiati a qualcosa.
 
 ## Armi primarie
 
