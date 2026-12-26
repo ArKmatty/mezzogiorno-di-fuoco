@@ -701,6 +701,16 @@ test('sfondi: resta in memoria solo la stanza in cui si e', function () {
   assert.ok(g.run('!!G.room.bg && G.rooms[b].bg === null'));
 });
 
+test('a terra restano bossoli e bruciature, anche cambiando stanza', function () {
+  const g = loadGame();
+  g.run(HELPERS);
+  g.run('goCombat(); G.enemies = []; tryFire(G.player); addBoom(G.player.x, G.player.y, 40, 0.3); for (let i = 0; i < 90; i++) updateParticles(1 / 60);');
+  assert.strictEqual(g.run('G.casings.length'), 0);
+  assert.strictEqual(g.run('G.room.stains.length'), 2);
+  g.run('var a = G.node; var b = G.floorPlan.nodes.find(function (n) { return n.id !== a; }).id; enterNode(1, b, {}); enterNode(1, a, {});');
+  assert.strictEqual(g.run('G.room.stains.length'), 2);
+});
+
 test('il candelotto che uccide il boss non blocca il gioco con altre cariche in volo', function () {
   const g = loadGame();
   g.run(HELPERS);

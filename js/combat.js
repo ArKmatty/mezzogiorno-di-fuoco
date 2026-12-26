@@ -107,7 +107,7 @@ function killEnemy(e, ang) {
   G.hitstop = Math.max(G.hitstop, 0.08);
   if (e.type !== 'boss') G.slowT = Math.max(G.slowT || 0, others === 0 ? 0.22 : 0.11);
   // bossolo che salta via dal corpo
-  G.casings.push({ x: e.x, y: e.y - 6, h: 8, vh: 80 + Math.random() * 30, vx: (Math.random() - 0.5) * 80, vy: -10 - Math.random() * 10, ang: Math.random() * TAU, va: (Math.random() - 0.5) * 14, life: 2.2, landed: false, spin: 2 });
+  G.casings.push({ x: e.x, y: e.y - 6, h: 8, vh: 80 + Math.random() * 30, vx: (Math.random() - 0.5) * 80, vy: -10 - Math.random() * 10, ang: Math.random() * TAU, va: (Math.random() - 0.5) * 14 });
   Sfx.play('kill', e.x);
   addShake(CFG.shake.enemyDeath, CFG.shake.enemyDeathT);
   if (e.type === 'boss') {
@@ -343,13 +343,9 @@ function updateParticles(dt) {
   for (let i = G.ghosts.length - 1; i >= 0; i--) { const q = G.ghosts[i]; q.life -= dt; if (q.life <= 0) G.ghosts.splice(i, 1); }
   for (let i = G.casings.length - 1; i >= 0; i--) {
     const c = G.casings[i];
-    c.life -= dt;
-    if (c.life <= 0) { G.casings.splice(i, 1); continue; }
     c.x += c.vx * dt; c.y += c.vy * dt; c.ang += c.va * dt;
-    if (!c.landed) {
-      c.h += c.vh * dt; c.vh -= 420 * dt;
-      if (c.h <= 0) { c.h = 0; if (c.vh < -60) { c.vh = -c.vh * 0.4; c.vx *= 0.5; c.vy *= 0.5; } else { c.landed = true; c.vh = 0; c.vx = 0; c.vy = 0; } }
-    }
+    c.h += c.vh * dt; c.vh -= 420 * dt;
+    if (c.h <= 0) { c.h = 0; if (c.vh < -60) { c.vh = -c.vh * 0.4; c.vx *= 0.5; c.vy *= 0.5; } else { leaveMark({ x: c.x, y: c.y, up: Math.abs(Math.sin(c.ang)) > 0.7 }); G.casings.splice(i, 1); } }
   }
   for (let i = G.hats.length - 1; i >= 0; i--) {
     const h = G.hats[i];

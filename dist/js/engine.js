@@ -190,6 +190,16 @@ function ramEnemy(pr) {
 }
 
 // ---------------- pozze di whisky: si incendiano e bruciano solo i banditi ----------------
+// bossoli e bruciature restano a terra, dipinti sullo sfondo; nel dirupo si perdono
+function leaveMark(m) {
+  const room = G.room; if (!room || (hitCollider(m.x, m.y, 1, true) && !hitCollider(m.x, m.y, 1))) return;
+  (room.stains || (room.stains = [])).push(m);
+  if (room.bg) ART.mark(room.bg.getContext('2d'), m);
+}
+function addBoom(x, y, r, life) {
+  G.booms.push({ x: x, y: y, r: r, life: life, max: life });
+  leaveMark({ x: x, y: y, r: r * 0.6, seed: Math.floor(Math.random() * 1e6) });
+}
 function spillWhisky(x, y) {
   const room = G.room; if (!room) return;
   (room.puddles || (room.puddles = [])).push({ x: x, y: y, r: 30, t: 0, burn: 0, tick: 0, seed: Math.random() * 1000 });
@@ -212,7 +222,7 @@ function updatePuddles(dt) {
       continue;
     }
     q.burn -= dt; q.tick -= dt;
-    if (q.burn <= 0) { list.splice(i, 1); continue; }
+    if (q.burn <= 0) { leaveMark({ x: q.x, y: q.y, r: q.r * 0.8, seed: Math.floor(q.seed) }); list.splice(i, 1); continue; }
     if (Math.random() < dt * 22) spawnSpark(q.x + (Math.random() - 0.5) * q.r * 1.6, q.y + (Math.random() - 0.5) * q.r, 0, -36 - Math.random() * 40, Math.random() < 0.5 ? '#ffd24a' : '#ff7a2a', 0.35, 3);
     if (q.tick > 0) continue;
     q.tick = 0.7;
@@ -950,7 +960,7 @@ function updateBombs(dt) {
   }
 }
 function explodeBomb(b) {
-  G.booms.push({ x: b.tx, y: b.ty, r: b.r, life: 0.34, max: 0.34 });
+  addBoom(b.tx, b.ty, b.r, 0.34);
   Sfx.play('explosion', b.tx);
   addShake(4.5, 0.26);
   G.hitstop = Math.max(G.hitstop, 0.03);
@@ -994,7 +1004,7 @@ function explodeKeg(pr) {
   if (!pr || pr.state === 'broken') return;
   const cx = pr.x, cy = pr.y;
   pr.state = 'broken'; pr.fuse = -1; pr.brokenT = 0;
-  G.booms.push({ x: cx, y: cy, r: 74, life: 0.34, max: 0.34 });
+  addBoom(cx, cy, 74, 0.34);
   Sfx.play('explosion', cx); addShake(5.5, 0.3); G.hitstop = Math.max(G.hitstop, 0.035);
   spawnDust(cx, cy, 8, 'big');
   for (let i = 0; i < 18; i++) { const a = Math.random() * TAU, sp = 60 + Math.random() * 190; spawnSpark(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp - 30, i % 3 === 0 ? '#ffd24a' : i % 2 ? '#e8761e' : '#ff5a3c', 0.5, i % 3 === 0 ? 3 : 2); }
@@ -1040,13 +1050,13 @@ function explodeKeg(pr) {
 function igniteMolotov(b) {
   const r = b.r || 30, life = b.fireLife || 3.2;
   G.fires.push({ x: b.tx, y: b.ty, r: r, life: life, max: life, t: 0, seed: Math.random() * 1000 });
-  G.booms.push({ x: b.tx, y: b.ty, r: r * 0.85, life: 0.24, max: 0.24 });
+  addBoom(b.tx, b.ty, r * 0.85, 0.24);
   Sfx.play('ignite', b.tx); addShake(2.2, 0.14);
   for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, sp = 30 + Math.random() * 120; spawnSpark(b.tx, b.ty, Math.cos(a) * sp, Math.sin(a) * sp - 34, i % 2 ? '#ffd24a' : '#ff7a2a', 0.42, i % 3 === 0 ? 3 : 2); }
   spawnDust(b.tx, b.ty, 3, 'dash');
 }
 function boomStrike(s) {
-  G.booms.push({ x: s.x, y: s.y, r: s.r + 6, life: 0.3, max: 0.3 });
+  addBoom(s.x, s.y, s.r + 6, 0.3);
   Sfx.play('explosion', s.x); addShake(3.6, 0.2); G.hitstop = Math.max(G.hitstop, 0.02);
   if (s.friendly && synOn('rogo')) addFlame(s.x, s.y, 28, 2.6);
   spawnDust(s.x, s.y, 6, 'big');
@@ -1341,7 +1351,7 @@ function shotKick(p, def, baseA, mx, my, n) {
   // screen shake solo per i colpi importanti (armi pesanti), non per il revolver
   if ((def.shake || 0) >= 1.6) addShake(def.shake, CFG.shake.shootT);
   const ca = baseA + Math.PI / 2 + (Math.random() - 0.5) * 0.6;
-  G.casings.push({ x: mx, y: my, h: 9, vh: 70 + Math.random() * 30, vx: Math.cos(ca) * (40 + Math.random() * 30), vy: Math.sin(ca) * (22 + Math.random() * 16) - 6, ang: Math.random() * TAU, va: (Math.random() - 0.5) * 16, life: 2.2, landed: false, spin: 2 });
+  G.casings.push({ x: mx, y: my, h: 9, vh: 70 + Math.random() * 30, vx: Math.cos(ca) * (40 + Math.random() * 30), vy: Math.sin(ca) * (22 + Math.random() * 16) - 6, ang: Math.random() * TAU, va: (Math.random() - 0.5) * 16 });
   const tip = gunTip(p, baseA);
   spawnSmoke(tip.x + Math.cos(baseA) * 4, tip.y + Math.sin(baseA) * 4, n > 1 ? 1.5 : 1);
   spawnSmoke(tip.x + (Math.random() - 0.5) * 5, tip.y - 2, n > 1 ? 1.2 : 0.8);

@@ -1141,6 +1141,21 @@
   // l'ordine delle zone cambia a ogni corsa
   const ENVS = ['paese', 'gola', 'missione', 'forte'];
   let envName = null;
+  // segni che restano a terra: stanno in room.stains e si ridipingono quando lo sfondo si rifa'
+  function mark(g, m) {
+    if (!m.r) { // bossolo
+      const x = Math.round(m.x), y = Math.round(m.y), up = m.up;
+      rect(g, x - 1, y, up ? 2 : 4, up ? 4 : 2, '#3a2408'); rect(g, x, y, up ? 1 : 2, up ? 2 : 1, '#c8982f');
+      return;
+    }
+    // bruciatura: tessere da 2 px, piena al centro e sbrecciata sul bordo
+    const rand = rng(m.seed), r = m.r, ry = r * 0.66;
+    for (let y = -Math.ceil(ry); y < ry; y += 2) for (let x = -Math.ceil(r); x < r; x += 2) {
+      const d = Math.hypot((x + 1) / r, (y + 1) / ry) + (rand() - 0.5) * 0.45;
+      if (d < 1) rect(g, Math.round(m.x) + x, Math.round(m.y) + y, 2, 2, d < 0.55 ? 'rgba(24,10,6,0.42)' : 'rgba(30,14,8,0.24)');
+    }
+  }
+
   function buildBackground(room) {
     envName = room.floor && typeof floorAreaIndex === 'function' ? ENVS[floorAreaIndex(room.floor)] || null : null;
     if (typeof SCENERY !== 'undefined') SCENERY.setEnv(envName);
@@ -1188,6 +1203,7 @@
     // interni del Paese e tutto il Forte: muri e blocchi visti dall'alto (js/saloon.js)
     const above = (envName === 'forte' || (envName === 'paese' && room.theme === 'saloon')) && ART.saloon && ART.saloon.paint(g, room, envName);
     if (!gorge && !above) { paintVoid(g, room.solids, room.theme, rw, rh); paintMass(g, room.solids, room.theme, rw, rh); }
+    (room.stains || []).forEach((m) => mark(g, m));
     // il menu e il rifugio restano com'erano
     envName = null;
     if (typeof SCENERY !== 'undefined') SCENERY.setEnv(null);
@@ -1196,6 +1212,7 @@
 
   Object.assign(ART, {
     buildBackground,
+    mark,
     propCenter,
     paintProp,
     PROP_PAINTERS,

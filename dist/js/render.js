@@ -728,15 +728,9 @@ function drawGroundFx(g, t) {
   for (let i = 0; i < G.casings.length; i++) {
     const c = G.casings[i];
     const x = Math.round(c.x), y = Math.round(c.y - c.h);
-    if (c.landed) {
-      g.globalAlpha = clamp(c.life, 0, 1);
-      ART.rect(g, x - 1, y, 4, 2, '#3a2408'); ART.rect(g, x, y, 2, 1, '#e8b43a');
-    } else {
-      g.save();
-      g.globalAlpha = clamp(c.life, 0, 1);
-      g.translate(x, y); g.rotate(c.ang); ART.rect(g, -3, -2, 6, 4, '#3a2408'); ART.rect(g, -2, -1, 4, 2, '#d49a2a'); ART.rect(g, -1, -1, 2, 1, '#f8e690');
-      g.restore();
-    }
+    g.save();
+    g.translate(x, y); g.rotate(c.ang); ART.rect(g, -3, -2, 6, 4, '#3a2408'); ART.rect(g, -2, -1, 4, 2, '#d49a2a'); ART.rect(g, -1, -1, 2, 1, '#f8e690');
+    g.restore();
   }
   g.globalAlpha = 1;
   for (let i = 0; i < G.air.length; i++) {
