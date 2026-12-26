@@ -31,7 +31,7 @@ Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 
 **Punti 1 e 2, stile alla Gungeon (approvato):** la Gola è montata e pubblicata (`js/gorge.js`): tutte le forme, stanze a L, arena, bottega, porte aperte e chiuse, carrelli e binario nuovi. Da provare giocando. Restano di fronte, nella Gola: fieno, abbeveratoio, staccionata, cataste di tronchi, carro.
 
-Poi il saloon: bozza in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js`. Idee: niente cornici dorate, blocchi con facciata alta, zoccolo ai muri, tappeto che divide il pavimento, arredi dall'alto appoggiati a qualcosa. Conviene farsi generare prima i disegni, come per la Gola (`converti.py`, `esporta.py`).
+**In corso, il saloon:** arredi dall'alto (piano visibile, facciata bassa), scelti dall'utente come primo luogo da rifare. Aspettiamo tre immagini generate da lui; richieste, misure e montaggio in `docs/stanza-gungeon/richieste-saloon.md` (non in un commit), bozza in `confronto.png` lì accanto. Quando arrivano: `converti.py` ed `esporta.py` in `noonfire-arte/stanze/gungeon/`, confronto con i vecchi, ok, montaggio. Ingombri e posizioni non cambiano. Niente cornici dorate.
 
 **Richieste dell'utente oltre al saloon (piano proposto, manca l'ok):**
 - Ombre: **fatte e pubblicate** (un solo sistema, versione leggera scelta dall'utente). Da controllare giocando: nemici contro il pavimento (ombra da 0,55 a 0,24, resta l'anello).
