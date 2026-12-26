@@ -19,7 +19,7 @@ Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come ver
 2. 1.1 parete della missione fatta e pubblicata (400x300, immagine generata dall'utente, tutta terracotta; sorgenti in `noonfire-arte/stanze/parete_missione/`, `conv.py`). Nel rapporto restano 4.3 crepa, 5.2 proiettili per boss, 4.2 arene uniche (serve l'ok).
 3. Passo 2 delle armi primarie: derringer.
 
-## Segnalazioni dell'utente dal gioco (26/12, solo annotate: non ancora affrontate)
+## Segnalazioni dell'utente dal gioco (26/12)
 
 Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 
@@ -28,6 +28,8 @@ Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 3. Linea verticale nella tempesta: corretta (`drawFog` in `js/render.js`, centro della nebbia agganciato ai pixel).
 4. Il negozio è di gran lunga la cosa fatta meglio (animazione e stile): prenderlo come riferimento.
 5. Vuole animazioni più lineari e progressive (da chiarire quali).
+
+**In attesa di ok (punti 1 e 2):** bozza di saloon alla Gungeon in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js` (solo sfondo, arredi finti; non e' nel gioco). Regole proposte: niente cornici dorate, blocchi con facciata alta 40 unita' (stesso ingombro), zoccolo ai muri, tappeto che divide il pavimento, arredi visti dall'alto e appoggiati a qualcosa.
 
 ## Armi primarie
 
