@@ -4,6 +4,8 @@
 
 Si lavora su un worktree e si pubblica con `git push origin HEAD:main`. Come verificare: i quattro comandi in `CLAUDE.md`; per guardare, `index.html?debug` (`window.__mdf`). Sorgenti dei disegni in `~/.claude/noonfire-arte/`.
 
+**Prossimo lavoro (scelto dall'utente il 26/12):** animazioni di più, più fluide e continue (vedi "Animazioni più fluide e continue" sotto e il punto 5 delle segnalazioni). Partire da un piano.
+
 ## Stato adesso
 
 **Machete pubblicato su `main`**, con i quattro punti corretti; da provare giocando (portata 52, angolo della lama a riposo). Si lavora nel worktree `~/.freebuff/worktrees/3f96f49c/7f82e5c5342615d5ed6131e9fdc926e18f642b698b07127a`.
