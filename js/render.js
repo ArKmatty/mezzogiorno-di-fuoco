@@ -960,6 +960,7 @@ function drawChamberPips(g, t) {
   const p = G.player; if (!p || p.dead || primDef(p).melee) return;
   if (G.state !== 'playing' && G.state !== 'transitionIn') return;
   const st = chamberPipState(p), n = st.max, rad = 30;
+  if (!st.reloading && st.filled >= n) return;
   const active = p.active === 'primary';
   const blink = G.emptyFlash > 0 && Math.floor(t * 22) % 2 === 0;
   const prog = st.reloading ? st.k * (n - st.filled) : 0;
