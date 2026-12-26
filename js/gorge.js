@@ -16,7 +16,7 @@
     for (let j = -ry; j <= ry; j++) { const w = Math.round(rx * Math.sqrt(1 - (j * j) / ((ry + 0.4) * (ry + 0.4)))); box(g, cx - w, cy + j, w * 2, 1, col); }
   };
   const pebble = function (g, x, y, r) {
-    disc(g, x + 2, y + 2, r, Math.max(1, r - 1), 'rgba(20,8,6,0.45)');
+    disc(g, x + 2, y + 2, r, Math.max(1, r - 1), ART.SHADOW);
     disc(g, x, y, r, Math.max(1, r - 1), '#7a4632');
     disc(g, x - 1, y - 1, Math.max(1, r - 2), Math.max(1, r - 2), '#b47650');
   };
@@ -68,8 +68,7 @@
       if (r > b.x1 - 4) r += 34;
       if (y < b.y0) y -= 16;
       if (d > b.y1) d += 76;
-      box(g, r - 3, y + 34, 10, foot - y - 36, 'rgba(16,4,4,0.38)');
-      disc(g, (x + r) / 2 + 8, foot - 3, (r - x) / 2 + 3, 12, 'rgba(16,4,4,0.45)');
+      box(g, x + 7, y + 34, r - x, foot - y - 30, ART.SHADOW);
       g.drawImage(mesa(r - x, d - y), x, y);
       for (let i = 0; i < (r - x) / 24; i++) pebble(g, x + rand() * (r - x), foot + 2 + rand() * 6, 2 + Math.floor(rand() * 3));
     });
@@ -101,7 +100,7 @@
   function paintRim(g, room, b, w, h, rand) {
     const pts = rim(room, b, w, h, rand);
     const trace = function () { g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); };
-    g.save(); g.translate(7, 8); trace(); g.fillStyle = 'rgba(16,4,4,0.4)'; g.fill(); g.restore();
+    g.save(); g.translate(7, 8); trace(); g.fillStyle = ART.SHADOW; g.fill(); g.restore();
     g.save(); trace(); g.clip(); rock(g, 0, 0, w, h); box(g, 0, 0, w, h, 'rgba(42,12,10,0.5)'); g.restore();
     trace(); g.lineWidth = 4; g.strokeStyle = K; g.stroke();
     // sassi caduti lungo il bordo: niente filo continuo, che sembrava una recinzione
@@ -132,7 +131,7 @@
         if (!im || room.solids.some(function (s) { return s.kind === 'mass' && s.y < a.y0 + 9 && mx > s.x - 24 && mx < s.x + s.w + 24; })) return;
         // questi disegni sono piu' fini: 3 pixel per unita'
         const x = Math.round(mx / U), dw = im.width / 2, dh = im.height / 2;
-        disc(g, x + 5, b.y0 + 17, Math.round(dw / 2), 4, 'rgba(14,4,4,0.5)');
+        disc(g, x + 5, b.y0 + 17, Math.round(dw / 2), 4, ART.SHADOW);
         g.drawImage(im, Math.round(x - dw / 2), b.y0 + 19 - dh, dw, dh);
       });
     }

@@ -509,7 +509,7 @@
       const w = (IMG[name].width * PX) / ART.RS, h = (IMG[name].height * PX) / ART.RS;
       g.save();
       g.imageSmoothingEnabled = false;
-      ART.ell(g, cx + 1.5, base - 2, w * 0.52, 4, 'rgba(0,0,0,0.28)');
+      ART.shadow(g, cx, base - 2, w / 2);
       g.drawImage(IMG[name], cx - w / 2, base - h, w, h);
       g.restore();
     };

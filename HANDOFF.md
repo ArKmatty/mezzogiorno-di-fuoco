@@ -34,7 +34,7 @@ Schermate in `~/.claude/noonfire-arte/segnalazioni-2026-12-26/`.
 Poi il saloon: bozza in `docs/stanza-gungeon/confronto.png` (non in un commit), sorgente `noonfire-arte/stanze/gungeon/bozza.js`. Idee: niente cornici dorate, blocchi con facciata alta, zoccolo ai muri, tappeto che divide il pavimento, arredi dall'alto appoggiati a qualcosa. Conviene farsi generare prima i disegni, come per la Gola (`converti.py`, `esporta.py`).
 
 **Richieste dell'utente oltre al saloon (piano proposto, manca l'ok):**
-- Ombre a caso. Oggi convivono tre sistemi: sagoma spostata per gli arredi (`cast` in `js/scenery.js`, sembra sospesa), ellissi per personaggi e oggetti con opacità diverse (0,12-0,55, `js/render.js`), rettangolo più ellisse per i massi (`js/gorge.js`). Proposta: una funzione sola, ombra che parte dalla base, stesso colore, opacità e direzione.
+- Ombre: **fatte e pubblicate** (un solo sistema, versione leggera scelta dall'utente). Da controllare giocando: nemici contro il pavimento (ombra da 0,55 a 0,24, resta l'anello).
 - Arredi tutti di fronte: da ridisegnare con il piano visibile dall'alto e la facciata bassa, per tutti i luoghi.
 - Animazioni più fluide e continue. Oggi: fermo e passo 8 fotogrammi, sparo 3, colpito 2, cambio di posa secco; porte che scattano da chiuse ad aperte (`openT` < 0,5), arredi immobili.
 

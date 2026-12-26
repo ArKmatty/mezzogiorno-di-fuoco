@@ -229,7 +229,7 @@
       // sgabelli sul lato cliente
       for (let sy = y + 16; sy < y + h - 8; sy += 28) {
         const cx = side === 'right' ? x + w + 7 : x - 7;
-        ell(g, cx + 1, sy + 1.5, 6, 5.5, 'rgba(0,0,0,0.25)');
+        ell(g, cx + 1, sy + 1.5, 6, 5.5, ART.SHADOW);
         ell(g, cx, sy, 6.2, 6.0, '#1d110b');
         ell(g, cx, sy, 5.2, 5.0, '#8a5530');
         ell(g, cx - 0.6, sy - 0.6, 3.6, 3.2, '#b0743c');
@@ -266,7 +266,7 @@
 
     table(g, p, rand) {
       const cx = p.x, cy = p.y, r = p.r;
-      ell(g, cx + 2, cy + 2.5, r + 1, r, 'rgba(0,0,0,0.24)');
+      ell(g, cx + 2, cy + 2.5, r + 1, r, ART.SHADOW);
       ell(g, cx, cy, r + 2, r + 2, '#1d110b');
       ell(g, cx, cy, r, r, '#7a4a28');
       ell(g, cx, cy, r - 1, r - 1, '#9c6238');
@@ -298,7 +298,7 @@
 
     barrel(g, p) {
       const cx = p.x, cy = p.y, r = p.r || 10;
-      ell(g, cx + 1.5, cy + 2, r + 0.5, r * 0.85, 'rgba(0,0,0,0.26)');
+      ell(g, cx + 1.5, cy + 2, r + 0.5, r * 0.85, ART.SHADOW);
       ell(g, cx, cy, r + 1.6, r + 1.6, '#1d110b');
       ell(g, cx, cy, r, r, '#8a5530');
       ell(g, cx, cy, r - 2, r - 2, '#3b414d');
@@ -313,7 +313,7 @@
     powder(g, p) {
       // botte di polvere da sparo: rossa, con teschio e simbolo di pericolo
       const cx = p.x, cy = p.y, r = p.r || 10;
-      ell(g, cx + 1.5, cy + 2, r + 0.5, r * 0.85, 'rgba(0,0,0,0.28)');
+      ell(g, cx + 1.5, cy + 2, r + 0.5, r * 0.85, ART.SHADOW);
       ell(g, cx, cy, r + 1.6, r + 1.6, '#1d110b');
       ell(g, cx, cy, r, r, '#a82a24');
       ell(g, cx, cy, r - 1.8, r - 1.8, '#c23a30');
@@ -332,7 +332,7 @@
 
     crate(g, p) {
       const x = p.x, y = p.y, w = p.w, h = p.h;
-      rect(g, x + 2, y + h - 1, w, 3, 'rgba(0,0,0,0.25)');
+      rect(g, x + 2, y + h - 1, w, 3, ART.SHADOW);
       rect(g, x - 2, y - 2, w + 4, h + 4, '#1d110b');
       rect(g, x, y, w, h, '#9c6a3c');
       rect(g, x, y, w, 3, '#c98f4e');
@@ -364,7 +364,7 @@
 
     cactus(g, p, rand) {
       const cx = p.x, cy = p.y, r = p.r;
-      ell(g, cx + 1.5, cy + 2, r + 1, r * 0.85, 'rgba(0,0,0,0.24)');
+      ell(g, cx + 1.5, cy + 2, r + 1, r * 0.85, ART.SHADOW);
       // spine sul bordo
       for (let k = 0; k < 12; k++) {
         const a = k / 12 * TAU + 0.3;
@@ -393,7 +393,7 @@
     rock(g, p, rand) {
       const cx = p.x, cy = p.y, r = p.r;
       const ox = rand() < 0.5 ? 1 : -1;
-      ell(g, cx + 2, cy + 2.5, r + 1, r * 0.82, 'rgba(0,0,0,0.25)');
+      ell(g, cx + 2, cy + 2.5, r + 1, r * 0.82, ART.SHADOW);
       ell(g, cx, cy, r + 1.4, r * 0.86 + 1.4, '#241d18');
       ell(g, cx, cy, r, r * 0.86, '#6e6255');
       ell(g, cx - 1.2, cy - 1.2, r * 0.86, r * 0.7, '#8d8072');
@@ -411,7 +411,7 @@
 
     trough(g, p, rand) {
       const x = p.x, y = p.y, w = p.w, h = p.h;
-      rect(g, x + 2, y + h, w, 3, 'rgba(0,0,0,0.25)');
+      rect(g, x + 2, y + h, w, 3, ART.SHADOW);
       rect(g, x - 2, y - 2, w + 4, h + 4, '#1d110b');
       rect(g, x, y, w, h, '#7a4e2c');
       rect(g, x, y, w, 2, '#c98f4e');
@@ -430,7 +430,7 @@
 
     hay(g, p, rand) {
       const x = p.x, y = p.y, w = p.w, h = p.h;
-      rect(g, x + 2, y + h - 1, w, 3, 'rgba(0,0,0,0.24)');
+      rect(g, x + 2, y + h - 1, w, 3, ART.SHADOW);
       rect(g, x - 2, y - 2, w + 4, h + 4, '#1d110b');
       rect(g, x, y, w, h, '#d4a23c');
       rect(g, x, y, w, 2, '#f0c65a');
@@ -444,7 +444,7 @@
 
     chair(g, p) {
       const cx = p.x, cy = p.y, r = p.r || 6;
-      ell(g, cx + 1, cy + 1.5, r + 0.6, r * 0.8 + 0.4, 'rgba(0,0,0,0.22)');
+      ell(g, cx + 1, cy + 1.5, r + 0.6, r * 0.8 + 0.4, ART.SHADOW);
       ell(g, cx, cy, r + 1.4, r + 1.4, '#1d110b');
       ell(g, cx, cy, r, r, '#9c6238');
       ell(g, cx - 0.8, cy - 0.8, r - 2.2, r - 2.2, '#c98f4e');
@@ -457,7 +457,7 @@
 
     stool(g, p) {
       const cx = p.x, cy = p.y, r = p.r || 5.5;
-      ell(g, cx + 1, cy + 1.5, r + 0.5, r * 0.8 + 0.3, 'rgba(0,0,0,0.24)');
+      ell(g, cx + 1, cy + 1.5, r + 0.5, r * 0.8 + 0.3, ART.SHADOW);
       ell(g, cx, cy, r + 1.3, r + 1.3, '#1d110b');
       ell(g, cx, cy, r, r, '#8a5530');
       ell(g, cx - 0.6, cy - 0.6, r - 1.8, r - 1.8, '#b0743c');
@@ -473,7 +473,7 @@
 
     wagon(g, p, rand) {
       const x = p.x, y = p.y, w = p.w, h = p.h;
-      ell(g, x + w / 2 + 2, y + h + 1, w / 2 + 1, 6, 'rgba(0,0,0,0.24)');
+      ell(g, x + w / 2 + 2, y + h + 1, w / 2 + 1, 6, ART.SHADOW);
       for (const wy of [y + 9, y + h - 9]) {
         ell(g, x - 1, wy, 6.5, 6.5, '#1d110b');
         ell(g, x - 1, wy, 5.2, 5.2, '#3a2a1e');
@@ -512,7 +512,7 @@
 
   // tende e panni stesi: bloccano la vista ma si attraversano
   function drapePost(g, x, y) {
-    ell(g, x, y + 1, 5, 2, 'rgba(14,8,5,0.35)');
+    ART.shadow(g, x, y + 1, 5);
     rect(g, x - 3, y - 13, 6, 14, '#1d110b');
     rect(g, x - 2, y - 12, 4, 12, '#6b4526');
     rect(g, x - 2, y - 12, 1, 12, '#94663a');
@@ -590,7 +590,7 @@
     const vert = h > w, st = theme === 'street';
     const img = SCENERY.get((st ? 'telo' : 'tenda') + (vert ? '_stretta' : ''));
     const narrow = SCENERY.get(st ? 'telo_stretto' : 'tenda_stretta');
-    g.save(); g.globalAlpha = 0.25; rect(g, x + 2, y + 4, w, h, '#140b07'); g.restore();
+    ART.shadowBox(g, x, y, w, h);
     if (vert) {
       if (!narrow) return false;
       stretch(g, narrow, x + Math.round(w / 2) - 10, y - 16, h + 22, 20, 30, true);
@@ -613,7 +613,7 @@
       const vert = h > w, len = vert ? h : w, thick = vert ? w : h;
       // tela grezza in strada, velluto scuro nel saloon
       const pal = theme === 'street' ? ['#8f7650', '#ab9268', '#c4ac80'] : ['#46121a', '#601b22', '#7a2a2e'];
-      g.save(); g.globalAlpha = 0.25; rect(g, x + 3, y + 5, w, h, '#140b07'); g.restore();
+      ART.shadowBox(g, x, y, w, h);
       cloth(g, x, y, len, thick, vert, pal, rand);
       if (theme !== 'street') { // filo d'oro lungo l'orlo
         if (vert) rect(g, x + w - 4, y + 2, 1, h - 4, '#a8803a'); else rect(g, x + 2, y + h - 4, w - 4, 1, '#a8803a');
@@ -903,7 +903,7 @@
       return;
     }
     if (s.kind === 'pillar') {
-      rect(g, x + 3, y + h, w, 4, 'rgba(0,0,0,0.22)');
+      rect(g, x + 3, y + h, w, 4, ART.SHADOW);
       rect(g, x + 1, y + 1, w, h, '#150b07');
       rect(g, x + 3, y + 3, w - 4, h - 4, st ? '#a37a4c' : '#8a5530');
       rect(g, x + 5, y + 5, w - 8, h - 8, st ? '#b8905e' : '#9c6238');
@@ -914,7 +914,7 @@
       return;
     }
     // muro interno (ala, corridoio, angolo cieco)
-    rect(g, x + 4, y + h, w, 5, 'rgba(0,0,0,0.22)');
+    rect(g, x + 4, y + h, w, 5, ART.SHADOW);
     rect(g, x - 2, y - 2, w + 4, h + 4, '#150b07');
     if (wallTex(g, theme, x, y, w, h)) {
       rect(g, x, y + h - 6, w, 6, 'rgba(12,6,4,0.45)');
@@ -955,7 +955,7 @@
       for (let yy = dy; yy < dy + dh; yy += th) for (let xx = dx; xx < dx + dw; xx += tw) g.drawImage(img, 0, 0, img.width, srcH, xx, yy, tw + 0.3, th + 0.3);
       g.restore();
     };
-    g.save(); g.globalAlpha = 0.3; rect(g, x + 3, y + 5, w, h, '#140b07'); g.restore();
+    ART.shadowBox(g, x, y, w, h);
     rect(g, x - 1, y - 1, w + 2, h + 2, '#1d110b');
     // della cima solo le assi (senza il bordo), altrimenti ripetendola vengono righe
     if (h > fh) { tile(top, x, y, w, h - fh, 14, 42); rect(g, x, y + h - fh - 2, w, 2, 'rgba(255,220,170,0.22)'); }

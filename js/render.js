@@ -253,7 +253,7 @@ function drawPlank(g, pr) {
   const y = Math.round(pr.y), w = Math.round(pr.w), h = Math.round(pr.h), fy = y + h - H;
   // l'ombra non si somma dove i pezzi si toccano
   const up = pr.low ? 0 : H, sy = pr.ju && !pr.low ? y + 2 : y - up + 2;
-  ART.rect(g, x + 3, sy, pr.jr ? w - 3 : w, y + h + 2 - sy, 'rgba(28,11,8,0.38)');
+  ART.rect(g, x + 3, sy, pr.jr ? w - 3 : w, y + h + 2 - sy, ART.SHADOW);
   // bordo scuro solo dove la parete finisce: i pezzi vicini si leggono come uno solo
   const l = pr.jl ? x : x + 1, r = pr.jr ? x + w : x + w - 1;
   ART.rect(g, x, y - up, w, h + up, '#1d110b');
@@ -301,9 +301,7 @@ function drawRubble(g, pr) {
     return;
   }
   const n = big ? 7 : 4;
-  // ombra morbida: due ellissi leggere sovrapposte
-  ART.ell(g, cx, cy + 2, big ? 16 : 10, big ? 7 : 4, 'rgba(28,11,8,0.12)');
-  ART.ell(g, cx, cy + 2, big ? 11 : 7, big ? 4 : 2.5, 'rgba(28,11,8,0.16)');
+  ART.shadow(g, cx, cy + 2, big ? 15 : 9);
   // foglio di 3 varianti affiancate, se il PNG c'e'
   const img = SCENERY.get(big ? 'prop_detriti' : 'prop_detriti_mini');
   if (img) {
@@ -399,7 +397,8 @@ function drawPedestal(g, c, t) {
   const stone = !inShop && SCENERY.get('prop_piedistallo');
   // altezza dell'oggetto dal piano: segue lo sprite (y - 22 con lo zoccolo disegnato a codice)
   const iy = stone ? y - 1 - Math.round(stone.height * 2 / 3) : y - 22;
-  ART.ell(g, x + 1, y + 8, inShop ? 22 : 15, inShop ? 8 : 5, inShop ? 'rgba(12,4,6,0.6)' : 'rgba(0,0,0,0.34)');
+  if (inShop) ART.ell(g, x + 1, y + 8, 22, 8, 'rgba(12,4,6,0.6)');
+  else ART.shadow(g, x, y + 8, 15);
   if (!c.open && !inShop) {
     g.save();
     g.globalAlpha = (0.2 + 0.08 * Math.sin(t * 3 + c.x)) * grow;
@@ -462,7 +461,7 @@ function drawChest(g, c, t) {
   const pal = c.kind === 'gold' ? CHEST_PAL_GOLD : c.kind === 'boss' ? CHEST_PAL_BOSS : CHEST_PAL_WOOD;
   const grow = c.spawnT > 0 ? clamp(1 - c.spawnT / 0.7, 0, 1) : 1;
   const bob = c.spawnT > 0 ? Math.round(Math.sin(t * 22) * 1.5) : 0;
-  ART.ell(g, x + 1, y + 7, 15, 5, 'rgba(0,0,0,0.34)');
+  ART.shadow(g, x, y + 7, 15);
   g.save();
   g.globalAlpha = (0.26 + 0.12 * Math.sin(t * 4 + c.x)) * grow;
   ART.ell(g, x, y - 4 + bob, 22, 17, 'rgb(' + pal.glow + ')');
@@ -541,7 +540,7 @@ function drawPickups(g, t) {
   for (let i = 0; i < G.pickups.length; i++) {
     const pk = G.pickups[i];
     const bob = pk.state === 'rest' ? Math.sin(t * 4 + pk.t) * 1.5 : 0;
-    ART.ell(g, pk.x + 1, pk.y + 3, pk.kind === 'coin' ? 4 : 7, pk.kind === 'coin' ? 2 : 3, 'rgba(0,0,0,0.26)');
+    ART.shadow(g, pk.x, pk.y + 3, pk.kind === 'coin' ? 4 : 7);
     const y = Math.round(pk.y - 6 - pk.h + bob), x = Math.round(pk.x);
     if (pk.kind === 'coin') {
       if (!itemFx(g, 'fx_dollaro', fxFrame('fx_dollaro', t, pk.t * 5), x, y + 2, { scale: pk.value > 4 ? 1.2 : 0.9 })) ART.ell(g, x, y + 2, 4, 4, '#e2ecf0');
@@ -772,7 +771,7 @@ function drawSpun(g, id, x, y, ang) {
 }
 function drawTumble(g, t) {
   const tw = G.tumble; if (!tw) return;
-  ART.ell(g, tw.x, tw.y + 8, 9, 3.5, 'rgba(0,0,0,0.25)');
+  ART.shadow(g, tw.x, tw.y + 8, 9);
   if (drawSpun(g, 'item_rotolante', Math.round(tw.x), Math.round(tw.y - 4), (tw.ph * Math.PI) / 2)) return;
   const f = ((Math.floor(tw.ph) % 4) + 4) % 4;
   g.drawImage(ART.tumble[f], 0, 0, 22 * ART.RS, 22 * ART.RS, Math.round(tw.x) - 11, Math.round(tw.y - 4) - 11, 22, 22);
@@ -806,7 +805,7 @@ function drawPlayer(g, t) {
   if (p.dead) {
     // l'ombra segue il corpo che cade all'indietro
     const slide = Math.min(1, G.deathT / 0.5) * 34 * (Math.cos(p.aim) < 0 ? 1 : -1);
-    ART.ell(g, x + 1 + slide, y + 8, 15, 5, 'rgba(0,0,0,0.28)');
+    ART.shadow(g, x + slide, y + 8, 15);
     const fall = (typeof SAVE === 'undefined' || !SAVE.skin || SAVE.skin === 'classico') && SCENERY.get('eroe_a_morte');
     if (fall) {
       // caduta a fotogrammi: piedi a (116, 82) in un riquadro 164x92, specchiata se guardava a sinistra
@@ -826,7 +825,7 @@ function drawPlayer(g, t) {
   }
   const rolling = p.rollT > 0;
   const tuck = rolling ? rollTuck(p) : 0;
-  ART.ell(g, x + 1, y + 7, 11 - 2 * tuck, 5.5 - 1.8 * tuck, 'rgba(0,0,0,0.30)');
+  ART.shadow(g, x, y + 7, 11 - 2 * tuck);
   if (rolling) {
     // scia di polvere dietro la capriola
     const k = 1 - clamp(p.rollT / CFG.player.rollTime, 0, 1);
@@ -997,14 +996,14 @@ function drawEntity(g, e, t) {
         const run = 40 * dt0 + 250 * dt0 * dt0, hu = 0.5;
         g.save(); g.globalAlpha = clamp((1 - dt0) / 0.4, 0, 1);
         g.translate(x + sd * run, y); g.scale(sd, 1);
-        ART.ell(g, 1, 7, 22, 6, 'rgba(0,0,0,0.35)');
+        ART.shadow(g, 0, 7, 22);
         g.drawImage(horse, Math.floor(dt0 * 20) % 8 * 184, 0, 184, 176, -92 * hu, f.feet - 162 * hu, 184 * hu, 176 * hu);
         g.restore();
       }
       g.globalAlpha = boss ? 1 : clamp(1 - (dt0 - 0.9) / 0.35, 0, 1);
       g.translate(x + Math.cos(e.killAng || 0) * 18 * q, y + Math.sin(e.killAng || 0) * 10 * q);
       g.scale(sd, 1);
-      ART.ell(g, 1 + (FACE_DOWN[e.type] ? 14 : f.shift) * lie, 7, f.rx + 9 * lie, f.ry, 'rgba(0,0,0,0.35)');
+      ART.shadow(g, (FACE_DOWN[e.type] ? 14 : f.shift) * lie, 7, f.rx + 9 * lie, f.ry);
       g.drawImage(fall, i * f.w, 0, f.w, f.h, -f.x * f.u, f.feet - f.y * f.u, f.w * f.u, f.h * f.u);
       g.restore();
       return;
@@ -1043,7 +1042,7 @@ function drawEntity(g, e, t) {
     g.restore();
     return;
   }
-  ART.ell(g, x + 1, y + 7, e.r + 4, Math.max(5, e.r * 0.7), 'rgba(0,0,0,0.55)');
+  ART.shadow(g, x, y + 7, e.r + 4, Math.max(5, e.r * 0.7));
   // anello a terra: legge subito il nemico
   {
     const ringCol = e.type === 'boss' ? (e.phase === 1 ? '#ffd24a' : e.phase === 2 ? '#ff8a3c' : '#ff5a4a') : (e.ally ? '#7fe07a' : e.elite ? '#ffd24a' : '#e0433f');
@@ -1330,7 +1329,7 @@ function drawBombs(g, t) {
   for (let i = 0; i < G.bombs.length; i++) {
     const b = G.bombs[i];
     drawPull(g, b, t);
-    ART.ell(g, b.x, b.y + 4, 5, 2.5, 'rgba(0,0,0,0.28)');
+    ART.shadow(g, b.x, b.y + 4, 5);
     const y = Math.round(b.y - b.h), x = Math.round(b.x);
     ART.ell(g, x, y - 2, 9, 9, 'rgba(255,214,120,0.34)');
     if (b.kind === 'whisky' && SCENERY.has('icon_whisky')) {
@@ -1361,7 +1360,7 @@ function drawHats(g) {
     if (!h.pal || !h.pal.hatOut) continue;
     g.save();
     g.globalAlpha = clamp(h.life / 0.6, 0, 1);
-    if (h.landed) ART.ell(g, h.x + 1, h.y + 3, 9, 4, 'rgba(0,0,0,0.25)');
+    if (h.landed) ART.shadow(g, h.x, h.y + 3, 9);
     ART.drawLooseHat(g, Math.round(h.x), Math.round(h.y - 4 - h.h), h.spin, h.landed ? 0.7 : Math.sin(h.spin * 1.6) * 0.6, h.pal);
     g.restore();
   }

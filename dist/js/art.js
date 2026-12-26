@@ -35,6 +35,11 @@ const ART = (function () {
   }
 
   // ellisse piena disegnata riga per riga, una riga per pixel: bordi netti
+  // un'ombra sola per tutto: luce in alto a sinistra, l'ombra parte dalla base e scivola a destra
+  const SHADOW = 'rgba(28,11,8,0.24)';
+  // oltre i 10 di raggio l'ellisse cresce meno dell'oggetto, se no sotto i pezzi larghi fa da tappeto
+  const shadow = (g, cx, base, rx, ry) => ell(g, cx + 2, base, rx > 10 ? 10 + (rx - 10) * 0.7 : rx, ry === undefined ? Math.min(5, Math.max(2, rx * 0.32)) : ry, SHADOW);
+  const shadowBox = (g, x, y, w, h) => rect(g, x + 3, y + 4, w, h, SHADOW);
   function ell(g, cx, cy, rx, ry, col) {
     const u = snapUnits;
     const icx = Math.round(cx * u), icy = Math.round(cy * u);
@@ -487,6 +492,7 @@ const ART = (function () {
     rng,
     rect,
     ell,
+    SHADOW, shadow, shadowBox,
     diamond,
     line,
     text,

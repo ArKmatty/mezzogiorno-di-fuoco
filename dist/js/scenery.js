@@ -278,30 +278,12 @@ var SCENERY = (function () {
     for (const id of [role + '_' + place + (st ? '_est' : '_int'), role + '_' + place, role]) if (art['arr_' + id]) return art['arr_' + id];
     return null;
   }
-  // una luce sola, in alto a sinistra: l'ombra e' la sagoma intera spostata in basso a destra
-  const shadows = new WeakMap();
-  const SHADE = { x: 8 / 3, y: 2, a: 0.38 };
-  function cast(g, img, x, y, w, h) {
-    let sil = shadows.get(img);
-    if (!sil) {
-      sil = document.createElement('canvas'); sil.width = img.width; sil.height = img.height;
-      const c = sil.getContext('2d');
-      c.drawImage(img, 0, 0);
-      c.globalCompositeOperation = 'source-in';
-      c.fillStyle = '#1c0b08'; c.fillRect(0, 0, sil.width, sil.height);
-      shadows.set(img, sil);
-    }
-    g.save();
-    g.imageSmoothingEnabled = false;
-    g.globalAlpha = SHADE.a;
-    g.drawImage(sil, x + SHADE.x, y + SHADE.y, w, h);
-    g.restore();
-  }
+  const cast = (g, x, y, w, h) => ART.shadow(g, x + w / 2, y + h - 2, w / 2);
   // un arredo con la base centrata in (cx, by), sempre alla sua misura; only = 'ombra' o 'disegno' per farne meta'
   function put(g, img, cx, by, only) {
     const w = img.width * UNIT, h = img.height * UNIT;
     const x = Math.round((cx - w / 2) * 3) / 3, y = Math.round((by - h) * 3) / 3;
-    if (only !== 'disegno') cast(g, img, x, y, w, h);
+    if (only !== 'disegno') cast(g, x, y, w, h);
     if (only === 'ombra') return;
     g.save();
     g.imageSmoothingEnabled = false;
@@ -340,7 +322,7 @@ var SCENERY = (function () {
   // come stand, ma con l'ombra
   function shaded(g, id, cx, by, w) {
     const [dw, dh] = size(id, w);
-    cast(g, art[id], Math.round(cx * 3) / 3 - dw / 2, Math.round(by * 3) / 3 - dh, dw, dh);
+    cast(g, Math.round(cx * 3) / 3 - dw / 2, Math.round(by * 3) / 3 - dh, dw, dh);
     stand(g, id, cx, by, w);
   }
   // bancone verticale: il piano si accorcia, la facciata in fondo resta intera
@@ -351,8 +333,7 @@ var SCENERY = (function () {
     const w = img.width * UNIT, x = Math.round(p.x + p.w / 2 - w / 2), y = Math.round(p.y - 6), h = p.h + 8, foot = 29, rows = Math.min(img.height - foot, Math.round(h / UNIT) - foot);
     g.save();
     g.imageSmoothingEnabled = false;
-    g.globalAlpha = SHADE.a; g.fillStyle = '#1c0b08'; g.fillRect(x + SHADE.x, y + SHADE.y, w, (rows + foot) * UNIT);
-    g.globalAlpha = 1;
+    ART.shadowBox(g, x, y, w, (rows + foot) * UNIT);
     g.drawImage(img, 0, 0, img.width, rows, x, y, w, rows * UNIT);
     g.drawImage(img, 0, img.height - foot, img.width, foot, x, y + rows * UNIT, w, foot * UNIT);
     g.restore();

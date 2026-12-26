@@ -132,7 +132,7 @@ function drawItemAuras(g, t) {
   }
   if (p && !p.dead) for (let i = 0; i < starCount(); i++) {
     const s = starPos(p, i), off = p.starCD && p.starCD[i] > 0;
-    ART.ell(g, s.x, s.y + 12, 5, 2, 'rgba(0,0,0,0.25)');
+    ART.shadow(g, s.x, s.y + 12, 5);
     itemFx(g, 'fx_stella', fxFrame('fx_stella', t, i * 4), s.x, s.y, { alpha: off ? 0.45 : 1 });
   }
 }
@@ -192,7 +192,7 @@ function drawTrain(g, t) {
   const cx = Math.round((tr.x - tr.dir * ACTIVE.trainLen / 2) * 1.5) / 1.5, base = tr.y + 12;
   g.save();
   g.beginPath(); g.rect(A.x0, tr.y - 130, A.x1 - A.x0, 160); g.clip();
-  ART.rect(g, cx - ACTIVE.trainLen / 2 + 4, base - 3, ACTIVE.trainLen - 8, 6, 'rgba(0,0,0,0.35)');
+  ART.rect(g, cx - ACTIVE.trainLen / 2 + 4, base - 3, ACTIVE.trainLen - 8, 6, ART.SHADOW);
   if (!itemFx(g, 'fx_treno', fxFrame('fx_treno', t), cx, base + Math.round(Math.sin(t * 38) * 0.6) / 1.5, { ay: 1, flip: tr.dir < 0 })) {
     ART.rect(g, cx - ACTIVE.trainLen / 2, base - 60, ACTIVE.trainLen, 54, '#2b2724');
   }
